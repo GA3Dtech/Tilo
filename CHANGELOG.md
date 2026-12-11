@@ -1,0 +1,71 @@
+# Changelog
+
+## 0.5 (in progress)
+
+- Project renamed from **Tilleul** to **Tilo** (protocol identifiers `tilo/pilotage/0`,
+  `tilo/liaison/0`, backup header `TILO-SAUVEGARDE-1`; older backups and device links are not compatible).
+- All documentation and code comments in English; `AGENTS.md` and `docs/CONCEPT.md` added.
+- Interface in six languages: French, Italian, German, Swiss German, English, Spanish.
+- Every post announces its language; the feed has a language filter (default: all languages).
+- Advanced publications — discussions, articles, votations — unlocked by experience score and
+  limited per week.
+
+## 0.4
+
+- **Relay by close contacts**: a group post can be made relayable by its author; the relay then
+  goes to all contacts of the person relaying (off by default).
+- **Around me**: a post published only "within a radius" also circulates in the neighbourhood
+  channel, like a hashtag; people subscribe with a radius, and the feed has a 📍 filter.
+- **Main street**: showcases of contacts and neighbours; each person's page shows their shop
+  (showcase) and current posts.
+- **Direct messages**, signed, carried by the usual sync (tested on Iroh), never by a community relay.
+- **Network**: map at 5 km precision, graph of links and sponsorships; exact position shared only
+  with chosen family (level), revocable.
+- **Topic explorer**: trending topics, preview without keeping anything, follow.
+- **Experience score**: activity capped at 10 points a day, sponsor sanctions, 7-day block below −30;
+  it enlarges the showcase (3 to 24 slots).
+- **Encrypted backup** (Argon2id + ChaCha20-Poly1305): identity, contacts, showcase, messages,
+  settings; restore on a new device with the same key.
+- **Sturdier moderation**: no vote for a sponsor the author sponsors back (outside jury instead);
+  sponsors lose points when their sponsee is sanctioned.
+- **The app on a computer** ("linked device"): the browser shows a QR code with a one-time session
+  key; the phone scans it (six-digit fingerprint to compare), chooses full or read-only access,
+  30 days at most. Every computer action is a signed, numbered command (`noyau::pilotage`),
+  verified and executed by the phone, which only sends back the display. Nothing is stored on the
+  computer; revocable from the phone. Iroh transport `tilo/pilotage/0` (+ `tilo/liaison/0` to
+  confirm), tested end to end (`noeud/tests/pilotage.rs`).
+
+## 0.3
+
+- **Signed per-recipient manifest**: on each exchange the author sends each contact the exact list
+  of posts they may see; the rest is deleted on their side. Restrict, edit, suspend, remove from
+  showcase and pausing the profile therefore also act on copies already received, relays included.
+- **Global switch**: the whole profile paused in one gesture, then reactivated.
+- **Edit / suspend / delete** a post; relays follow the new version.
+- **Groups** Family, Work, Neighbours, Acquaintances, 3 levels each (2 includes 1), plus a radius
+  in km. A group-only post is not relayable; a "within a radius" post stays within its radius even when relayed.
+- **Public topics** (#rust…) to reach beyond acquaintances, opted into on both sides; "known online"
+  contact suggestion.
+- **Reports judged by sponsors** (keep, remove, suggest an edit); re-reporting an already judged
+  post slows it down in the reporter's circle.
+- **Demo**: 8 people, 13-step guided tour.
+- Database v3: posts and contacts from earlier versions are wiped on first open (the account is kept).
+
+## 0.2
+
+- **Web demo** (`demo-web/`): virtual phones, a personal node and a community relay in the browser,
+  with a guided tour, running the **real Rust core** compiled to WebAssembly; only network and time are simulated.
+- **Refactored core**: pluggable storage (SQLite on mobile, memory in the browser), simulated clock,
+  transport-independent sync protocol.
+- **Signed relays**: a relayed post contains the original with its signature; at most 3 successive relays;
+  "non-relayable" posts cannot be relayed.
+- **Showcase and expiry**: posts disappear everywhere after 7 days, except the (at most 12) the author keeps
+  in their showcase (signed list).
+- **Chain of trust**: signed sponsorships travel in invitations.
+- **Protection**: hide (stop downloading someone's posts) and restrict (send them nothing; they think you're inactive).
+- **Personal node**: a second device with the same identity serves your posts while your phone sleeps.
+- **Temporary persistence**: a relay can host a new member's posts for 7 days, then everything expires.
+
+## 0.1
+
+- First prototype: identity, signed posts, light media, SQLite storage, Iroh sync, Flutter app.
