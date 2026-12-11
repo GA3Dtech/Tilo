@@ -3,6 +3,7 @@
 //! (`noyau::pilotage`): nothing is read directly from the simulation.
 
 use super::*;
+use crate::i18n::{t, tf};
 use noyau::pilotage::{ContactPilote, ConversationPilote, PostPilote, VitrinePilote};
 use noyau::{CleAuteur, Commande, Droits, ReponsePilote};
 use simulation::ORDINATEUR;
@@ -40,7 +41,7 @@ fn motif_qr(code: &str) -> impl IntoView {
         }
     }
     view! {
-        <svg class="qr" viewBox="-2 -2 25 25" role="img" aria-label="Code de liaison à scanner avec le téléphone">
+        <svg class="qr" viewBox="-2 -2 25 25" role="img" aria-label=t("Code de liaison à scanner avec le téléphone")>
             <rect x="-2" y="-2" width="25" height="25" class="qr-fond" />
             {cases}
         </svg>
@@ -89,12 +90,11 @@ pub fn Ordinateur() -> impl IntoView {
         lire(|m| m.ordinateur_lie_a())
     });
     view! {
-        <section class="ordinateur" id="ordinateur" aria-label="L'appli sur l'ordinateur">
+        <section class="ordinateur" id="ordinateur" aria-label=t("L'appli sur l'ordinateur")>
             <div class="ordi-intro">
-                <h2>"Sur l'ordinateur"</h2>
+                <h2>{t("Sur l'ordinateur")}</h2>
                 <p>
-                    "La même appli, dédoublée dans le navigateur, en Rust compilé en WebAssembly. L'ordinateur n'a qu'une clé de session : "
-                    "chaque action devient un ordre signé que le téléphone vérifie et exécute. Les données restent sur le téléphone, qui doit être en ligne."
+                    {t("La même appli, dédoublée dans le navigateur, en Rust compilé en WebAssembly. L'ordinateur n'a qu'une clé de session : chaque action devient un ordre signé que le téléphone vérifie et exécute. Les données restent sur le téléphone, qui doit être en ligne.")}
                 </p>
             </div>
             <div class="fenetre">
@@ -106,7 +106,7 @@ pub fn Ordinateur() -> impl IntoView {
                         let allume = lire(|m| m.appareils[ORDINATEUR].en_ligne);
                         view! {
                             <button class="discret" on:click=move |_| { etat.agir(|m| { m.basculer_en_ligne(ORDINATEUR); Ok(()) }); }>
-                                {if allume { "Couper le wifi" } else { "Rallumer le wifi" }}
+                                {if allume { t("Couper le wifi") } else { t("Rallumer le wifi") }}
                             </button>
                         }
                     }}
@@ -128,13 +128,13 @@ fn Liaison() -> impl IntoView {
         <div class="liaison">
             {motif_qr(&code)}
             <div class="liaison-texte">
-                <h3>"Utiliser Tilo sur cet ordinateur"</h3>
+                <h3>{t("Utiliser Tilo sur cet ordinateur")}</h3>
                 <ol>
-                    <li>"Sur votre téléphone : Profil › Ordinateurs liés › Scanner."</li>
-                    <li>"Vérifiez que le téléphone affiche les mêmes chiffres : " <strong class="empreinte">{empreinte}</strong></li>
-                    <li>"Choisissez l'accès : complet, ou lecture seule (un ordinateur partagé, par exemple)."</li>
+                    <li>{t("Sur votre téléphone : Profil › Ordinateurs liés › Scanner.")}</li>
+                    <li>{t("Vérifiez que le téléphone affiche les mêmes chiffres : ")} <strong class="empreinte">{empreinte}</strong></li>
+                    <li>{t("Choisissez l'accès : complet, ou lecture seule (un ordinateur partagé, par exemple).")}</li>
                 </ol>
-                <p class="note">"Pour la démo, scannez directement avec l'un des téléphones :"</p>
+                <p class="note">{t("Pour la démo, scannez directement avec l'un des téléphones :")}</p>
                 <div class="rencontres">
                     {(0..NOMBRE)
                         .map(|p| {
@@ -172,10 +172,10 @@ fn Bureau(personne: usize, vue: RwSignal<Vue>, discussion: RwSignal<Option<CleAu
                 Err(raison) => {
                     return view! {
                         <div class="ordi-injoignable">
-                            <strong>"Téléphone injoignable"</strong>
+                            <strong>{t("Téléphone injoignable")}</strong>
                             <p>{raison}</p>
-                            <p class="note">"L'ordinateur ne garde rien : sans le téléphone, il n'a rien à montrer."</p>
-                            <button class="discret" on:click=move |_| { etat.agir(|m| { m.fermer_onglet(); Ok(()) }); }>"Fermer l'onglet"</button>
+                            <p class="note">{t("L'ordinateur ne garde rien : sans le téléphone, il n'a rien à montrer.")}</p>
+                            <button class="discret" on:click=move |_| { etat.agir(|m| { m.fermer_onglet(); Ok(()) }); }>{t("Fermer l'onglet")}</button>
                         </div>
                     }
                     .into_any();
@@ -193,25 +193,25 @@ fn Bureau(personne: usize, vue: RwSignal<Vue>, discussion: RwSignal<Option<CleAu
                             <span class="avatar">{e.nom.chars().next().unwrap_or('?').to_string()}</span>
                             <div>
                                 <strong>{e.nom.clone()}</strong>
-                                <small>{if parrains.is_empty() { "pas encore parrainé·e".to_string() } else { format!("parrainé·e par {}", parrains.join(", ")) }}</small>
+                                <small>{if parrains.is_empty() { t("pas encore parrainé·e").to_string() } else { tf("parrainé·e par {0}", &[&parrains.join(", ")]) }}</small>
                             </div>
                         </div>
                         <p class="lien-etat">
-                            {format!("Lié au téléphone · {}", if lecture { "lecture seule" } else { "accès complet" })}
+                            {tf("Lié au téléphone · {0}", &[&if lecture { t("lecture seule") } else { t("accès complet") }])}
                         </p>
                         <nav class="bureau-nav">
-                            <button class:actif=move || vue.get() == Vue::Fil on:click=move |_| vue.set(Vue::Fil)>"☰ Fil"</button>
-                            <button class:actif=move || vue.get() == Vue::Rue on:click=move |_| vue.set(Vue::Rue)>"⌂ Rue centrale"</button>
-                            <button class:actif=move || vue.get() == Vue::Contacts on:click=move |_| vue.set(Vue::Contacts)>"☺ Contacts"</button>
+                            <button class:actif=move || vue.get() == Vue::Fil on:click=move |_| vue.set(Vue::Fil)>{t("☰ Fil")}</button>
+                            <button class:actif=move || vue.get() == Vue::Rue on:click=move |_| vue.set(Vue::Rue)>{t("⌂ Rue centrale")}</button>
+                            <button class:actif=move || vue.get() == Vue::Contacts on:click=move |_| vue.set(Vue::Contacts)>{t("☺ Contacts")}</button>
                         </nav>
-                        <p class="score-mini">{format!("{} points · {}", e.points, e.palier)}</p>
+                        <p class="score-mini">{tf("{0} points · {1}", &[&e.points, &e.palier])}</p>
                         {(!lecture).then(|| view! {
                             <label class="interrupteur">
                                 <input type="checkbox" prop:checked=!pause on:change=move |_| { agir_pilote(etat, Commande::Pause(!pause)); } />
-                                <span>{if pause { "Profil en pause" } else { "Profil actif" }}</span>
+                                <span>{if pause { t("Profil en pause") } else { t("Profil actif") }}</span>
                             </label>
                         })}
-                        <button class="discret" on:click=move |_| { etat.agir(|m| { m.fermer_onglet(); Ok(()) }); }>"Fermer l'onglet"</button>
+                        <button class="discret" on:click=move |_| { etat.agir(|m| { m.fermer_onglet(); Ok(()) }); }>{t("Fermer l'onglet")}</button>
                     </aside>
                     <main class="bureau-centre">
                         {match vue.get() {
@@ -270,7 +270,7 @@ fn FilBureau(lecture: bool, saisie: Saisie) -> impl IntoView {
         };
         if agir_pilote(etat, commande) {
             texte.set(String::new());
-            etat.informer("Publié depuis l'ordinateur, signé par le téléphone.", false);
+            etat.informer(t("Publié depuis l'ordinateur, signé par le téléphone."), false);
         }
     };
     let posts = match piloter(Commande::Fil { limite: 40 }) {
@@ -284,30 +284,30 @@ fn FilBureau(lecture: bool, saisie: Saisie) -> impl IntoView {
                 <textarea
                     rows="3"
                     maxlength="500"
-                    placeholder="Écrire depuis l'ordinateur… (le téléphone signera)"
+                    placeholder=t("Écrire depuis l'ordinateur… (le téléphone signera)")
                     prop:value=move || texte.get()
                     on:input=move |ev| texte.set(event_target_value(&ev))
                 ></textarea>
                 <div class="composer-options">
-                    <select aria-label="Groupe" prop:value=move || groupe.get() on:change=move |ev| groupe.set(event_target_value(&ev))>
-                        <option value="">"Tous mes contacts"</option>
-                        {Groupe::TOUS.iter().map(|g| view! { <option value=g.nom()>{g.nom()}</option> }).collect_view()}
+                    <select aria-label=t("Groupe") prop:value=move || groupe.get() on:change=move |ev| groupe.set(event_target_value(&ev))>
+                        <option value="">{t("Tous mes contacts")}</option>
+                        {Groupe::TOUS.iter().map(|g| view! { <option value=g.nom()>{t(g.nom())}</option> }).collect_view()}
                     </select>
-                    <select aria-label="Niveau" prop:value=move || niveau.get().to_string() on:change=move |ev| niveau.set(event_target_value(&ev).parse().unwrap_or(1))>
-                        <option value="1">"niveau 1"</option>
-                        <option value="2">"jusqu'au 2"</option>
-                        <option value="3">"jusqu'au 3"</option>
+                    <select aria-label=t("Niveau") prop:value=move || niveau.get().to_string() on:change=move |ev| niveau.set(event_target_value(&ev).parse().unwrap_or(1))>
+                        <option value="1">{t("niveau 1")}</option>
+                        <option value="2">{t("jusqu'au 2")}</option>
+                        <option value="3">{t("jusqu'au 3")}</option>
                     </select>
-                    <select aria-label="À la ronde" prop:value=move || rayon.get().to_string() on:change=move |ev| rayon.set(event_target_value(&ev).parse().unwrap_or(0))>
-                        <option value="0">"sans rayon"</option>
-                        {RAYONS_KM.iter().map(|r| view! { <option value=r.to_string()>{format!("{r} km à la ronde")}</option> }).collect_view()}
+                    <select aria-label=t("À la ronde") prop:value=move || rayon.get().to_string() on:change=move |ev| rayon.set(event_target_value(&ev).parse().unwrap_or(0))>
+                        <option value="0">{t("sans rayon")}</option>
+                        {RAYONS_KM.iter().map(|r| view! { <option value=r.to_string()>{tf("{0} km à la ronde", &[r])}</option> }).collect_view()}
                     </select>
-                    <label class="case"><input type="checkbox" prop:checked=move || relayable.get() on:change=move |ev| relayable.set(event_target_checked(&ev)) />"relayable"</label>
-                    <button class="principal" disabled=move || texte.with(|t| t.trim().is_empty()) on:click=move |_| publier()>"Publier"</button>
+                    <label class="case"><input type="checkbox" prop:checked=move || relayable.get() on:change=move |ev| relayable.set(event_target_checked(&ev)) />{t("relayable")}</label>
+                    <button class="principal" disabled=move || texte.with(|t| t.trim().is_empty()) on:click=move |_| publier()>{t("Publier")}</button>
                 </div>
             </div>
         })}
-        {posts.is_empty().then(|| view! { <p class="note">"Rien dans le fil pour l'instant."</p> })}
+        {posts.is_empty().then(|| view! { <p class="note">{t("Rien dans le fil pour l'instant.")}</p> })}
         <div class="bureau-posts">
             {posts.into_iter().map(|p| carte_bureau(p, maintenant, lecture)).collect_view()}
         </div>
@@ -318,9 +318,9 @@ fn carte_bureau(p: PostPilote, maintenant: u64, lecture: bool) -> impl IntoView 
     let etat = expect_context::<Etat>();
     let image = p.media.as_ref().map(medias::url_directe);
     let chaine = (!p.chaine.is_empty()).then(|| {
-        format!(
-            "↻ Relayé par {}",
-            p.chaine.iter().map(|n| prenom_de(n)).collect::<Vec<_>>().join(" → ")
+        tf(
+            "↻ Relayé par {0}",
+            &[&p.chaine.iter().map(|n| prenom_de(n)).collect::<Vec<_>>().join(" → ")],
         )
     });
     let (i1, i2, i3, i4) = (p.id.clone(), p.id.clone(), p.id.clone(), p.id.clone());
@@ -330,27 +330,27 @@ fn carte_bureau(p: PostPilote, maintenant: u64, lecture: bool) -> impl IntoView 
         <article class="carte-bureau" class:retenu=p.suspendu || p.en_moderation>
             {chaine.map(|c| view! { <p class="chaine">{c}</p> })}
             <header>
-                <strong>{if original_a_moi { "Vous".to_string() } else { p.auteur.clone() }}</strong>
+                <strong>{if original_a_moi { t("Vous").to_string() } else { p.auteur.clone() }}</strong>
                 <small>{il_y_a(maintenant, p.horodatage)}</small>
             </header>
-            <p class="confiance">{if original_a_moi { format!("Pour : {}", p.audience) } else { p.confiance.clone() }}</p>
+            <p class="confiance">{if original_a_moi { tf("Pour : {0}", &[&p.audience]) } else { p.confiance.clone() }}</p>
             <p class="texte">{p.texte.clone()}</p>
             {image.map(|src| view! { <img src=src alt="" loading="lazy" /> })}
             <div class="badges">
-                {p.en_vitrine.then(|| view! { <span class="badge vitrine">"★ En vitrine"</span> })}
-                {p.modifie.then(|| view! { <span class="badge">"Modifié"</span> })}
-                {(!p.relayable).then(|| view! { <span class="badge cadenas">"🔒 Non relayable"</span> })}
-                {p.suspendu.then(|| view! { <span class="badge">"Suspendu"</span> })}
+                {p.en_vitrine.then(|| view! { <span class="badge vitrine">{t("★ En vitrine")}</span> })}
+                {p.modifie.then(|| view! { <span class="badge">{t("Modifié")}</span> })}
+                {(!p.relayable).then(|| view! { <span class="badge cadenas">{t("🔒 Non relayable")}</span> })}
+                {p.suspendu.then(|| view! { <span class="badge">{t("Suspendu")}</span> })}
             </div>
             {(!lecture).then(|| view! {
                 <div class="actions">
                     {p.peut_relayer.then(|| view! {
-                        <button on:click=move |_| { agir_pilote(etat, Commande::Relayer { id: i1.clone(), commentaire: String::new() }); }>"↻ Relayer"</button>
+                        <button on:click=move |_| { agir_pilote(etat, Commande::Relayer { id: i1.clone(), commentaire: String::new() }); }>{t("↻ Relayer")}</button>
                     })}
                     {original_a_moi.then(|| view! {
-                        <button on:click=move |_| { agir_pilote(etat, Commande::BasculerVitrine { id: i2.clone() }); }>{if p.en_vitrine { "Sortir de la vitrine" } else { "★ Vitrine" }}</button>
-                        <button on:click=move |_| { agir_pilote(etat, Commande::Suspendre { id: i3.clone(), oui: !suspendu }); }>{if suspendu { "Réactiver" } else { "Suspendre" }}</button>
-                        <button class="discret" on:click=move |_| { agir_pilote(etat, Commande::Supprimer { id: i4.clone() }); }>"Supprimer"</button>
+                        <button on:click=move |_| { agir_pilote(etat, Commande::BasculerVitrine { id: i2.clone() }); }>{if p.en_vitrine { t("Sortir de la vitrine") } else { t("★ Vitrine") }}</button>
+                        <button on:click=move |_| { agir_pilote(etat, Commande::Suspendre { id: i3.clone(), oui: !suspendu }); }>{if suspendu { t("Réactiver") } else { t("Suspendre") }}</button>
+                        <button class="discret" on:click=move |_| { agir_pilote(etat, Commande::Supprimer { id: i4.clone() }); }>{t("Supprimer")}</button>
                     })}
                 </div>
             })}
@@ -365,13 +365,13 @@ fn RueBureau() -> impl IntoView {
         _ => vec![],
     };
     view! {
-        {rue.is_empty().then(|| view! { <p class="note">"La rue est encore vide : aucune vitrine chez vos contacts ou voisins."</p> })}
+        {rue.is_empty().then(|| view! { <p class="note">{t("La rue est encore vide : aucune vitrine chez vos contacts ou voisins.")}</p> })}
         <div class="rue-bureau">
             {rue
                 .into_iter()
                 .map(|v| view! {
                     <section class="vitrine-bureau">
-                        <h4>{v.nom.clone()} <small>{if v.contact { " · contact" } else { " · voisin·e" }}</small></h4>
+                        <h4>{v.nom.clone()} <small>{if v.contact { t(" · contact") } else { t(" · voisin·e") }}</small></h4>
                         {v.posts
                             .into_iter()
                             .map(|p| {
@@ -401,7 +401,7 @@ fn ContactsBureau(lecture: bool, discussion: RwSignal<Option<CleAuteur>>) -> imp
     view! {
         <table class="contacts-bureau">
             <thead>
-                <tr><th>"Nom"</th><th>"Parrains"</th><th>"Groupe"</th><th>"Niveau"</th><th></th></tr>
+                <tr><th>{t("Nom")}</th><th>{t("Parrains")}</th><th>{t("Groupe")}</th><th>{t("Niveau")}</th><th></th></tr>
             </thead>
             <tbody>
                 {contacts
@@ -410,7 +410,7 @@ fn ContactsBureau(lecture: bool, discussion: RwSignal<Option<CleAuteur>>) -> imp
                         let (cle, groupe, niveau) = (c.cle, c.groupe, c.niveau);
                         view! {
                             <tr>
-                                <td><strong>{c.nom.clone()}</strong>{(!c.en_vrai).then(|| view! { <small>" · en ligne"</small> })}{c.en_pause.then(|| view! { <small>" · en pause"</small> })}</td>
+                                <td><strong>{c.nom.clone()}</strong>{(!c.en_vrai).then(|| view! { <small>{t(" · en ligne")}</small> })}{c.en_pause.then(|| view! { <small>{t(" · en pause")}</small> })}</td>
                                 <td><small>{c.parrains.iter().map(|n| prenom_de(n)).collect::<Vec<_>>().join(", ")}</small></td>
                                 <td>
                                     <select
@@ -421,8 +421,8 @@ fn ContactsBureau(lecture: bool, discussion: RwSignal<Option<CleAuteur>>) -> imp
                                             agir_pilote(etat, Commande::Classer { cle, groupe: g, niveau });
                                         }
                                     >
-                                        <option value="">"Sans groupe"</option>
-                                        {Groupe::TOUS.iter().map(|g| view! { <option value=g.nom()>{g.nom()}</option> }).collect_view()}
+                                        <option value="">{t("Sans groupe")}</option>
+                                        {Groupe::TOUS.iter().map(|g| view! { <option value=g.nom()>{t(g.nom())}</option> }).collect_view()}
                                     </select>
                                 </td>
                                 <td>
@@ -439,7 +439,7 @@ fn ContactsBureau(lecture: bool, discussion: RwSignal<Option<CleAuteur>>) -> imp
                                         <option value="3">"3"</option>
                                     </select>
                                 </td>
-                                <td><button class="discret" on:click=move |_| discussion.set(Some(cle))>"Écrire"</button></td>
+                                <td><button class="discret" on:click=move |_| discussion.set(Some(cle))>{t("Écrire")}</button></td>
                             </tr>
                         }
                     })
@@ -465,14 +465,14 @@ fn MessagesBureau(lecture: bool, discussion: RwSignal<Option<CleAuteur>>, saisie
     });
     let nom_ouvert = ouverte.and_then(|c| conversations.iter().find(|x| x.cle == c).map(|x| x.nom.clone()));
     view! {
-        <h3>"Messages"</h3>
+        <h3>{t("Messages")}</h3>
         <ul class="conversations">
             {conversations
                 .iter()
                 .map(|c| {
                     let cle = c.cle;
                     let apercu = match &c.dernier {
-                        Some(t) if c.dernier_de_moi => format!("Vous : {t}"),
+                        Some(t) if c.dernier_de_moi => tf("Vous : {0}", &[t]),
                         Some(t) => t.clone(),
                         None => "—".into(),
                     };
@@ -508,8 +508,8 @@ fn MessagesBureau(lecture: bool, discussion: RwSignal<Option<CleAuteur>>, saisie
                                 brouillon.set(String::new());
                             }
                         }>
-                            <input type="text" placeholder="Votre message" aria-label="Votre message" prop:value=move || brouillon.get() on:input=move |ev| brouillon.set(event_target_value(&ev)) />
-                            <button type="submit" class="principal">"Envoyer"</button>
+                            <input type="text" placeholder=t("Votre message") aria-label=t("Votre message") prop:value=move || brouillon.get() on:input=move |ev| brouillon.set(event_target_value(&ev)) />
+                            <button type="submit" class="principal">{t("Envoyer")}</button>
                         </form>
                     })}
                 </div>

@@ -21,7 +21,7 @@ use noyau::limites::RAYONS_KM;
 use noyau::{Audience, Cercle, DroitAvance, GenreAvance, Groupe, Langue, Media, Palier};
 use simulation::qui::*;
 use simulation::{
-    taille, EtatDossier, GenreEvenement, GenreTransfert, Monde, TypeAppareil, Vote, VueGenre, VuePost, VueVotation, HEURE,
+    EtatDossier, GenreEvenement, GenreTransfert, Monde, TypeAppareil, Vote, VueGenre, VuePost, VueVotation, HEURE,
     JOUR, MINUTE,
 };
 use wasm_bindgen::prelude::*;
@@ -132,6 +132,47 @@ fn prenom_de(nom: &str) -> String {
     nom.split(' ').next().unwrap_or(nom).to_string()
 }
 
+// --- Sizes ---
+
+/// Size in bytes, with the unit and decimal separator of the current language.
+fn taille(octets: usize) -> String {
+    let brut = simulation::taille(octets);
+    match brut.rsplit_once(' ') {
+        Some((nombre, unite)) => {
+            let nombre = if i18n::langue() == Langue::Francais { nombre.to_string() } else { nombre.replace(',', ".") };
+            format!("{nombre} {}", t_dyn(unite))
+        }
+        None => brut,
+    }
+}
+
+/// "Ordinateur d'Alice": French elision in French, `modele` (with `{0}` = the name) elsewhere.
+fn avec_de(modele: &'static str, nom: &str) -> String {
+    if i18n::langue() == Langue::Francais {
+        modele.replace("{0}", &simulation::de(nom))
+    } else {
+        tf(modele, &[&nom])
+    }
+}
+
+/// Audience summary, translated (same layout as `Audience::decrire`).
+fn decrire_audience(a: &Audience) -> String {
+    let mut parties: Vec<String> = a.cercles.iter().map(|c| format!("{} {}", t(c.groupe.nom()), c.niveau)).collect();
+    if let Some(r) = a.rayon_km {
+        parties.push(tf("{0} km à la ronde", &[&r]));
+    }
+    if a.publie_au_quartier() {
+        parties.push(t("📍 quartier").to_string());
+    }
+    if parties.is_empty() {
+        parties.push(t("Tous mes contacts").to_string());
+    }
+    for sujet in &a.sujets {
+        parties.push(format!("#{sujet}"));
+    }
+    parties.join(" · ")
+}
+
 // --- Dates ---
 
 fn date_lisible(ms: u64) -> String {
@@ -139,11 +180,11 @@ fn date_lisible(ms: u64) -> String {
     let jours = (local / 86_400) as i64;
     let (h, min) = ((local % 86_400) / 3600, (local % 3600) / 60);
     let (_, mois, jour) = civil(jours);
-    let semaine = ["jeu.", "ven.", "sam.", "dim.", "lun.", "mar.", "mer."][(jours.rem_euclid(7)) as usize];
+    let semaine = t(["jeu.", "ven.", "sam.", "dim.", "lun.", "mar.", "mer."][(jours.rem_euclid(7)) as usize]);
     let noms = [
         "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.",
     ];
-    format!("{semaine} {jour} {} · {h:02}:{min:02}", noms[(mois - 1) as usize])
+    format!("{semaine} {jour} {} · {h:02}:{min:02}", t(noms[(mois - 1) as usize]))
 }
 
 fn civil(jours: i64) -> (i64, i64, i64) {
@@ -160,21 +201,20 @@ fn civil(jours: i64) -> (i64, i64, i64) {
 
 fn duree_lisible(ms: u64) -> String {
     if ms >= JOUR {
-        let j = ms / JOUR;
-        format!("{j} jour{}", if j > 1 { "s" } else { "" })
+        i18n::pluriel((ms / JOUR) as usize, "{0} jour", "{0} jours")
     } else if ms >= HEURE {
-        format!("{} h", ms / HEURE)
+        tf("{0} h", &[&(ms / HEURE)])
     } else {
-        format!("{} min", (ms / MINUTE).max(1))
+        tf("{0} min", &[&(ms / MINUTE).max(1)])
     }
 }
 
 fn il_y_a(maintenant: u64, quand: u64) -> String {
     let ecart = maintenant.saturating_sub(quand);
     if ecart < MINUTE {
-        "à l'instant".into()
+        t("à l'instant").into()
     } else {
-        format!("il y a {}", duree_lisible(ecart))
+        tf("il y a {0}", &[&duree_lisible(ecart)])
     }
 }
 
@@ -255,17 +295,17 @@ fn Commandes() -> impl IntoView {
     view! {
         <div class="commandes">
             <div class="horloge" aria-live="polite">
-                <span class="horloge-titre">"Heure simulée"</span>
+                <span class="horloge-titre">{t("Heure simulée")}</span>
                 <strong>{heure}</strong>
             </div>
             <div class="boutons-temps">
                 <button class="principal" on:click=move |_| etat.lecture.update(|l| *l = !*l)>
-                    {move || if etat.lecture.get() { "⏸ Pause" } else { "▶ Laisser filer le temps" }}
+                    {move || if etat.lecture.get() { t("⏸ Pause") } else { t("▶ Laisser filer le temps") }}
                 </button>
-                <button on:click=move |_| avancer(HEURE)>"+1 heure"</button>
-                <button on:click=move |_| avancer(JOUR)>"+1 jour"</button>
-                <button on:click=move |_| avancer(7 * JOUR)>"+1 semaine"</button>
-                <button class="discret" on:click=move |_| etat.reinitialiser(Monde::nouveau())>"Recommencer"</button>
+                <button on:click=move |_| avancer(HEURE)>{t("+1 heure")}</button>
+                <button on:click=move |_| avancer(JOUR)>{t("+1 jour")}</button>
+                <button on:click=move |_| avancer(7 * JOUR)>{t("+1 semaine")}</button>
+                <button class="discret" on:click=move |_| etat.reinitialiser(Monde::nouveau())>{t("Recommencer")}</button>
                 <ChoixLangue />
             </div>
         </div>
@@ -334,9 +374,9 @@ fn Visite() -> impl IntoView {
         let action = visite::ETAPES[i].action;
         etat.lecture.set(false);
         let attente = if visite::est_etape_photo(i) {
-            "Fabrication et allègement de la photo…"
+            t("Fabrication et allègement de la photo…")
         } else {
-            "Un instant…"
+            t("Un instant…")
         };
         etat.agir_plus_tard(attente, move |m| {
             if visite::est_etape_photo(i) && m.photo_exemple.is_none() {
@@ -348,10 +388,10 @@ fn Visite() -> impl IntoView {
         etat.etape.set(i + 1);
     };
     view! {
-        <section class="visite" aria-label="Visite guidée">
+        <section class="visite" aria-label=t("Visite guidée")>
             <div class="visite-tete">
                 <span class="pastille">
-                    {move || if etape() < total { format!("Étape {} sur {total}", etape() + 1) } else { "À vous de jouer".into() }}
+                    {move || if etape() < total { tf("Étape {0} sur {1}", &[&(etape() + 1), &total]) } else { t("À vous de jouer").into() }}
                 </span>
                 <div class="progression" aria-hidden="true">
                     {(0..total)
@@ -364,26 +404,25 @@ fn Visite() -> impl IntoView {
                 if i < total {
                     let e = &visite::ETAPES[i];
                     view! {
-                        <h2>{e.titre}</h2>
-                        <p>{e.texte}</p>
+                        <h2>{t(e.titre)}</h2>
+                        <p>{t(e.texte)}</p>
                         <div class="visite-actions">
                             <button class="principal" on:click=faire disabled=move || etat.occupe.get().is_some()>
-                                {e.bouton}
+                                {t(e.bouton)}
                             </button>
-                            <button class="discret" on:click=move |_| etat.etape.set(total)>"Passer la visite"</button>
+                            <button class="discret" on:click=move |_| etat.etape.set(total)>{t("Passer la visite")}</button>
                         </div>
                     }
                         .into_any()
                 } else {
                     view! {
-                        <h2>"Le réseau est à vous"</h2>
+                        <h2>{t("Le réseau est à vous")}</h2>
                         <p>
-                            "Chaque téléphone fonctionne vraiment : publiez pour un groupe ou à la ronde, suivez un sujet, signalez, votez comme parrain, \
-                             mettez un profil en pause ou laissez filer le temps. Tout tourne dans votre navigateur, avec le même code Rust que l'appli."
+                            {t("Chaque téléphone fonctionne vraiment : publiez pour un groupe ou à la ronde, suivez un sujet, signalez, votez comme parrain, mettez un profil en pause ou laissez filer le temps. Tout tourne dans votre navigateur, avec le même code Rust que l'appli.")}
                         </p>
                         <div class="visite-actions">
-                            <button class="principal" on:click=move |_| etat.reinitialiser(Monde::anime())>"Partir d'un réseau déjà animé"</button>
-                            <button class="discret" on:click=move |_| etat.reinitialiser(Monde::nouveau())>"Refaire la visite"</button>
+                            <button class="principal" on:click=move |_| etat.reinitialiser(Monde::anime())>{t("Partir d'un réseau déjà animé")}</button>
+                            <button class="discret" on:click=move |_| etat.reinitialiser(Monde::nouveau())>{t("Refaire la visite")}</button>
                         </div>
                     }
                         .into_any()
@@ -475,23 +514,23 @@ fn Carte() -> impl IntoView {
                     let teinte = app.proprietaire.map(couleur).unwrap_or("#6b6b5e");
                     let titre = match app.type_appareil {
                         TypeAppareil::Telephone => app.proprietaire.map(|p| m.personnes[p].prenom.clone()).unwrap_or_default(),
-                        TypeAppareil::NoeudPerso => "Nœud perso".into(),
-                        TypeAppareil::Relais => "Relais communautaire".into(),
+                        TypeAppareil::NoeudPerso => t("Nœud perso").into(),
+                        TypeAppareil::Relais => t("Relais communautaire").into(),
                         TypeAppareil::Ordinateur => match app.proprietaire {
-                            Some(p) => format!("Ordinateur {}", simulation::de(&m.personnes[p].prenom)),
-                            None => "Ordinateur".into(),
+                            Some(p) => avec_de("Ordinateur {0}", &m.personnes[p].prenom),
+                            None => t("Ordinateur").into(),
                         },
                     };
                     let detail = if app.hors_service {
-                        "a quitté le réseau".to_string()
+                        t("a quitté le réseau").to_string()
                     } else if !app.en_ligne {
-                        "en veille".to_string()
+                        t("en veille").to_string()
                     } else if app.type_appareil == TypeAppareil::Ordinateur {
-                        if app.proprietaire.is_some() { "lié · ne stocke rien".to_string() } else { "pas encore lié".to_string() }
+                        if app.proprietaire.is_some() { t("lié · ne stocke rien").to_string() } else { t("pas encore lié").to_string() }
                     } else if pause {
-                        "profil en pause".to_string()
+                        t("profil en pause").to_string()
                     } else {
-                        format!("{posts} post{} · {}", if posts > 1 { "s" } else { "" }, taille(poids))
+                        format!("{} · {}", i18n::pluriel(posts, "{0} post", "{0} posts"), taille(poids))
                     };
                     let aria = format!("{} : {}", app.nom, detail);
                     let forme = match app.type_appareil {
@@ -545,17 +584,17 @@ fn Carte() -> impl IntoView {
         })
     };
     view! {
-        <section class="plan" aria-label="Carte du réseau">
-            <svg viewBox="0 0 900 520" role="img" aria-label="Les appareils de la région et leurs échanges, sans serveur central">
+        <section class="plan" aria-label=t("Carte du réseau")>
+            <svg viewBox="0 0 900 520" role="img" aria-label=t("Les appareils de la région et leurs échanges, sans serveur central")>
                 <g class="fond" aria-hidden="true">
                     <path class="lac" d="M0 398 C 120 392, 200 404, 300 400 S 470 392, 560 400 S 720 410, 820 418 S 880 425, 900 430 L 900 520 L 0 520 Z" />
-                    <text x="560" y="470" class="nom-lac" text-anchor="middle">"Lac Léman"</text>
-                    <text x="450" y="30" class="ville">"Yverdon · 29 km"</text>
-                    <text x="290" y="168" class="ville" text-anchor="middle">"Renens"</text>
-                    <text x="135" y="272" class="ville" text-anchor="middle">"Morges"</text>
-                    <text x="470" y="370" class="ville" text-anchor="middle">"Lausanne"</text>
-                    <text x="650" y="384" class="ville" text-anchor="middle">"Pully"</text>
-                    <text x="800" y="438" class="ville" text-anchor="middle">"Vevey"</text>
+                    <text x="560" y="470" class="nom-lac" text-anchor="middle">{t("Lac Léman")}</text>
+                    <text x="450" y="30" class="ville">{t("Yverdon · 29 km")}</text>
+                    <text x="290" y="168" class="ville" text-anchor="middle">{t("Renens")}</text>
+                    <text x="135" y="272" class="ville" text-anchor="middle">{t("Morges")}</text>
+                    <text x="470" y="370" class="ville" text-anchor="middle">{t("Lausanne")}</text>
+                    <text x="650" y="384" class="ville" text-anchor="middle">{t("Pully")}</text>
+                    <text x="800" y="438" class="ville" text-anchor="middle">{t("Vevey")}</text>
                     <g transform="translate(175 130)">
                         <rect x="-5" y="2" width="10" height="26" rx="3" class="tronc" />
                         <circle cx="0" cy="-8" r="22" class="feuillage" />
@@ -564,21 +603,21 @@ fn Carte() -> impl IntoView {
                         <circle cx="-6" cy="-16" r="3" class="fleur" />
                         <circle cx="8" cy="-4" r="3" class="fleur" />
                     </g>
-                    <text x="175" y="176" class="legende-place" text-anchor="middle">"Aucun serveur central"</text>
+                    <text x="175" y="176" class="legende-place" text-anchor="middle">{t("Aucun serveur central")}</text>
                 </g>
                 {liens}
                 {transferts}
                 {noeuds}
             </svg>
             <p class="legende">
-                <span><i class="cle posts"></i>"nouveaux posts"</span>
-                <span><i class="cle retraits"></i>"copies effacées"</span>
-                <span><i class="cle sujet"></i>"via un sujet ou le quartier"</span>
-                <span><i class="cle message"></i>"message direct"</span>
-                <span><i class="cle pilotage"></i>"ordre de l'ordinateur"</span>
-                <span><i class="cle interne"></i>"vers le nœud perso"</span>
-                <span><i class="cle hebergement"></i>"copie sur le relais"</span>
-                <span>"Pointillés : contacts. Touchez un appareil pour le mettre en veille."</span>
+                <span><i class="cle posts"></i>{t("nouveaux posts")}</span>
+                <span><i class="cle retraits"></i>{t("copies effacées")}</span>
+                <span><i class="cle sujet"></i>{t("via un sujet ou le quartier")}</span>
+                <span><i class="cle message"></i>{t("message direct")}</span>
+                <span><i class="cle pilotage"></i>{t("ordre de l'ordinateur")}</span>
+                <span><i class="cle interne"></i>{t("vers le nœud perso")}</span>
+                <span><i class="cle hebergement"></i>{t("copie sur le relais")}</span>
+                <span>{t("Pointillés : contacts. Touchez un appareil pour le mettre en veille.")}</span>
             </p>
         </section>
     }
@@ -588,7 +627,7 @@ fn Carte() -> impl IntoView {
 fn Raccourcis() -> impl IntoView {
     let etat = expect_context::<Etat>();
     view! {
-        <nav class="raccourcis" aria-label="Aller à un téléphone">
+        <nav class="raccourcis" aria-label=t("Aller à un téléphone")>
             {(0..NOMBRE)
                 .map(|p| {
                     let prenom = lire(|m| m.personnes[p].prenom.clone());
@@ -682,9 +721,9 @@ fn Telephone(personne: usize) -> impl IntoView {
             let parrains: Vec<String> = m.parrains(personne).iter().map(|n| prenom_de(n)).collect();
             let ville = &m.personnes[personne].ville;
             if parrains.is_empty() {
-                format!("{ville} · pas encore parrainé·e")
+                tf("{0} · pas encore parrainé·e", &[&ville])
             } else {
-                format!("{ville} · parrainé·e par {}", parrains.join(", "))
+                tf("{0} · parrainé·e par {1}", &[&ville, &parrains.join(", ")])
             }
         })
     };
@@ -733,7 +772,7 @@ fn Telephone(personne: usize) -> impl IntoView {
             <div class="barre-etat">
                 <span>{heure_courte}</span>
                 <span class="encoche"></span>
-                <span>{move || if en_ligne() { "● en ligne" } else { "○ veille" }}</span>
+                <span>{move || if en_ligne() { t("● en ligne") } else { t("○ veille") }}</span>
             </div>
             <header class="tel-tete">
                 <span class="avatar">{prenom.chars().next().unwrap_or('?').to_string()}</span>
@@ -743,7 +782,7 @@ fn Telephone(personne: usize) -> impl IntoView {
                 </div>
                 <button
                     class="veille"
-                    title="Mettre en veille ou réveiller ce téléphone"
+                    title=t("Mettre en veille ou réveiller ce téléphone")
                     disabled=move || parti.get()
                     on:click=move |_| {
                         etat.agir(|m| {
@@ -752,18 +791,18 @@ fn Telephone(personne: usize) -> impl IntoView {
                         });
                     }
                 >
-                    {move || if en_ligne() { "Veille" } else { "Réveiller" }}
+                    {move || if en_ligne() { t("Veille") } else { t("Réveiller") }}
                 </button>
             </header>
-            {move || pause().then(|| view! { <p class="bandeau-pause">"Profil en pause : personne ne voit vos posts"</p> })}
-            <nav class="onglets" aria-label="Onglets">
+            {move || pause().then(|| view! { <p class="bandeau-pause">{t("Profil en pause : personne ne voit vos posts")}</p> })}
+            <nav class="onglets" aria-label=t("Onglets")>
                 {Onglet::TOUS
                     .into_iter()
                     .map(|(o, icone, nom)| {
                         view! {
                             <button
                                 class:actif=move || onglet.get() == o
-                                aria-label=nom
+                                aria-label=t(nom)
                                 on:click=move |_| {
                                     if o == Onglet::Rue {
                                         page.set(None);
@@ -772,7 +811,7 @@ fn Telephone(personne: usize) -> impl IntoView {
                                 }
                             >
                                 <span class="icone" aria-hidden="true">{icone}</span>
-                                <span class="libelle">{nom}</span>
+                                <span class="libelle">{t(nom)}</span>
                                 {move || (pastille(o) > 0).then(|| view! { <b class="alerte">{pastille(o)}</b> })}
                             </button>
                         }
@@ -784,8 +823,8 @@ fn Telephone(personne: usize) -> impl IntoView {
                     if parti.get() {
                         return view! {
                             <div class="vide">
-                                <strong>"Compte débranché"</strong>
-                                <p>"Il ne reste rien de ce compte dans le réseau : ni posts, ni copies, ni profil."</p>
+                                <strong>{t("Compte débranché")}</strong>
+                                <p>{t("Il ne reste rien de ce compte dans le réseau : ni posts, ni copies, ni profil.")}</p>
                             </div>
                         }
                         .into_any();
@@ -819,7 +858,7 @@ fn Fil(personne: usize) -> impl IntoView {
         etat.suivre();
         let (groupes, sujets) = lire(|m| (m.groupes_interets(personne), m.sujets_suivis(personne)));
         let mut puces: Vec<(String, Vec<String>)> =
-            vec![("📍 Autour de moi".into(), vec![simulation::FILTRE_AUTOUR.into()])];
+            vec![(t("📍 Autour de moi").into(), vec![simulation::FILTRE_AUTOUR.into()])];
         puces.extend(groupes);
         for s in sujets {
             puces.push((format!("#{s}"), vec![s]));
@@ -869,7 +908,7 @@ fn Fil(personne: usize) -> impl IntoView {
                     .then(|| {
                         view! {
                             <div class="puces">
-                                <button class:actif=move || filtre.with(|f| f.is_none()) on:click=move |_| filtre.set(None)>"Tout"</button>
+                                <button class:actif=move || filtre.with(|f| f.is_none()) on:click=move |_| filtre.set(None)>{t("Tout")}</button>
                                 {puces
                                     .into_iter()
                                     .map(|(nom, tags)| {
@@ -895,8 +934,8 @@ fn Fil(personne: usize) -> impl IntoView {
                 if posts.is_empty() {
                     return view! {
                         <div class="vide">
-                            <strong>"Rien pour l'instant"</strong>
-                            <p>"Le fil ne montre que vos posts, ceux de vos contacts, les sujets que vous suivez et, si vous le suivez, votre quartier. Du plus récent au plus ancien : pas d'algorithme, pas de publicité."</p>
+                            <strong>{t("Rien pour l'instant")}</strong>
+                            <p>{t("Le fil ne montre que vos posts, ceux de vos contacts, les sujets que vous suivez et, si vous le suivez, votre quartier. Du plus récent au plus ancien : pas d'algorithme, pas de publicité.")}</p>
                         </div>
                     }
                     .into_any();
@@ -922,16 +961,16 @@ fn carte(
     let teinte = v.auteur_personne.map(couleur).unwrap_or("#777");
     let chaine = (!v.chaine.is_empty()).then(|| {
         let prenoms: Vec<String> = v.chaine.iter().map(|n| prenom_de(n)).collect();
-        format!("Relayé par {}", prenoms.join(" → "))
+        tf("Relayé par {0}", &[&prenoms.join(" → ")])
     });
-    let expiration = v.expire_dans.map(|ms| format!("expire dans {}", duree_lisible(ms)));
+    let expiration = v.expire_dans.map(|ms| tf("expire dans {0}", &[&duree_lisible(ms)]));
     let id = v.id.clone();
     let est_relais_a_moi = v.de_moi && !v.chaine.is_empty();
     let original_a_moi = v.de_moi && v.chaine.is_empty();
     let media_info = v.media.as_ref().map(|m| {
         format!(
             "{} · {}×{} · {}",
-            if m.est_gif { "GIF" } else { "Photo" },
+            if m.est_gif { "GIF" } else { t("Photo") },
             m.largeur,
             m.hauteur,
             taille(m.octets)
@@ -967,13 +1006,13 @@ fn carte(
             {v.commentaire.clone().map(|c| view! { <p class="commentaire">"« " {c} " »"</p> })}
             <div class="carte-tete">
                 <span class="point"></span>
-                <strong>{if original_a_moi { "Vous".to_string() } else { v.auteur.clone() }}</strong>
+                <strong>{if original_a_moi { t("Vous").to_string() } else { v.auteur.clone() }}</strong>
                 <span class="quand">{il_y_a(maintenant, v.horodatage)}</span>
             </div>
             {(!original_a_moi).then(|| view! { <p class="confiance">{v.confiance.clone()}</p> })}
-            {original_a_moi.then(|| view! { <p class="pour">"Pour : " {v.audience.clone()}</p> })}
+            {original_a_moi.then(|| view! { <p class="pour">{t("Pour :")} " " {v.audience.clone()}</p> })}
             {v.etat.clone().map(|e| view! { <p class="etat-post">{e}</p> })}
-            {v.signale_par_proche.then(|| view! { <p class="avertissement">"Signalé par un de vos proches (déjà jugé acceptable par les parrains)"</p> })}
+            {v.signale_par_proche.then(|| view! { <p class="avertissement">{t("Signalé par un de vos proches (déjà jugé acceptable par les parrains)")}</p> })}
             {entete_genre.map(|(icone, genre, titre)| {
                 view! {
                     <p class="genre">
@@ -1004,9 +1043,9 @@ fn carte(
                                         }
                                     }
                                 >
-                                    "Enregistrer"
+                                    {t("Enregistrer")}
                                 </button>
-                                <button class="discret" on:click=move |_| edition.set(None)>"Annuler"</button>
+                                <button class="discret" on:click=move |_| edition.set(None)>{t("Annuler")}</button>
                             </div>
                         </div>
                     }
@@ -1040,11 +1079,11 @@ fn carte(
             {corps_genre}
             <div class="badges">
                 {v.langue.map(|l| view! { <span class="badge langue" title=l.nom_natif()>{etiquette_langue(l)}</span> })}
-                {v.sujets.iter().map(|s| view! { <span class="badge sujet">{format!("#{s} · public")}</span> }).collect_view()}
-                {v.modifie.then(|| view! { <span class="badge">"Modifié"</span> })}
-                {(!v.relayable).then(|| view! { <span class="badge cadenas">"🔒 Non relayable"</span> })}
-                {v.en_vitrine.then(|| view! { <span class="badge vitrine">"★ En vitrine"</span> })}
-                {v.juge_acceptable.then(|| view! { <span class="badge juge">"Jugé acceptable"</span> })}
+                {v.sujets.iter().map(|s| view! { <span class="badge sujet">{tf("#{0} · public", &[s])}</span> }).collect_view()}
+                {v.modifie.then(|| view! { <span class="badge">{t("Modifié")}</span> })}
+                {(!v.relayable).then(|| view! { <span class="badge cadenas">{t("🔒 Non relayable")}</span> })}
+                {v.en_vitrine.then(|| view! { <span class="badge vitrine">{t("★ En vitrine")}</span> })}
+                {v.juge_acceptable.then(|| view! { <span class="badge juge">{t("Jugé acceptable")}</span> })}
                 {expiration.map(|e| view! { <span class="badge discret">{e}</span> })}
                 <span class="badge discret">{taille(v.poids)}</span>
             </div>
@@ -1054,30 +1093,30 @@ fn carte(
                         view! {
                             <button
                                 disabled=!v.peut_relayer
-                                title=if v.peut_relayer { "Relayer vers vos contacts".to_string() } else { raison.clone() }
+                                title=if v.peut_relayer { t("Relayer vers vos contacts").to_string() } else { raison.clone() }
                                 on:click=move |_| {
                                     let id = id2.clone();
                                     etat.agir_et_propager(move |m| m.relayer(personne, &id, ""));
                                 }
                             >
-                                "↻ Relayer"
+                                {t("↻ Relayer")}
                             </button>
-                            <button class="discret" on:click=move |_| signalement.set(Some(id3.clone()))>"Signaler"</button>
+                            <button class="discret" on:click=move |_| signalement.set(Some(id3.clone()))>{t("Signaler")}</button>
                         }
                     })}
                 {(v.via_sujet && auteur_personne.is_some())
                     .then(|| {
                         let a = auteur_personne.unwrap_or(0);
                         view! {
-                            <button on:click=move |_| { etat.agir(move |m| m.proposer_contact(personne, a)); }>"Proposer un contact"</button>
+                            <button on:click=move |_| { etat.agir(move |m| m.proposer_contact(personne, a)); }>{t("Proposer un contact")}</button>
                         }
                     })}
                 {auteur_personne
                     .filter(|&a| a != personne && !v.de_moi && !v.via_sujet)
                     .map(|a| {
                         view! {
-                            <button class="discret" title="Ne plus voir ses posts (il ou elle ne le saura pas)" on:click=move |_| { etat.agir(move |m| m.masquer(personne, a, true)); }>
-                                "Masquer"
+                            <button class="discret" title=t("Ne plus voir ses posts (il ou elle ne le saura pas)") on:click=move |_| { etat.agir(move |m| m.masquer(personne, a, true)); }>
+                                {t("Masquer")}
                             </button>
                         }
                     })}
@@ -1090,7 +1129,7 @@ fn carte(
                         view! {
                             {(!est_votation)
                                 .then(|| {
-                                    view! { <button on:click=move |_| edition.set(Some((i_edit.clone(), texte.clone())))>"Modifier"</button> }
+                                    view! { <button on:click=move |_| edition.set(Some((i_edit.clone(), texte.clone())))>{t("Modifier")}</button> }
                                 })}
                             {(!moderation)
                                 .then(|| {
@@ -1098,7 +1137,7 @@ fn carte(
                                         <button on:click=move |_| {
                                             let id = i_susp.clone();
                                             etat.agir_et_propager(move |m| m.suspendre(personne, &id, !suspendu));
-                                        }>{if suspendu { "Réactiver" } else { "Suspendre" }}</button>
+                                        }>{if suspendu { t("Réactiver") } else { t("Suspendre") }}</button>
                                     }
                                 })}
                             {(!suspendu && !moderation)
@@ -1107,13 +1146,13 @@ fn carte(
                                         <button on:click=move |_| {
                                             let id = i_vitrine.clone();
                                             etat.agir_et_propager(move |m| m.basculer_vitrine(personne, &id).map(|_| ()));
-                                        }>{if dedans { "Sortir de la vitrine" } else { "★ Vitrine" }}</button>
+                                        }>{if dedans { t("Sortir de la vitrine") } else { t("★ Vitrine") }}</button>
                                     }
                                 })}
                             <button class="discret" on:click=move |_| {
                                 let id = i_suppr.clone();
                                 etat.agir_et_propager(move |m| m.retirer(personne, &id));
-                            }>"Supprimer"</button>
+                            }>{t("Supprimer")}</button>
                         }
                     })}
                 {est_relais_a_moi
@@ -1123,7 +1162,7 @@ fn carte(
                             <button class="discret" on:click=move |_| {
                                 let id = i.clone();
                                 etat.agir_et_propager(move |m| m.retirer(personne, &id));
-                            }>"Retirer mon relais"</button>
+                            }>{t("Retirer mon relais")}</button>
                         }
                     })}
             </div>
@@ -1133,7 +1172,7 @@ fn carte(
                         let id = id.clone();
                         view! {
                             <div class="signalement">
-                                <p>"Pourquoi signaler ce post ? Il sera suspendu partout et jugé par les parrains de son auteur."</p>
+                                <p>{t("Pourquoi signaler ce post ? Il sera suspendu partout et jugé par les parrains de son auteur.")}</p>
                                 {["Propos blessants", "Arnaque ou spam", "Faux ou trompeur", "Autre problème"]
                                     .into_iter()
                                     .map(|motif| {
@@ -1144,11 +1183,11 @@ fn carte(
                                                 if etat.agir_et_propager(move |m| m.signaler(personne, &id, motif)).is_some() {
                                                     signalement.set(None);
                                                 }
-                                            }>{motif}</button>
+                                            }>{t(motif)}</button>
                                         }
                                     })
                                     .collect_view()}
-                                <button class="discret" on:click=move |_| signalement.set(None)>"Annuler"</button>
+                                <button class="discret" on:click=move |_| signalement.set(None)>{t("Annuler")}</button>
                             </div>
                         }
                     })
@@ -1336,15 +1375,15 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
 
     let charger_exemple = move |gif: bool| {
         attente.set(Some(if gif {
-            "Fabrication et allègement du GIF…".into()
+            t("Fabrication et allègement du GIF…").into()
         } else {
-            "Fabrication et allègement de la photo…".into()
+            t("Fabrication et allègement de la photo…").into()
         }));
         set_timeout(
             move || {
                 match if gif { medias::gif() } else { medias::photo() } {
                     Ok((poids, m)) => media.set(Some((poids, Arc::new(m)))),
-                    Err(e) => etat.informer(e.to_string(), true),
+                    Err(e) => etat.informer(t_dyn(&e.to_string()), true),
                 }
                 attente.set(None);
             },
@@ -1357,12 +1396,12 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
         let Some(fichier) = entree.files().and_then(|f| f.get(0)) else {
             return;
         };
-        attente.set(Some(format!("Allègement de « {} »…", fichier.name())));
+        attente.set(Some(tf("Allègement de « {0} »…", &[&fichier.name()])));
         spawn_local(async move {
             let octets = match wasm_bindgen_futures::JsFuture::from(fichier.array_buffer()).await {
                 Ok(t) => js_sys::Uint8Array::new(&t).to_vec(),
                 Err(_) => {
-                    etat.informer("Impossible de lire ce fichier", true);
+                    etat.informer(t("Impossible de lire ce fichier"), true);
                     attente.set(None);
                     return;
                 }
@@ -1371,7 +1410,7 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                 move || {
                     match noyau::media::preparer(&octets) {
                         Ok(m) => media.set(Some((octets.len(), Arc::new(m)))),
-                        Err(e) => etat.informer(premiere_majuscule(&e.to_string()), true),
+                        Err(e) => etat.informer(premiere_majuscule(&t_dyn(&e.to_string())), true),
                     }
                     attente.set(None);
                 },
@@ -1433,19 +1472,21 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
         if let Some(publication) = fait {
             match (publication.poids_fichier, publication.media.as_ref()) {
                 (Some(avant), Some(apres)) => etat.informer(
-                    format!(
-                        "Publié. {} : {} → {}",
-                        if apres.est_gif {
-                            "GIF allégé"
-                        } else {
-                            "Photo allégée"
-                        },
-                        taille(avant),
-                        taille(apres.octets)
+                    tf(
+                        "Publié. {0} : {1} → {2}",
+                        &[
+                            &t(if apres.est_gif {
+                                "GIF allégé"
+                            } else {
+                                "Photo allégée"
+                            }),
+                            &taille(avant),
+                            &taille(apres.octets),
+                        ],
                     ),
                     false,
                 ),
-                _ => etat.informer(format!("Publié ({}).", taille(publication.poids_post)), false),
+                _ => etat.informer(tf("Publié ({0}).", &[&taille(publication.poids_post)]), false),
             }
             texte.set(String::new());
             media.set(None);
@@ -1506,7 +1547,7 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                         }
                     })
             }}
-            <label class="sr" for=format!("texte-{personne}")>"Votre message"</label>
+            <label class="sr" for=format!("texte-{personne}")>{t("Votre message")}</label>
             <textarea
                 id=format!("texte-{personne}")
                 rows=move || if genre.get() == Genre::Avance(GenreAvance::Article) { "10" } else { "4" }
@@ -1515,7 +1556,7 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                     Genre::Avance(GenreAvance::Discussion) => t("Lancez la discussion : votre question ou votre idée."),
                     Genre::Avance(GenreAvance::Article) => t("Votre article…"),
                     Genre::Avance(GenreAvance::Votation) => t("Votre question au groupe choisi"),
-                    Genre::Post => "Quoi de neuf ? Les #hashtags aident à retrouver vos posts.",
+                    Genre::Post => t("Quoi de neuf ? Les #hashtags aident à retrouver vos posts."),
                 }
                 prop:value=move || texte.get()
                 on:input=move |ev| texte.set(event_target_value(&ev))
@@ -1576,24 +1617,24 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                     let info = format!("{} → {} · {}×{}", taille(avant), taille(m.donnees.len()), m.largeur, m.hauteur);
                     view! {
                         <div class="apercu">
-                            <img src=medias::url_directe(&m) alt="Aperçu" />
-                            <p>"Allégé : " {info}</p>
-                            <button class="discret" on:click=move |_| media.set(None)>"Retirer"</button>
+                            <img src=medias::url_directe(&m) alt=t("Aperçu") />
+                            <p>{t("Allégé :")} " " {info}</p>
+                            <button class="discret" on:click=move |_| media.set(None)>{t("Retirer")}</button>
                         </div>
                     }
                 })
             }}
             {move || attente.get().map(|t| view! { <p class="occupe">{t}</p> })}
             <div class="choix-media" class:cache=avance>
-                <button on:click=move |_| charger_exemple(false)>"Photo d'exemple"</button>
-                <button on:click=move |_| charger_exemple(true)>"GIF d'exemple"</button>
+                <button on:click=move |_| charger_exemple(false)>{t("Photo d'exemple")}</button>
+                <button on:click=move |_| charger_exemple(true)>{t("GIF d'exemple")}</button>
                 <label class="bouton">
-                    "Votre image…"
+                    {t("Votre image…")}
                     <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" on:change=choisir_fichier />
                 </label>
             </div>
             <fieldset class="audience">
-                <legend>"Qui le voit ?"</legend>
+                <legend>{t("Qui le voit ?")}</legend>
                 <div class="grille-groupes">
                     {Groupe::TOUS
                         .iter()
@@ -1601,7 +1642,7 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                         .map(|(g, n)| {
                             view! {
                                 <label>
-                                    <span>{g.nom()}</span>
+                                    <span>{t(g.nom())}</span>
                                     <select
                                         on:change=move |ev| {
                                             let avant = cercles_choisis_hors();
@@ -1614,16 +1655,16 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                                         prop:value=move || n.get().to_string()
                                     >
                                         <option value="0">"—"</option>
-                                        <option value="1">"niveau 1"</option>
-                                        <option value="2">"jusqu'au 2"</option>
-                                        <option value="3">"jusqu'au 3"</option>
+                                        <option value="1">{t("niveau 1")}</option>
+                                        <option value="2">{t("jusqu'au 2")}</option>
+                                        <option value="3">{t("jusqu'au 3")}</option>
                                     </select>
                                 </label>
                             }
                         })
                         .collect_view()}
                     <label>
-                        <span>"À la ronde"</span>
+                        <span>{t("À la ronde")}</span>
                         <select on:change=move |ev| rayon.set(event_target_value(&ev).parse().unwrap_or(0)) prop:value=move || rayon.get().to_string()>
                             <option value="0">"—"</option>
                             {RAYONS_KM.iter().map(|r| view! { <option value=r.to_string()>{format!("{r} km")}</option> }).collect_view()}
@@ -1631,10 +1672,10 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                     </label>
                 </div>
                 <label class="sujets">
-                    <span>"Publier aussi sur un sujet (public)"</span>
+                    <span>{t("Publier aussi sur un sujet (public)")}</span>
                     <input
                         type="text"
-                        placeholder="ex. rust, jardin"
+                        placeholder=t("ex. rust, jardin")
                         prop:disabled=cercles_choisis
                         prop:value=move || sujets.get()
                         on:input=move |ev| sujets.set(event_target_value(&ev))
@@ -1660,15 +1701,15 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                             }
                         })
                 }}
-                <p class="resume">"Destinataires : " <strong>{move || audience().decrire()}</strong></p>
+                <p class="resume">{t("Destinataires :")} " " <strong>{move || decrire_audience(&audience())}</strong></p>
             </fieldset>
             <label class="interrupteur" class:cache=avance>
                 <input type="checkbox" prop:checked=move || relayable.get() on:change=move |ev| relayable.set(event_target_checked(&ev)) />
                 <span>
                     {move || match (cercles_choisis(), relayable.get()) {
-                        (true, true) => "Relais autorisé : vos proches pourront le faire circuler au-delà du groupe",
-                        (true, false) => "Autoriser le relais (pour l'instant, il reste dans le groupe)",
-                        _ => "Autoriser le relais",
+                        (true, true) => t("Relais autorisé : vos proches pourront le faire circuler au-delà du groupe"),
+                        (true, false) => t("Autoriser le relais (pour l'instant, il reste dans le groupe)"),
+                        _ => t("Autoriser le relais"),
                     }}
                 </span>
             </label>
@@ -1678,9 +1719,9 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                 let public = a.publie_au_quartier() || !a.sujets.is_empty();
                 let sans_parrain = lire(|m| m.parrains(personne).is_empty());
                 if public && sans_parrain {
-                    Some(view! { <p class="etat-post">"Vous n'êtes pas encore parrainé·e : seuls vos contacts verront ce post. Il ne partira ni dans « Autour de moi » ni sur un sujet tant que personne ne s'est porté garant de vous."</p> }.into_any())
+                    Some(view! { <p class="etat-post">{t("Vous n'êtes pas encore parrainé·e : seuls vos contacts verront ce post. Il ne partira ni dans « Autour de moi » ni sur un sujet tant que personne ne s'est porté garant de vous.")}</p> }.into_any())
                 } else if a.publie_au_quartier() {
-                    Some(view! { <p class="note">"📍 Publié aussi dans « Autour de moi » : les voisins parrainés inscrits dans ce rayon le verront, même sans vous connaître."</p> }.into_any())
+                    Some(view! { <p class="note">{t("📍 Publié aussi dans « Autour de moi » : les voisins parrainés inscrits dans ce rayon le verront, même sans vous connaître.")}</p> }.into_any())
                 } else {
                     None
                 }
@@ -1691,7 +1732,7 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                 on:click=publier
             >
                 {move || match genre.get() {
-                    Genre::Post => "Publier",
+                    Genre::Post => t("Publier"),
                     Genre::Avance(GenreAvance::Discussion) => t("Ouvrir la discussion"),
                     Genre::Avance(GenreAvance::Article) => t("Publier l'article"),
                     Genre::Avance(GenreAvance::Votation) => t("Lancer la votation"),
@@ -1745,32 +1786,32 @@ fn Contacts(
                 });
                 view! {
                     {(!propositions.is_empty()).then(|| view! {
-                        <h3>"Propositions de contact"</h3>
+                        <h3>{t("Propositions de contact")}</h3>
                         {propositions.into_iter().map(|(p, nom)| view! {
                             <div class="proposition">
-                                <p>{format!("{nom} vous a croisé·e sur un sujet et propose de faire connaissance.")}</p>
-                                <button class="principal" on:click=move |_| { etat.agir(move |m| m.repondre_proposition(personne, p, true)); }>"Accepter"</button>
-                                <button class="discret" on:click=move |_| { etat.agir(move |m| m.repondre_proposition(personne, p, false)); }>"Décliner"</button>
+                                <p>{tf("{0} vous a croisé·e sur un sujet et propose de faire connaissance.", &[&nom])}</p>
+                                <button class="principal" on:click=move |_| { etat.agir(move |m| m.repondre_proposition(personne, p, true)); }>{t("Accepter")}</button>
+                                <button class="discret" on:click=move |_| { etat.agir(move |m| m.repondre_proposition(personne, p, false)); }>{t("Décliner")}</button>
                             </div>
                         }).collect_view()}
                     })}
-                    <h3>{format!("Contacts ({})", contacts.len())}</h3>
-                    {contacts.is_empty().then(|| view! { <p class="note">"On n'ajoute que des gens rencontrés en vrai, ou acceptés depuis un sujet."</p> })}
+                    <h3>{tf("Contacts ({0})", &[&contacts.len()])}</h3>
+                    {contacts.is_empty().then(|| view! { <p class="note">{t("On n'ajoute que des gens rencontrés en vrai, ou acceptés depuis un sujet.")}</p> })}
                     <ul>
                         {contacts
                             .into_iter()
                             .map(|c| {
                                 let cible = c.personne;
                                 let prenoms: Vec<String> = c.parrains.iter().map(|n| prenom_de(n)).collect();
-                                let parrains = if prenoms.is_empty() { "pas encore parrainé·e".to_string() } else { format!("parrainé·e par {}", prenoms.join(", ")) };
+                                let parrains = if prenoms.is_empty() { t("pas encore parrainé·e").to_string() } else { tf("parrainé·e par {0}", &[&prenoms.join(", ")]) };
                                 let distance = c.distance_km.map(|d| format!(" · {:.0} km", d)).unwrap_or_default();
                                 let deja_garant = c.parrains.iter().any(|p| *p == moi);
                                 let (masque, restreint, en_vrai, groupe, niveau) = (c.masque, c.restreint, c.en_vrai, c.groupe, c.niveau);
                                 let etiquettes = [
-                                    (!en_vrai).then_some("connu·e en ligne"),
-                                    c.en_pause.then_some("profil en pause"),
-                                    masque.then_some("masqué·e"),
-                                    restreint.then_some("restreint·e"),
+                                    (!en_vrai).then_some(t("connu·e en ligne")),
+                                    c.en_pause.then_some(t("profil en pause")),
+                                    masque.then_some(t("masqué·e")),
+                                    restreint.then_some(t("restreint·e")),
                                 ]
                                 .into_iter()
                                 .flatten()
@@ -1788,44 +1829,44 @@ fn Contacts(
                                             view! {
                                                 <div class="classement">
                                                     <select
-                                                        aria-label="Groupe"
+                                                        aria-label=t("Groupe")
                                                         prop:value=groupe.map(|g| g.nom()).unwrap_or("").to_string()
                                                         on:change=move |ev| {
                                                             let g = groupe_depuis(&event_target_value(&ev));
                                                             etat.agir_et_propager(move |m| m.classer(personne, cible, g, niveau));
                                                         }
                                                     >
-                                                        <option value="">"Sans groupe"</option>
-                                                        {Groupe::TOUS.iter().map(|g| view! { <option value=g.nom()>{g.nom()}</option> }).collect_view()}
+                                                        <option value="">{t("Sans groupe")}</option>
+                                                        {Groupe::TOUS.iter().map(|g| view! { <option value=g.nom()>{t(g.nom())}</option> }).collect_view()}
                                                     </select>
                                                     <select
-                                                        aria-label="Niveau"
+                                                        aria-label=t("Niveau")
                                                         prop:value=niveau.to_string()
                                                         on:change=move |ev| {
                                                             let n: u8 = event_target_value(&ev).parse().unwrap_or(3);
                                                             etat.agir_et_propager(move |m| m.classer(personne, cible, groupe, n));
                                                         }
                                                     >
-                                                        <option value="1">"Niveau 1 · proche"</option>
-                                                        <option value="2">"Niveau 2"</option>
-                                                        <option value="3">"Niveau 3 · éloigné"</option>
+                                                        <option value="1">{t("Niveau 1 · proche")}</option>
+                                                        <option value="2">{t("Niveau 2")}</option>
+                                                        <option value="3">{t("Niveau 3 · éloigné")}</option>
                                                     </select>
                                                 </div>
                                                 <div class="mini-actions">
-                                                    <button on:click=move |_| { page.set(Some(cible)); onglet.set(Onglet::Rue); }>"Sa vitrine"</button>
-                                                    <button on:click=move |_| { discussion.set(Some(cible)); etat.agir(move |m| { m.marquer_lu(personne, cible); Ok(()) }); onglet.set(Onglet::Messages); }>"Écrire"</button>
+                                                    <button on:click=move |_| { page.set(Some(cible)); onglet.set(Onglet::Rue); }>{t("Sa vitrine")}</button>
+                                                    <button on:click=move |_| { discussion.set(Some(cible)); etat.agir(move |m| { m.marquer_lu(personne, cible); Ok(()) }); onglet.set(Onglet::Messages); }>{t("Écrire")}</button>
                                                     {(en_vrai && !deja_garant).then(|| view! {
-                                                        <button title="Se porter garant de cette personne" on:click=move |_| { etat.agir(move |m| m.parrainer(personne, cible)); }>"Parrainer"</button>
+                                                        <button title=t("Se porter garant de cette personne") on:click=move |_| { etat.agir(move |m| m.parrainer(personne, cible)); }>{t("Parrainer")}</button>
                                                     })}
                                                     <button
                                                         class="discret"
-                                                        title="Restreindre : plus rien ne lui est envoyé, et ce qu'il ou elle a déjà disparaît"
+                                                        title=t("Restreindre : plus rien ne lui est envoyé, et ce qu'il ou elle a déjà disparaît")
                                                         on:click=move |_| { etat.agir_et_propager(move |m| m.restreindre(personne, cible, !restreint)); }
                                                     >
-                                                        {if restreint { "Ne plus restreindre" } else { "Restreindre" }}
+                                                        {if restreint { t("Ne plus restreindre") } else { t("Restreindre") }}
                                                     </button>
                                                     {masque.then(|| view! {
-                                                        <button class="discret" on:click=move |_| { etat.agir_et_propager(move |m| m.masquer(personne, cible, false)); }>"Démasquer"</button>
+                                                        <button class="discret" on:click=move |_| { etat.agir_et_propager(move |m| m.masquer(personne, cible, false)); }>{t("Démasquer")}</button>
                                                     })}
                                                 </div>
                                             }
@@ -1836,14 +1877,14 @@ fn Contacts(
                             .collect_view()}
                     </ul>
                     {(!a_rencontrer.is_empty()).then(|| view! {
-                        <h3>"Rencontrer en vrai"</h3>
-                        <p class="note">"Scanner mutuellement vos QR codes, en face à face :"</p>
+                        <h3>{t("Rencontrer en vrai")}</h3>
+                        <p class="note">{t("Scanner mutuellement vos QR codes, en face à face :")}</p>
                         <div class="rencontres">
                             {a_rencontrer
                                 .into_iter()
                                 .map(|(p, n)| view! {
                                     <button style=format!("--perso:{}", couleur(p)) on:click=move |_| { etat.agir_et_propager(move |m| m.rencontrer(personne, p)); }>
-                                        {format!("Rencontrer {n}")}
+                                        {tf("Rencontrer {0}", &[&n])}
                                     </button>
                                 })
                                 .collect_view()}
@@ -1861,7 +1902,7 @@ fn Profil(personne: usize) -> impl IntoView {
     let nouveau_sujet = RwSignal::new(String::new());
     let nom_groupe = RwSignal::new(String::new());
     let tags_groupe = RwSignal::new(String::new());
-    let propositions_vote = RwSignal::new(String::from("Reformule sans viser personne"));
+    let propositions_vote = RwSignal::new(t("Reformule sans viser personne").to_string());
     let phrase = RwSignal::new(String::new());
     let scan = RwSignal::new(false);
     let fichier: RwSignal<Option<String>> = RwSignal::new(None);
@@ -1884,8 +1925,8 @@ fn Profil(personne: usize) -> impl IntoView {
                 view! {
                     <div class="interrupteur-general" class:pause=pause>
                         <div>
-                            <strong>{if pause { "Profil en pause" } else { "Profil actif" }}</strong>
-                            <small>{if pause { "Personne ne voit vos posts ni votre profil." } else { "Un geste suffit pour tout masquer, et tout revient ensuite." }}</small>
+                            <strong>{if pause { t("Profil en pause") } else { t("Profil actif") }}</strong>
+                            <small>{if pause { t("Personne ne voit vos posts ni votre profil.") } else { t("Un geste suffit pour tout masquer, et tout revient ensuite.") }}</small>
                         </div>
                         <button
                             role="switch"
@@ -1899,30 +1940,30 @@ fn Profil(personne: usize) -> impl IntoView {
 
                     <div class="score" class:bloque=score.bloque_jours.is_some() class:negatif={score.points < 0}>
                         <div class="score-tete">
-                            <strong>{format!("{} points", score.points)}</strong>
-                            <span class="palier">{score.palier.clone()}</span>
+                            <strong>{tf("{0} points", &[&score.points])}</strong>
+                            <span class="palier">{t_dyn(&score.palier)}</span>
                         </div>
-                        <small>{format!(
-                            "Vitrine : {} / {} places · l'activité rapporte au plus 10 points par jour",
-                            score.en_vitrine, score.capacite_vitrine
+                        <small>{tf(
+                            "Vitrine : {0} / {1} places · l'activité rapporte au plus 10 points par jour",
+                            &[&score.en_vitrine, &score.capacite_vitrine],
                         )}</small>
                         {score.bloque_jours.map(|j| view! {
-                            <p class="etat-post">{format!("Compte bloqué encore {j} jour{} : ni publication, ni relais, ni message.", if j > 1 { "s" } else { "" })}</p>
+                            <p class="etat-post">{tf("Compte bloqué encore {0} : ni publication, ni relais, ni message.", &[&i18n::pluriel(j as usize, "{0} jour", "{0} jours")])}</p>
                         })}
                         {(!score.sanctions.is_empty()).then(|| view! {
                             <ul class="sanctions">
-                                {score.sanctions.iter().map(|(motif, pts)| view! { <li>{format!("{pts} · {motif}")}</li> }).collect_view()}
+                                {score.sanctions.iter().map(|(motif, pts)| view! { <li>{format!("{pts} · {}", t_dyn(motif))}</li> }).collect_view()}
                             </ul>
                         })}
                     </div>
 
-                    <h3>"Mes parrains"</h3>
+                    <h3>{t("Mes parrains")}</h3>
                     <p class="note">
-                        {if parrains.is_empty() { "Personne ne s'est encore porté garant de vous.".to_string() } else { parrains.iter().map(|p| prenom_de(p)).collect::<Vec<_>>().join(", ") }}
+                        {if parrains.is_empty() { t("Personne ne s'est encore porté garant de vous.").to_string() } else { parrains.iter().map(|p| prenom_de(p)).collect::<Vec<_>>().join(", ") }}
                     </p>
 
-                    <h3>"À juger comme parrain"</h3>
-                    {a_juger.is_empty().then(|| view! { <p class="note">"Aucun signalement concernant vos filleuls."</p> })}
+                    <h3>{t("À juger comme parrain")}</h3>
+                    {a_juger.is_empty().then(|| view! { <p class="note">{t("Aucun signalement concernant vos filleuls.")}</p> })}
                     {a_juger
                         .into_iter()
                         .map(|d| {
@@ -1931,18 +1972,18 @@ fn Profil(personne: usize) -> impl IntoView {
                             let etat_texte = libelle_dossier(&d.etat);
                             view! {
                                 <div class="dossier">
-                                    <p><strong>{format!("Post {} :", simulation::de(&d.auteur))}</strong> " « " {d.texte.clone()} " »"</p>
-                                    <small>{format!("Signalé par {} · motif : {} · {}/{} votes", d.signaleurs.join(", "), d.motif, d.votes, d.parrains)}</small>
+                                    <p><strong>{avec_de("Post {0} :", &d.auteur)}</strong> " « " {d.texte.clone()} " »"</p>
+                                    <small>{tf("Signalé par {0} · motif : {1} · {2}/{3} votes", &[&d.signaleurs.join(", "), &t_dyn(&d.motif), &d.votes, &d.parrains])}</small>
                                     {if ouvert {
                                         view! {
                                             <div class="votes">
-                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Maintenir)); }>"Maintenir"</button>
-                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Retirer)); }>"Retirer"</button>
+                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Maintenir)); }>{t("Maintenir")}</button>
+                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Retirer)); }>{t("Retirer")}</button>
                                                 <input type="text" prop:value=move || propositions_vote.get() on:input=move |ev| propositions_vote.set(event_target_value(&ev)) />
                                                 <button on:click=move |_| {
                                                     let p = propositions_vote.get_untracked();
                                                     etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Modifier(p)));
-                                                }>"Demander une modification"</button>
+                                                }>{t("Demander une modification")}</button>
                                             </div>
                                         }
                                         .into_any()
@@ -1955,7 +1996,7 @@ fn Profil(personne: usize) -> impl IntoView {
                         .collect_view()}
 
                     {(!mes_dossiers.is_empty()).then(|| view! {
-                        <h3>"Mes posts signalés"</h3>
+                        <h3>{t("Mes posts signalés")}</h3>
                         {mes_dossiers.into_iter().map(|d| view! {
                             <div class="dossier">
                                 <p>"« " {d.texte.clone()} " »"</p>
@@ -1964,15 +2005,15 @@ fn Profil(personne: usize) -> impl IntoView {
                         }).collect_view()}
                     })}
 
-                    <h3>"Sujets suivis"</h3>
-                    <p class="note">"Les posts publiés sur ces sujets vous arrivent, même de gens que vous ne connaissez pas (tous parrainés)."</p>
+                    <h3>{t("Sujets suivis")}</h3>
+                    <p class="note">{t("Les posts publiés sur ces sujets vous arrivent, même de gens que vous ne connaissez pas (tous parrainés).")}</p>
                     <div class="puces">
                         {sujets
                             .into_iter()
                             .map(|s| {
                                 let s2 = s.clone();
                                 view! {
-                                    <button class="puce-sujet" title="Ne plus suivre" on:click=move |_| {
+                                    <button class="puce-sujet" title=t("Ne plus suivre") on:click=move |_| {
                                         let s = s2.clone();
                                         etat.agir_et_propager(move |m| m.suivre(personne, &s, false));
                                     }>{format!("#{s} ×")}</button>
@@ -1987,12 +2028,12 @@ fn Profil(personne: usize) -> impl IntoView {
                             nouveau_sujet.set(String::new());
                         }
                     }>
-                        <input type="text" placeholder="ex. rust, céramique" prop:value=move || nouveau_sujet.get() on:input=move |ev| nouveau_sujet.set(event_target_value(&ev)) />
-                        <button type="submit">"Suivre"</button>
+                        <input type="text" placeholder=t("ex. rust, céramique") prop:value=move || nouveau_sujet.get() on:input=move |ev| nouveau_sujet.set(event_target_value(&ev)) />
+                        <button type="submit">{t("Suivre")}</button>
                     </form>
 
-                    <h3>"Groupes d'intérêts"</h3>
-                    <p class="note">"Regroupez des hashtags pour filtrer votre fil (ex. Jardin : potager, compost)."</p>
+                    <h3>{t("Groupes d'intérêts")}</h3>
+                    <p class="note">{t("Regroupez des hashtags pour filtrer votre fil (ex. Jardin : potager, compost).")}</p>
                     <ul class="groupes">
                         {groupes
                             .into_iter()
@@ -2005,7 +2046,7 @@ fn Profil(personne: usize) -> impl IntoView {
                                         <button class="discret" on:click=move |_| {
                                             let n = n2.clone();
                                             etat.agir(move |m| m.definir_groupe_interets(personne, &n, &[]));
-                                        }>"Supprimer"</button>
+                                        }>{t("Supprimer")}</button>
                                     </li>
                                 }
                             })
@@ -2016,7 +2057,7 @@ fn Profil(personne: usize) -> impl IntoView {
                         let nom = nom_groupe.get_untracked();
                         let tags: Vec<String> = tags_groupe.get_untracked().split([',', ' ']).map(noyau::normaliser_sujet).filter(|t| !t.is_empty()).collect();
                         if nom.trim().is_empty() || tags.is_empty() {
-                            etat.informer("Donnez un nom et au moins un hashtag", true);
+                            etat.informer(t("Donnez un nom et au moins un hashtag"), true);
                             return;
                         }
                         if etat.agir(move |m| m.definir_groupe_interets(personne, nom.trim(), &tags)).is_some() {
@@ -2024,26 +2065,26 @@ fn Profil(personne: usize) -> impl IntoView {
                             tags_groupe.set(String::new());
                         }
                     }>
-                        <input type="text" placeholder="Nom" prop:value=move || nom_groupe.get() on:input=move |ev| nom_groupe.set(event_target_value(&ev)) />
-                        <input type="text" placeholder="hashtags" prop:value=move || tags_groupe.get() on:input=move |ev| tags_groupe.set(event_target_value(&ev)) />
-                        <button type="submit">"Créer"</button>
+                        <input type="text" placeholder=t("Nom") prop:value=move || nom_groupe.get() on:input=move |ev| nom_groupe.set(event_target_value(&ev)) />
+                        <input type="text" placeholder=t("hashtags") prop:value=move || tags_groupe.get() on:input=move |ev| tags_groupe.set(event_target_value(&ev)) />
+                        <button type="submit">{t("Créer")}</button>
                     </form>
 
-                    <h3>"Ordinateurs liés"</h3>
-                    <p class="note">"Utiliser l'appli depuis le navigateur d'un ordinateur. Vos données restent ici ; ce téléphone doit rester en ligne."</p>
+                    <h3>{t("Ordinateurs liés")}</h3>
+                    <p class="note">{t("Utiliser l'appli depuis le navigateur d'un ordinateur. Vos données restent ici ; ce téléphone doit rester en ligne.")}</p>
                     <ul class="lies">
                         {lies
                             .into_iter()
                             .map(|a| {
                                 let cle = a.cle_session;
-                                let droits = if a.droits == noyau::Droits::Lecture { "lecture seule" } else { "accès complet" };
+                                let droits = if a.droits == noyau::Droits::Lecture { t("lecture seule") } else { t("accès complet") };
                                 view! {
                                     <li>
                                         <div>
                                             <strong>{a.nom_appareil.clone()}</strong>
-                                            <small>{format!("{droits} · actif {}", il_y_a(lire(|m| m.heure()), a.derniere_activite))}</small>
+                                            <small>{tf("{0} · actif {1}", &[&droits, &il_y_a(lire(|m| m.heure()), a.derniere_activite)])}</small>
                                         </div>
-                                        <button class="discret" on:click=move |_| { etat.agir(move |m| m.delier(personne, &cle)); }>"Délier"</button>
+                                        <button class="discret" on:click=move |_| { etat.agir(move |m| m.delier(personne, &cle)); }>{t("Délier")}</button>
                                     </li>
                                 }
                             })
@@ -2056,31 +2097,31 @@ fn Profil(personne: usize) -> impl IntoView {
                                     if lire(|m| m.ordinateur_lie_a().is_none()) {
                                         scan.set(true)
                                     } else {
-                                        etat.informer("L'ordinateur de la démo est déjà lié : fermez d'abord son onglet.", true)
+                                        etat.informer(t("L'ordinateur de la démo est déjà lié : fermez d'abord son onglet."), true)
                                     }
-                                }>"Scanner le code d'un ordinateur"</button>
+                                }>{t("Scanner le code d'un ordinateur")}</button>
                             }
                             .into_any();
                         }
                         view! {
                             <div class="scan">
-                                <p>"Code scanné. Vérifiez que l'ordinateur affiche les mêmes chiffres :"</p>
+                                <p>{t("Code scanné. Vérifiez que l'ordinateur affiche les mêmes chiffres :")}</p>
                                 <p class="empreinte">{code_ordi.1.clone()}</p>
                                 <div class="votes">
-                                    <button class="principal" on:click=move |_| { if etat.agir(move |m| m.lier_ordinateur(personne, noyau::Droits::Complet)).is_some() { scan.set(false); } }>"Lier, accès complet"</button>
-                                    <button on:click=move |_| { if etat.agir(move |m| m.lier_ordinateur(personne, noyau::Droits::Lecture)).is_some() { scan.set(false); } }>"Lecture seule"</button>
-                                    <button class="discret" on:click=move |_| scan.set(false)>"Annuler"</button>
+                                    <button class="principal" on:click=move |_| { if etat.agir(move |m| m.lier_ordinateur(personne, noyau::Droits::Complet)).is_some() { scan.set(false); } }>{t("Lier, accès complet")}</button>
+                                    <button on:click=move |_| { if etat.agir(move |m| m.lier_ordinateur(personne, noyau::Droits::Lecture)).is_some() { scan.set(false); } }>{t("Lecture seule")}</button>
+                                    <button class="discret" on:click=move |_| scan.set(false)>{t("Annuler")}</button>
                                 </div>
                             </div>
                         }
                         .into_any()
                     }}
 
-                    <h3>"Sauvegarde"</h3>
+                    <h3>{t("Sauvegarde")}</h3>
                     <p class="note">
                         {match sauvegarde {
-                            Some(h) => format!("Dernière sauvegarde : {}. Identité, contacts, vitrine et messages, chiffrés par votre phrase. Vous en êtes responsable.", date_lisible(h)),
-                            None => "Aucune sauvegarde. Sans elle (ni nœud perso), perdre son téléphone fait perdre ses contacts.".to_string(),
+                            Some(h) => tf("Dernière sauvegarde : {0}. Identité, contacts, vitrine et messages, chiffrés par votre phrase. Vous en êtes responsable.", &[&date_lisible(h)]),
+                            None => t("Aucune sauvegarde. Sans elle (ni nœud perso), perdre son téléphone fait perdre ses contacts.").to_string(),
                         }}
                     </p>
                     <form class="ligne" on:submit=move |ev| {
@@ -2088,25 +2129,25 @@ fn Profil(personne: usize) -> impl IntoView {
                         let ph = phrase.get_untracked();
                         if let Some(octets) = etat.agir(move |m| m.sauvegarder(personne, &ph)) {
                             fichier.set(Some(format!("data:application/octet-stream;base64,{}", medias::base64(&octets))));
-                            etat.informer("Sauvegarde chiffrée enregistrée sur la clé USB (simulée).", false);
+                            etat.informer(t("Sauvegarde chiffrée enregistrée sur la clé USB (simulée)."), false);
                         }
                     }>
-                        <input type="password" placeholder="Phrase secrète (8 caractères ou plus)" aria-label="Phrase secrète" autocomplete="off" prop:value=move || phrase.get() on:input=move |ev| phrase.set(event_target_value(&ev)) />
-                        <button type="submit">"Sauvegarder"</button>
+                        <input type="password" placeholder=t("Phrase secrète (8 caractères ou plus)") aria-label=t("Phrase secrète") autocomplete="off" prop:value=move || phrase.get() on:input=move |ev| phrase.set(event_target_value(&ev)) />
+                        <button type="submit">{t("Sauvegarder")}</button>
                     </form>
                     {move || fichier.get().map(|url| view! {
-                        <a class="bouton" href=url download=format!("tilo-{}.sauvegarde", prenom_de(&lire(|m| m.personnes[personne].prenom.clone())).to_lowercase())>"Télécharger le fichier chiffré"</a>
+                        <a class="bouton" href=url download=format!("tilo-{}.sauvegarde", prenom_de(&lire(|m| m.personnes[personne].prenom.clone())).to_lowercase())>{t("Télécharger le fichier chiffré")}</a>
                     })}
                     {sauvegarde.is_some().then(|| view! {
                         <button class="discret" on:click=move |_| {
                             let ph = phrase.get_untracked();
                             if etat.agir(move |m| m.restaurer(personne, &ph)).is_some() {
-                                etat.informer("Nouveau téléphone restauré depuis la sauvegarde.", false);
+                                etat.informer(t("Nouveau téléphone restauré depuis la sauvegarde."), false);
                             }
-                        }>"J'ai perdu mon téléphone : restaurer (même phrase)"</button>
+                        }>{t("J'ai perdu mon téléphone : restaurer (même phrase)")}</button>
                     })}
 
-                    <button class="danger" on:click=move |_| { etat.agir(move |m| m.debrancher(personne)); }>"Débrancher mon compte, définitivement"</button>
+                    <button class="danger" on:click=move |_| { etat.agir(move |m| m.debrancher(personne)); }>{t("Débrancher mon compte, définitivement")}</button>
                 }
             }}
         </div>
@@ -2115,11 +2156,11 @@ fn Profil(personne: usize) -> impl IntoView {
 
 fn libelle_dossier(etat: &EtatDossier) -> String {
     match etat {
-        EtatDossier::EnExamen => "En examen : vote en cours".into(),
-        EtatDossier::Maintenu => "Jugé acceptable : le post est revenu".into(),
-        EtatDossier::Retire => "Retiré par décision des parrains".into(),
-        EtatDossier::ModificationDemandee(p) => format!("Modification demandée : « {p} »"),
-        EtatDossier::Modifie => "Modifié par l'auteur : le post est revenu".into(),
+        EtatDossier::EnExamen => t("En examen : vote en cours").into(),
+        EtatDossier::Maintenu => t("Jugé acceptable : le post est revenu").into(),
+        EtatDossier::Retire => t("Retiré par décision des parrains").into(),
+        EtatDossier::ModificationDemandee(p) => tf("Modification demandée : « {0} »", &[p]),
+        EtatDossier::Modifie => t("Modifié par l'auteur : le post est revenu").into(),
     }
 }
 
@@ -2129,7 +2170,7 @@ fn libelle_dossier(etat: &EtatDossier) -> String {
 fn Infrastructure() -> impl IntoView {
     let etat = expect_context::<Etat>();
     view! {
-        <section class="infra" aria-label="Nœud perso et relais">
+        <section class="infra" aria-label=t("Nœud perso et relais")>
             {move || {
                 etat.suivre();
                 lire(|m| {
@@ -2137,26 +2178,26 @@ fn Infrastructure() -> impl IntoView {
                     let relais = &m.appareils[RELAIS];
                     let (np, npoids) = m.stockage(NOEUD_ALICE);
                     let hebergements = m.hebergements();
-                    let noeud_etat = if noeud.hors_service { "éteint" } else if noeud.en_ligne { "en ligne" } else { "débranché" };
+                    let noeud_etat = if noeud.hors_service { t("éteint") } else if noeud.en_ligne { t("en ligne") } else { t("débranché") };
                     view! {
                         <div class="boitier">
-                            <h3>"Nœud perso d'Alice"</h3>
-                            <p class="note">"Un Raspberry Pi à la maison (3 à 5 W), copie fidèle du téléphone d'Alice. Il sert ses posts quand son téléphone dort."</p>
-                            <p><strong>{noeud_etat}</strong> {format!(" · {np} post(s) · {}", taille(npoids))}</p>
+                            <h3>{t("Nœud perso d'Alice")}</h3>
+                            <p class="note">{t("Un Raspberry Pi à la maison (3 à 5 W), copie fidèle du téléphone d'Alice. Il sert ses posts quand son téléphone dort.")}</p>
+                            <p><strong>{noeud_etat}</strong> {format!(" · {} · {}", i18n::pluriel(np, "{0} post", "{0} posts"), taille(npoids))}</p>
                             <button disabled=noeud.hors_service on:click=move |_| { etat.agir(|m| { m.basculer_en_ligne(NOEUD_ALICE); Ok(()) }); }>
-                                {if noeud.en_ligne { "Débrancher le nœud" } else { "Rebrancher le nœud" }}
+                                {if noeud.en_ligne { t("Débrancher le nœud") } else { t("Rebrancher le nœud") }}
                             </button>
                         </div>
                         <div class="boitier">
-                            <h3>"Relais communautaire"</h3>
-                            <p class="note">"Tenu par une association. Il offre 7 jours de persistance aux nouveaux membres, puis efface tout. Dans la vraie appli, il ne garde que du chiffré."</p>
+                            <h3>{t("Relais communautaire")}</h3>
+                            <p class="note">{t("Tenu par une association. Il offre 7 jours de persistance aux nouveaux membres, puis efface tout. Dans la vraie appli, il ne garde que du chiffré.")}</p>
                             {if hebergements.is_empty() {
-                                view! { <p>"Aucun hébergement en cours."</p> }.into_any()
+                                view! { <p>{t("Aucun hébergement en cours.")}</p> }.into_any()
                             } else {
-                                hebergements.into_iter().map(|(qui, reste)| view! { <p>{format!("Héberge {qui} encore {}", duree_lisible(reste))}</p> }).collect_view().into_any()
+                                hebergements.into_iter().map(|(qui, reste)| view! { <p>{tf("Héberge {0} encore {1}", &[&qui, &duree_lisible(reste)])}</p> }).collect_view().into_any()
                             }}
                             <button on:click=move |_| { etat.agir(|m| { m.basculer_en_ligne(RELAIS); Ok(()) }); }>
-                                {if relais.en_ligne { "Couper le relais" } else { "Rallumer le relais" }}
+                                {if relais.en_ligne { t("Couper le relais") } else { t("Rallumer le relais") }}
                             </button>
                         </div>
                     }
@@ -2170,8 +2211,8 @@ fn Infrastructure() -> impl IntoView {
 fn Journal() -> impl IntoView {
     let etat = expect_context::<Etat>();
     view! {
-        <section class="journal" aria-label="Journal des événements">
-            <h3>"Ce qui se passe"</h3>
+        <section class="journal" aria-label=t("Journal des événements")>
+            <h3>{t("Ce qui se passe")}</h3>
             <ol aria-live="polite">
                 {move || {
                     etat.suivre();

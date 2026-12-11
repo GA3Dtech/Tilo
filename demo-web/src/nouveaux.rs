@@ -4,6 +4,7 @@
 use super::*;
 use noyau::limites::VITRINE_DEVANTURE;
 use simulation::{VueNoeud, VueReseau};
+use crate::i18n::{pluriel, t, tf};
 
 // --- Central street and a person's page ---
 
@@ -19,10 +20,10 @@ pub fn Rue(personne: usize, page: RwSignal<Option<usize>>) -> impl IntoView {
                 let maintenant = lire(|m| m.heure());
                 if let Some(cible) = page.get() {
                     let p = lire(|m| m.profil_de(personne, cible));
-                    let titre_vitrine = format!("Vitrine et boutique ({})", p.vitrine.len());
-                    let titre_actuels = format!("Posts actuels ({})", p.actuels.len());
+                    let titre_vitrine = tf("Vitrine et boutique ({0})", &[&p.vitrine.len()]);
+                    let titre_actuels = tf("Posts actuels ({0})", &[&p.actuels.len()]);
                     return view! {
-                        <button class="retour discret" on:click=move |_| page.set(None)>"← La rue"</button>
+                        <button class="retour discret" on:click=move |_| page.set(None)>{t("← La rue")}</button>
                         <div class="page-tete" style=format!("--auteur:{}", couleur(cible))>
                             <span class="avatar" style=format!("background:{}", couleur(cible))>{p.nom.chars().next().unwrap_or('?').to_string()}</span>
                             <div>
@@ -31,10 +32,10 @@ pub fn Rue(personne: usize, page: RwSignal<Option<usize>>) -> impl IntoView {
                             </div>
                         </div>
                         <h3>{titre_vitrine}</h3>
-                        {p.vitrine.is_empty().then(|| view! { <p class="note">"Rien en vitrine pour l'instant."</p> })}
+                        {p.vitrine.is_empty().then(|| view! { <p class="note">{t("Rien en vitrine pour l'instant.")}</p> })}
                         {p.vitrine.into_iter().map(|v| carte(personne, v, maintenant, edition, signalement)).collect_view()}
                         <h3>{titre_actuels}</h3>
-                        {p.actuels.is_empty().then(|| view! { <p class="note">"Aucun post visible pour vous en ce moment (ils expirent après 7 jours)."</p> })}
+                        {p.actuels.is_empty().then(|| view! { <p class="note">{t("Aucun post visible pour vous en ce moment (ils expirent après 7 jours).")}</p> })}
                         {p.actuels.into_iter().map(|v| carte(personne, v, maintenant, edition, signalement)).collect_view()}
                     }
                     .into_any();
@@ -43,14 +44,14 @@ pub fn Rue(personne: usize, page: RwSignal<Option<usize>>) -> impl IntoView {
                 if vitrines.is_empty() {
                     return view! {
                         <div class="vide">
-                            <strong>"La rue est encore vide"</strong>
-                            <p>"Ici s'alignent les vitrines de vos contacts et des voisins du quartier : ce qu'ils gardent en avant, sans date d'expiration."</p>
+                            <strong>{t("La rue est encore vide")}</strong>
+                            <p>{t("Ici s'alignent les vitrines de vos contacts et des voisins du quartier : ce qu'ils gardent en avant, sans date d'expiration.")}</p>
                         </div>
                     }
                     .into_any();
                 }
                 view! {
-                    <p class="note">"Les vitrines de vos contacts et, si vous suivez « Autour de moi », des voisins. Touchez un nom pour entrer."</p>
+                    <p class="note">{t("Les vitrines de vos contacts et, si vous suivez « Autour de moi », des voisins. Touchez un nom pour entrer.")}</p>
                     {vitrines
                         .into_iter()
                         .map(|v| {
@@ -62,7 +63,7 @@ pub fn Rue(personne: usize, page: RwSignal<Option<usize>>) -> impl IntoView {
                                     <button class="vitrine-nom" on:click=move |_| page.set(cible)>
                                         <span class="point"></span>
                                         <strong>{v.nom.clone()}</strong>
-                                        <small>{format!("{} · {}", v.ville, if v.contact { "contact" } else { "voisin·e" })}</small>
+                                        <small>{format!("{} · {}", v.ville, if v.contact { t("contact") } else { t("voisin·e") })}</small>
                                     </button>
                                     <div class="devanture">
                                         {v.posts
@@ -83,7 +84,7 @@ pub fn Rue(personne: usize, page: RwSignal<Option<usize>>) -> impl IntoView {
                                             .collect_view()}
                                     </div>
                                     {(total > VITRINE_DEVANTURE).then(|| view! {
-                                        <button class="discret" on:click=move |_| page.set(cible)>{format!("Entrer dans la boutique ({total})")}</button>
+                                        <button class="discret" on:click=move |_| page.set(cible)>{tf("Entrer dans la boutique ({0})", &[&total])}</button>
                                     })}
                                 </div>
                             }
@@ -129,7 +130,7 @@ pub fn Messages(personne: usize, discussion: RwSignal<Option<usize>>) -> impl In
                                 <span class="point" style=format!("background:{}", couleur(avec))></span>
                                 <strong>{nom}</strong>
                             </div>
-                            <p class="note">"De votre appareil au sien, sans serveur ni relais. Il le récupère à sa prochaine synchronisation."</p>
+                            <p class="note">{t("De votre appareil au sien, sans serveur ni relais. Il le récupère à sa prochaine synchronisation.")}</p>
                             <ol class="bulles">
                                 {fil
                                     .into_iter()
@@ -137,9 +138,9 @@ pub fn Messages(personne: usize, discussion: RwSignal<Option<usize>>) -> impl In
                                         let statut = if !msg.de_moi {
                                             String::new()
                                         } else if msg.recu {
-                                            " · ✓ reçu".into()
+                                            format!(" · {}", t("✓ reçu"))
                                         } else {
-                                            " · en attente".into()
+                                            format!(" · {}", t("en attente"))
                                         };
                                         view! {
                                             <li class:moi=msg.de_moi>
@@ -157,12 +158,12 @@ pub fn Messages(personne: usize, discussion: RwSignal<Option<usize>>) -> impl In
                                 <input
                                     type="text"
                                     maxlength="1000"
-                                    placeholder="Votre message"
-                                    aria-label="Votre message"
+                                    placeholder=t("Votre message")
+                                    aria-label=t("Votre message")
                                     prop:value=move || brouillon.get()
                                     on:input=move |ev| brouillon.set(event_target_value(&ev))
                                 />
-                                <button type="submit" class="principal">"Envoyer"</button>
+                                <button type="submit" class="principal">{t("Envoyer")}</button>
                             </form>
                         </div>
                     }
@@ -172,8 +173,8 @@ pub fn Messages(personne: usize, discussion: RwSignal<Option<usize>>) -> impl In
                 if conversations.is_empty() {
                     return view! {
                         <div class="vide">
-                            <strong>"Pas encore de contacts"</strong>
-                            <p>"On n'écrit qu'à ses contacts : rencontrez quelqu'un d'abord."</p>
+                            <strong>{t("Pas encore de contacts")}</strong>
+                            <p>{t("On n'écrit qu'à ses contacts : rencontrez quelqu'un d'abord.")}</p>
                         </div>
                     }
                     .into_any();
@@ -185,9 +186,9 @@ pub fn Messages(personne: usize, discussion: RwSignal<Option<usize>>) -> impl In
                             .map(|c| {
                                 let cible = c.personne;
                                 let apercu = match &c.dernier {
-                                    Some(t) if c.dernier_de_moi => format!("Vous : {t}"),
-                                    Some(t) => t.clone(),
-                                    None => "Écrire un message…".into(),
+                                    Some(dernier) if c.dernier_de_moi => tf("Vous : {0}", &[dernier]),
+                                    Some(dernier) => dernier.clone(),
+                                    None => t("Écrire un message…").to_string(),
                                 };
                                 let quand = c.heure.map(|h| il_y_a(maintenant, h)).unwrap_or_default();
                                 view! {
@@ -309,13 +310,13 @@ fn carte_reseau(r: &VueReseau, famille: bool) -> impl IntoView {
                         <circle cx=format!("{x:.1}") cy=format!("{y:.1}") r="3" fill=teinte />
                     })}
                     {exacte}
-                    <text x=format!("{x:.1}") y=format!("{:.1}", y - 2.5 * PX_PAR_KM - 3.0) text-anchor="middle">{if n.moi { "Vous".to_string() } else { nom }}</text>
+                    <text x=format!("{x:.1}") y=format!("{:.1}", y - 2.5 * PX_PAR_KM - 3.0) text-anchor="middle">{if n.moi { t("Vous").to_string() } else { nom }}</text>
                 </g>
             }
         })
         .collect_view();
     view! {
-        <svg class="mini-carte" viewBox="0 0 280 240" role="img" aria-label="Carte de mon réseau">
+        <svg class="mini-carte" viewBox="0 0 280 240" role="img" aria-label=t("Carte de mon réseau")>
             <path class="lac" d=rive() />
             <text x="200" y="228" class="nom-lac">"Léman"</text>
             {liens}
@@ -364,19 +365,19 @@ fn graphe(r: &VueReseau) -> impl IntoView {
         .enumerate()
         .map(|(i, n)| {
             let (x, y) = pos[i];
-            let groupe = n.groupe.map(|g| format!("{} {}", g.nom(), n.niveau)).unwrap_or_default();
+            let groupe = n.groupe.map(|g| format!("{} {}", t(g.nom()), n.niveau)).unwrap_or_default();
             view! {
                 <g class="sommet" class:lointain=!n.contact && !n.moi>
                     <circle cx=format!("{x:.1}") cy=format!("{y:.1}") r=if n.moi { "13" } else { "10" } fill=teinte_noeud(n) />
                     <text x=format!("{x:.1}") y=format!("{:.1}", y + 4.0) text-anchor="middle" class="initiale">{n.nom.chars().next().unwrap_or('?').to_string()}</text>
-                    <text x=format!("{x:.1}") y=format!("{:.1}", y + 22.0) text-anchor="middle">{if n.moi { "Vous".to_string() } else { prenom_de(&n.nom) }}</text>
+                    <text x=format!("{x:.1}") y=format!("{:.1}", y + 22.0) text-anchor="middle">{if n.moi { t("Vous").to_string() } else { prenom_de(&n.nom) }}</text>
                     {(!groupe.is_empty()).then(|| view! { <text x=format!("{x:.1}") y=format!("{:.1}", y + 31.0) text-anchor="middle" class="petit">{groupe}</text> })}
                 </g>
             }
         })
         .collect_view();
     view! {
-        <svg class="mini-carte graphe" viewBox="0 0 280 255" role="img" aria-label="Graphe de mes liens et des parrainages">
+        <svg class="mini-carte graphe" viewBox="0 0 280 255" role="img" aria-label=t("Graphe de mes liens et des parrainages")>
             <defs>
                 <marker id="fleche" viewBox="0 0 10 10" refX="17" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                     <path d="M 0 0 L 10 5 L 0 10 z" class="pointe" />
@@ -396,9 +397,9 @@ pub fn Reseau(personne: usize) -> impl IntoView {
     view! {
         <div class="reseau">
             <div class="puces">
-                <button class:actif=move || vue.get() == VueCarte::Carte && !famille.get() on:click=move |_| { vue.set(VueCarte::Carte); famille.set(false); }>"Carte"</button>
-                <button class:actif=move || vue.get() == VueCarte::Liens on:click=move |_| { vue.set(VueCarte::Liens); famille.set(false); }>"Liens"</button>
-                <button class:actif=move || famille.get() on:click=move |_| { vue.set(VueCarte::Carte); famille.set(true); }>"Famille"</button>
+                <button class:actif=move || vue.get() == VueCarte::Carte && !famille.get() on:click=move |_| { vue.set(VueCarte::Carte); famille.set(false); }>{t("Carte")}</button>
+                <button class:actif=move || vue.get() == VueCarte::Liens on:click=move |_| { vue.set(VueCarte::Liens); famille.set(false); }>{t("Liens")}</button>
+                <button class:actif=move || famille.get() on:click=move |_| { vue.set(VueCarte::Carte); famille.set(true); }>{t("Famille")}</button>
             </div>
             {move || {
                 etat.suivre();
@@ -409,17 +410,18 @@ pub fn Reseau(personne: usize) -> impl IntoView {
                     VueCarte::Liens => graphe(&r).into_any(),
                 };
                 let legende = match (vue.get(), famille.get()) {
-                    (VueCarte::Liens, _) => "Traits : vos contacts (pointillés : connus en ligne). Flèches dorées : qui s'est porté garant de qui. En gris, des gens que vous ne connaissez que comme parrains.".to_string(),
-                    (_, false) => "Chacun apparaît par sa zone d'environ 5 km, jamais plus précis. Une épingle signale une position exacte partagée par la famille.".to_string(),
-                    (_, true) => format!(
-                        "Positions exactes que votre famille vous partage : {nb_exactes}. Personne d'autre ne les voit, et elles disparaissent dès qu'on coupe le partage."
+                    (VueCarte::Liens, _) => t("Traits : vos contacts (pointillés : connus en ligne). Flèches dorées : qui s'est porté garant de qui. En gris, des gens que vous ne connaissez que comme parrains.").to_string(),
+                    (_, false) => t("Chacun apparaît par sa zone d'environ 5 km, jamais plus précis. Une épingle signale une position exacte partagée par la famille.").to_string(),
+                    (_, true) => tf(
+                        "Positions exactes que votre famille vous partage : {0}. Personne d'autre ne les voit, et elles disparaissent dès qu'on coupe le partage.",
+                        &[&nb_exactes],
                     ),
                 };
                 view! {
                     {corps}
                     <p class="note">{legende}</p>
                     <label class="reglage">
-                        <span>"Partager ma position exacte avec"</span>
+                        <span>{t("Partager ma position exacte avec")}</span>
                         <select
                             prop:value=partage.map(|n| n.to_string()).unwrap_or_default()
                             on:change=move |ev| {
@@ -427,10 +429,10 @@ pub fn Reseau(personne: usize) -> impl IntoView {
                                 etat.agir_et_propager(move |m| m.partager_position(personne, n));
                             }
                         >
-                            <option value="">"personne"</option>
-                            <option value="1">"Famille, niveau 1"</option>
-                            <option value="2">"Famille, jusqu'au 2"</option>
-                            <option value="3">"Toute la famille"</option>
+                            <option value="">{t("personne")}</option>
+                            <option value="1">{t("Famille, niveau 1")}</option>
+                            <option value="2">{t("Famille, jusqu'au 2")}</option>
+                            <option value="3">{t("Toute la famille")}</option>
                         </select>
                     </label>
                 }
@@ -453,24 +455,24 @@ pub fn Explorer(personne: usize) -> impl IntoView {
                 view! {
                     <div class="quartier">
                         <div>
-                            <strong>"📍 Autour de moi"</strong>
-                            <small>"Les posts « à la ronde » de voisins, même inconnus, s'ils sont parrainés par quelqu'un."</small>
+                            <strong>{t("📍 Autour de moi")}</strong>
+                            <small>{t("Les posts « à la ronde » de voisins, même inconnus, s'ils sont parrainés par quelqu'un.")}</small>
                         </div>
                         <select
-                            aria-label="Rayon du quartier"
+                            aria-label=t("Rayon du quartier")
                             prop:value=quartier.map(|r| r.to_string()).unwrap_or_default()
                             on:change=move |ev| {
                                 let r: Option<u16> = event_target_value(&ev).parse().ok();
                                 etat.agir_et_propager(move |m| m.suivre_quartier(personne, r));
                             }
                         >
-                            <option value="">"Non"</option>
+                            <option value="">{t("Non")}</option>
                             {RAYONS_KM.iter().map(|r| view! { <option value=r.to_string()>{format!("{r} km")}</option> }).collect_view()}
                         </select>
                     </div>
-                    <h3>"Sujets du moment"</h3>
-                    <p class="note">"Classés par activité du jour, sans algorithme personnalisé. Regarder ne garde rien ; suivre fait arriver les posts dans votre fil."</p>
-                    {sujets.is_empty().then(|| view! { <p class="note">"Personne ne publie sur un sujet public pour l'instant."</p> })}
+                    <h3>{t("Sujets du moment")}</h3>
+                    <p class="note">{t("Classés par activité du jour, sans algorithme personnalisé. Regarder ne garde rien ; suivre fait arriver les posts dans votre fil.")}</p>
+                    {sujets.is_empty().then(|| view! { <p class="note">{t("Personne ne publie sur un sujet public pour l'instant.")}</p> })}
                     <ul class="sujets-liste">
                         {sujets
                             .into_iter()
@@ -480,9 +482,9 @@ pub fn Explorer(personne: usize) -> impl IntoView {
                                 let suivi = s.suivi;
                                 let detail = format!(
                                     "{} · {}{}",
-                                    simulation::pluriel(s.auteurs, "personne", "personnes"),
-                                    simulation::pluriel(s.posts, "post", "posts"),
-                                    if s.recents > 0 { format!(" · {} aujourd'hui", s.recents) } else { String::new() }
+                                    pluriel(s.auteurs, "{0} personne", "{0} personnes"),
+                                    pluriel(s.posts, "{0} post", "{0} posts"),
+                                    if s.recents > 0 { format!(" · {}", tf("{0} aujourd'hui", &[&s.recents])) } else { String::new() }
                                 );
                                 view! {
                                     <li class:ouvert=ouvert>
@@ -492,12 +494,12 @@ pub fn Explorer(personne: usize) -> impl IntoView {
                                                 <small>{detail}</small>
                                             </div>
                                             <button class="discret" on:click=move |_| apercu.set(if ouvert { None } else { Some(s1.clone()) })>
-                                                {if ouvert { "Fermer" } else { "Regarder" }}
+                                                {if ouvert { t("Fermer") } else { t("Regarder") }}
                                             </button>
                                             <button class:principal=!suivi on:click=move |_| {
                                                 let s = s2.clone();
                                                 etat.agir_et_propager(move |m| m.suivre(personne, &s, !suivi));
-                                            }>{if suivi { "Suivi ✓" } else { "Suivre" }}</button>
+                                            }>{if suivi { t("Suivi ✓") } else { t("Suivre") }}</button>
                                         </div>
                                         {ouvert.then(|| {
                                             let liste = lire(|m| m.apercu_sujet(personne, &s3));
@@ -508,7 +510,7 @@ pub fn Explorer(personne: usize) -> impl IntoView {
                                                         view! {
                                                             <li>
                                                                 <p>{a.texte}</p>
-                                                                <small>{format!("{} · {}{}", a.auteur, a.ville, if a.contact { " · contact".to_string() } else { format!(" · parrainé·e par {}", parrains.join(", ")) })}</small>
+                                                                <small>{format!("{} · {}{}", a.auteur, a.ville, if a.contact { format!(" · {}", t("contact")) } else { format!(" · {}", tf("parrainé·e par {0}", &[&parrains.join(", ")])) })}</small>
                                                             </li>
                                                         }
                                                     }).collect_view()}
