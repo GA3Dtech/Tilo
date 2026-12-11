@@ -121,15 +121,23 @@ Setup from scratch: `bash installer_linux_mint.sh`.
 
 ## 8. Current state and next steps
 
-State (0.5, in progress): see `CHANGELOG.md`. Next steps, roughly in order:
+State (0.5, in progress): see `CHANGELOG.md`. Languages are done in the core, the demo and the Flutter
+app; discussions, articles and votations are done in the core, the simulation and the demo.
+Next steps, roughly in order:
 
-1. Real network for topics, neighbourhood, moderation, discussions and votations (iroh-gossip rooms).
-2. Flutter screens for messages, backup, score, neighbourhood, linked computers, advanced publications.
-3. Sanctions as signed decisions verified by other devices (score no longer only local).
-4. Encryption at rest (SQLCipher) and per-post keys (crypto-shredding).
-5. Per-device sub-keys (personal node no longer shares the phone key).
-6. Web client for the linked computer (Iroh in WASM).
-7. Native-speaker review of the it/de/gsw/es translations.
+1. Real network for topics, neighbourhood, moderation, discussions and votations (iroh-gossip rooms;
+   ballots already travel with the normal sync).
+2. Flutter screens for messages, backup, score, neighbourhood, linked computers, and the advanced
+   publications (bridge functions to add for discussions, articles, votations).
+3. Text still built in French by the core/simulation and shown as is: trust line ("Contact direct ·
+   parrainé·e par …"), audience description in the app, post states, journal events, core error
+   messages. Make them structured (enum + data) so each interface translates them.
+4. Sanctions as signed decisions verified by other devices (score no longer only local).
+5. Encryption at rest (SQLCipher) and per-post keys (crypto-shredding).
+6. Per-device sub-keys (personal node no longer shares the phone key).
+7. Web client for the linked computer (Iroh in WASM).
+8. `noeud` CLI: `--langue` on `publier`, commands for discussions, articles and votations.
+9. Native-speaker review of the it/de/gsw/es translations.
 
 ## 9. Decision log
 

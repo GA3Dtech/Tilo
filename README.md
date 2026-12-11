@@ -121,4 +121,7 @@ flutter run
 - The real web client for the linked computer is still to be assembled (Iroh already compiles
   to `wasm32-unknown-unknown` with the `tls-ring` feature).
 - Several bridge functions (messages, backup, score, neighbourhood, linked computers) have no
-  Flutter screen yet.
+  Flutter screen yet; discussions, articles and votations exist only in the core and the web demo.
+- Some text is still produced in French by the core and shown as is in every language (trust line,
+  audience in the app, journal events, error messages). Translations into Italian, German, Swiss German
+  and Spanish are machine-made and need a native-speaker review.
