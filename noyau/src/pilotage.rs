@@ -1,23 +1,23 @@
-//! Pilotage depuis un ordinateur : l'appli dédoublée dans un navigateur.
+//! Remote control (`pilotage`) from a computer: the app mirrored in a browser.
 //!
-//! Le principe est celui d'un « appareil lié » : le téléphone reste le seul à détenir
-//! les données et la clé du compte. Le navigateur de l'ordinateur n'a qu'une **clé de
-//! session**, créée à l'ouverture de la page et gardée en mémoire seulement.
+//! The principle is that of a "linked device" (`appareil lié`): the phone remains the only one holding
+//! the account's data and key. The computer's browser only has a **session
+//! key**, created when the page opens and kept in memory only.
 //!
-//! 1. **Liaison** : la page affiche un code (en QR code) qui contient sa clé de session.
-//!    Le téléphone le scanne ; les deux affichent la même empreinte de six chiffres à
-//!    comparer. Le téléphone enregistre l'appareil lié, avec des droits (lecture seule
-//!    ou complet) et une date d'expiration.
-//! 2. **Ordres signés** : chaque action de l'ordinateur est un ordre signé par la clé de
-//!    session, avec un compteur qui ne fait que monter (pas de rejeu) et l'heure.
-//! 3. **Exécution sur le téléphone** : le téléphone vérifie tout, exécute avec les
-//!    mêmes règles que s'il était touché du doigt (c'est lui qui signe les posts et les
-//!    messages), et renvoie seulement ce qu'il faut afficher. Rien n'est gardé dans le
-//!    navigateur : fermer l'onglet efface tout.
-//! 4. **Révocation** : depuis le téléphone, d'un geste ; l'ordre suivant est refusé.
+//! 1. **Linking**: the page displays a code (as a QR code) containing its session key.
+//!    The phone scans it; both display the same six-digit fingerprint to
+//!    compare. The phone records the linked device, with rights (read-only
+//!    or full) and an expiry date.
+//! 2. **Signed orders**: each action from the computer is an order signed by the session
+//!    key, with a counter that only goes up (no replay) and the time.
+//! 3. **Execution on the phone**: the phone checks everything, executes with the
+//!    same rules as if it were touched by a finger (it is the one that signs posts and
+//!    messages), and returns only what needs to be displayed. Nothing is kept in the
+//!    browser: closing the tab erases everything.
+//! 4. **Revocation**: from the phone, in one gesture; the next order is refused.
 //!
-//! Le transport est laissé à l'appelant : Iroh (ALPN `tilo/pilotage/0`) dans le
-//! nœud, réseau virtuel dans la simulation. Le téléphone doit être allumé et en ligne.
+//! The transport is left to the caller: Iroh (ALPN `tilo/pilotage/0`) in the
+//! node, a virtual network in the simulation. The phone must be on and online.
 
 use ed25519_dalek::{Signature, Signer, SigningKey};
 use serde::{Deserialize, Serialize};
@@ -31,40 +31,40 @@ const PREFIXE_LIAISON: &str = "lien1";
 const PREFIXE_REGLAGE: &str = "appareil_lie:";
 const DOMAINE: &[u8] = b"tilo/pilotage/1";
 
-/// Durée par défaut d'une liaison.
+/// Default duration of a link.
 pub const DUREE_LIAISON_MS: u64 = 30 * 24 * 3600 * 1000;
-/// Nombre maximal d'appareils liés en même temps.
+/// Maximum number of linked devices at the same time.
 pub const APPAREILS_LIES_MAX: usize = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Droits {
-    /// Lire le fil, les messages, les contacts, la rue : rien écrire.
+    /// Read the feed, messages, contacts, the street: write nothing.
     Lecture,
-    /// Tout ce que permet le téléphone, sauf débrancher le compte, parrainer et
-    /// gérer les appareils liés (réservés au téléphone, en main propre).
+    /// Everything the phone allows, except disconnecting the account, sponsoring and
+    /// managing linked devices (reserved to the phone, in person).
     Complet,
 }
 
-// --- Côté navigateur ---
+// --- Browser side ---
 
-/// Ce que la page affiche en QR code pour être liée.
+/// What the page displays as a QR code in order to be linked.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DemandeLiaison {
     pub cle_session: CleAuteur,
-    /// « Firefox sur Linux », pour s'y retrouver dans la liste des appareils liés.
+    /// "Firefox on Linux", to find it again in the list of linked devices.
     pub nom_appareil: String,
     pub horodatage: u64,
-    /// Où joindre l'ordinateur pour lui confirmer la liaison (adresse Iroh), si réseau réel.
+    /// Where to reach the computer to confirm the link to it (Iroh address), on a real network.
     pub adresse_reseau: Option<String>,
 }
 
-/// Envoyée par le téléphone à l'ordinateur une fois la liaison acceptée.
+/// Sent by the phone to the computer once the link is accepted.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ConfirmationLiaison {
     pub cle_session: CleAuteur,
     pub nom_compte: String,
     pub droits: Droits,
-    /// Adresse réseau du téléphone, où envoyer les ordres.
+    /// The phone's network address, where to send orders.
     pub adresse_telephone: String,
 }
 
@@ -87,7 +87,7 @@ impl DemandeLiaison {
         Ok(postcard::from_bytes(&octets)?)
     }
 
-    /// Six chiffres affichés des deux côtés, à comparer avant d'accepter.
+    /// Six digits displayed on both sides, to compare before accepting.
     pub fn empreinte(&self) -> String {
         let h = blake3::hash(&self.cle_session.0);
         let n = u32::from_le_bytes([h.as_bytes()[0], h.as_bytes()[1], h.as_bytes()[2], 0]) % 1_000_000;
@@ -95,7 +95,7 @@ impl DemandeLiaison {
     }
 }
 
-/// La partie signée d'un ordre.
+/// The signed part of an order.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ContenuOrdre {
     pub session: CleAuteur,
@@ -110,7 +110,7 @@ pub struct OrdreSigne {
     pub signature: Signature,
 }
 
-/// La session du navigateur : une clé jetable, en mémoire seulement.
+/// The browser session: a disposable key, in memory only.
 pub struct ClientPilote {
     cle: SigningKey,
     nom_appareil: String,
@@ -134,7 +134,7 @@ impl ClientPilote {
         self.demande_liaison_a(None)
     }
 
-    /// Demande de liaison qui indique où joindre l'ordinateur (réseau réel).
+    /// Link request that says where to reach the computer (real network).
     pub fn demande_liaison_a(&self, adresse_reseau: Option<String>) -> DemandeLiaison {
         DemandeLiaison {
             cle_session: self.cle(),
@@ -163,7 +163,7 @@ fn message(contenu: &ContenuOrdre) -> Resultat<Vec<u8>> {
     Ok(m)
 }
 
-// --- Ce qui circule ---
+// --- What circulates ---
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Commande {
@@ -173,7 +173,7 @@ pub enum Commande {
     },
     Publier {
         texte: String,
-        /// Image ou GIF brut : c'est le téléphone qui l'allège.
+        /// Raw image or GIF: the phone is the one that slims it down.
         fichier: Option<Vec<u8>>,
         relayable: bool,
         audience: Audience,
@@ -215,7 +215,7 @@ pub enum Commande {
 }
 
 impl Commande {
-    /// Cette commande change-t-elle quelque chose ?
+    /// Does this command change anything?
     pub fn ecrit(&self) -> bool {
         !matches!(
             self,
@@ -252,7 +252,7 @@ pub struct PostPilote {
     pub audience: String,
     pub confiance: String,
     pub de_moi: bool,
-    /// Noms de ceux qui l'ont relayé, du plus proche de l'origine au plus récent.
+    /// Names of those who relayed it, from the closest to the origin to the most recent.
     pub chaine: Vec<String>,
     pub commentaire: Option<String>,
     pub en_vitrine: bool,
@@ -313,9 +313,9 @@ pub enum ReponsePilote {
     Refus(String),
 }
 
-// --- Côté téléphone ---
+// --- Phone side ---
 
-/// Un ordinateur lié, tel que le téléphone s'en souvient.
+/// A linked computer, as the phone remembers it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AppareilLie {
     pub cle_session: CleAuteur,
@@ -331,7 +331,7 @@ fn cle_reglage(cle: &CleAuteur) -> String {
     format!("{PREFIXE_REGLAGE}{}", cle.hex())
 }
 
-/// Texte de confiance affiché sur un post, comme dans l'appli.
+/// Trust text displayed on a post, as in the app.
 pub fn decrire_confiance(c: &crate::Confiance) -> String {
     let prenoms: Vec<&str> = c.parrains.iter().map(|n| n.split(' ').next().unwrap_or(n)).collect();
     let parrains = if prenoms.is_empty() {
@@ -351,7 +351,7 @@ pub fn decrire_confiance(c: &crate::Confiance) -> String {
 }
 
 impl Compte {
-    /// Le téléphone a scanné le code d'un ordinateur et l'utilisateur a accepté.
+    /// The phone has scanned a computer's code and the user has accepted.
     pub fn lier_appareil(&mut self, demande: &DemandeLiaison, droits: Droits, duree_ms: u64) -> Resultat<AppareilLie> {
         if maintenant_ms().abs_diff(demande.horodatage) > 10 * 60 * 1000 {
             return Err(Erreur::Refus(
@@ -383,7 +383,7 @@ impl Compte {
             .definir_reglage(&cle_reglage(&lie.cle_session), Some(&postcard::to_stdvec(lie)?))
     }
 
-    /// Les ordinateurs liés encore valides (les expirés sont oubliés au passage).
+    /// The linked computers that are still valid (expired ones are forgotten along the way).
     pub fn appareils_lies(&self) -> Resultat<Vec<AppareilLie>> {
         let maintenant = maintenant_ms();
         Ok(self
@@ -395,13 +395,13 @@ impl Compte {
             .collect())
     }
 
-    /// Délier un ordinateur : son ordre suivant sera refusé.
+    /// Unlinks a computer: its next order will be refused.
     pub fn delier_appareil(&mut self, cle_session: &CleAuteur) -> Resultat<()> {
         self.depot.definir_reglage(&cle_reglage(cle_session), None)
     }
 
-    /// Vérifie et exécute un ordre venu d'un ordinateur lié. Ne renvoie jamais d'erreur :
-    /// un refus est une réponse, avec sa raison.
+    /// Checks and executes an order coming from a linked computer. Never returns an error:
+    /// a refusal is a response, with its reason.
     pub fn executer(&mut self, ordre: &OrdreSigne) -> ReponsePilote {
         match self.executer_ou_erreur(ordre) {
             Ok(r) => r,
@@ -571,7 +571,7 @@ impl Compte {
         })
     }
 
-    /// Ce que l'ordinateur affiche d'un post.
+    /// What the computer displays of a post.
     pub fn vue_pilote(&self, post: &Post) -> Resultat<PostPilote> {
         let racine = post.racine();
         let de_moi = post.contenu.auteur == self.cle();
@@ -614,15 +614,15 @@ mod tests {
     fn liaison_ordres_et_revocation() {
         let mut tel = compte("Alice");
         let mut ordi = ClientPilote::nouveau("Firefox sur Linux");
-        // Le code passe par un QR code : on l'encode et le décode comme le ferait le téléphone.
+        // The code goes through a QR code: we encode and decode it as the phone would.
         let code = ordi.demande_liaison().encoder().unwrap();
         let demande = DemandeLiaison::decoder(&code).unwrap();
         assert_eq!(demande.empreinte(), ordi.demande_liaison().empreinte());
-        // Pas encore lié : refusé.
+        // Not linked yet: refused.
         let o = ordi.ordre(Commande::Etat).unwrap();
         assert!(matches!(tel.executer(&o), ReponsePilote::Refus(_)));
         tel.lier_appareil(&demande, Droits::Complet, DUREE_LIAISON_MS).unwrap();
-        // Publier depuis l'ordinateur : c'est le téléphone qui signe.
+        // Publishing from the computer: the phone is the one that signs.
         let o = ordi
             .ordre(Commande::Publier {
                 texte: "Écrit depuis l'ordinateur".into(),
@@ -636,9 +636,9 @@ mod tests {
         };
         assert!(p.de_moi);
         assert_eq!(tel.mes_posts().unwrap()[0].contenu.auteur, tel.cle());
-        // Rejouer le même ordre : refusé.
+        // Replaying the same order: refused.
         assert!(matches!(tel.executer(&o), ReponsePilote::Refus(_)));
-        // Un ordre falsifié : refusé.
+        // A forged order: refused.
         let mut faux = ordi.ordre(Commande::Pause(true)).unwrap();
         faux.contenu.commande = Commande::Supprimer { id: p.id.clone() };
         assert!(matches!(tel.executer(&faux), ReponsePilote::Refus(_)));
@@ -647,7 +647,7 @@ mod tests {
             panic!()
         };
         assert_eq!(fil.len(), 1);
-        // Délié depuis le téléphone : l'ordre suivant est refusé.
+        // Unlinked from the phone: the next order is refused.
         tel.delier_appareil(&ordi.cle()).unwrap();
         let o = ordi.ordre(Commande::Etat).unwrap();
         assert!(matches!(tel.executer(&o), ReponsePilote::Refus(_)));

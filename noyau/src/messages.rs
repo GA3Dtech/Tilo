@@ -1,10 +1,10 @@
-//! Messages directs entre deux contacts.
+//! Direct messages between two contacts.
 //!
-//! Un message est signé par son auteur et reste chez lui jusqu'à ce que le
-//! destinataire vienne le chercher, pendant la synchronisation habituelle : il ne
-//! passe que par les deux appareils (et leurs nœuds perso), jamais par un relais
-//! communautaire. Le transport Iroh est chiffré de bout en bout entre les deux appareils.
-//! Prototype : les messages sont stockés en clair sur les appareils (comme les posts).
+//! A message is signed by its author and stays with them until the
+//! recipient comes to fetch it, during the usual synchronisation: it only
+//! goes through the two devices (and their personal nodes), never through a community
+//! relay. The Iroh transport is end-to-end encrypted between the two devices.
+//! Prototype: messages are stored in plain text on the devices (like posts).
 
 use ed25519_dalek::Signature;
 use serde::{Deserialize, Serialize};
@@ -12,9 +12,9 @@ use serde::{Deserialize, Serialize};
 use crate::depot::Liste;
 use crate::{maintenant_ms, CleAuteur, Compte, Contact, Erreur, Resultat};
 
-/// Longueur maximale d'un message direct.
+/// Maximum length of a direct message.
 pub const MESSAGE_MAX_CARACTERES: usize = 1000;
-/// Messages gardés par conversation (les plus anciens s'effacent).
+/// Messages kept per conversation (the oldest are erased).
 pub const MESSAGES_PAR_CONVERSATION: usize = 300;
 
 const PREFIXE: &str = "dm:";
@@ -50,7 +50,7 @@ impl MessageDirect {
     }
 }
 
-/// Une conversation, pour la liste des messages.
+/// A conversation, for the message list.
 #[derive(Clone, Debug)]
 pub struct Conversation {
     pub contact: Contact,
@@ -63,7 +63,7 @@ fn cle_conversation(avec: &CleAuteur) -> String {
 }
 
 impl Compte {
-    /// Tous les messages échangés avec ce contact, du plus ancien au plus récent.
+    /// All the messages exchanged with this contact, oldest to newest.
     pub fn conversation(&self, avec: &CleAuteur) -> Resultat<Vec<MessageDirect>> {
         Ok(self
             .depot
@@ -80,7 +80,7 @@ impl Compte {
             .definir_reglage(&cle_conversation(avec), Some(&postcard::to_stdvec(&messages)?))
     }
 
-    /// Écrit à un contact. Le message part à son prochain passage.
+    /// Writes to a contact. The message goes out the next time they connect.
     pub fn envoyer_message(&mut self, a: &CleAuteur, texte: &str) -> Resultat<MessageDirect> {
         self.verifier_pas_bloque()?;
         if !self.est_contact(a)? {
@@ -102,8 +102,8 @@ impl Compte {
         Ok(message)
     }
 
-    /// Ce que j'ai écrit à ce demandeur après `depuis` (servi pendant la synchronisation).
-    /// Rien pour une personne restreinte.
+    /// What I wrote to this requester after `depuis` (served during synchronisation).
+    /// Nothing for a restricted person.
     pub fn messages_pour(&self, demandeur: &CleAuteur, depuis: u64) -> Resultat<Vec<MessageDirect>> {
         if self.depot.liste(Liste::Restreints)?.contains(demandeur) {
             return Ok(vec![]);
@@ -115,7 +115,7 @@ impl Compte {
             .collect())
     }
 
-    /// Horodatage du dernier message reçu de cet auteur (pour ne demander que la suite).
+    /// Timestamp of the last message received from this author (to request only what follows).
     pub fn dernier_message_de(&self, auteur: &CleAuteur) -> Resultat<u64> {
         Ok(self
             .conversation(auteur)?
@@ -126,7 +126,7 @@ impl Compte {
             .unwrap_or(0))
     }
 
-    /// Range les messages reçus de `auteur`. Renvoie le nombre de nouveaux.
+    /// Files the messages received from `auteur`. Returns the number of new ones.
     pub(crate) fn recevoir_messages(&mut self, auteur: &CleAuteur, messages: Vec<MessageDirect>) -> Resultat<usize> {
         if messages.is_empty() {
             return Ok(0);
@@ -167,7 +167,7 @@ impl Compte {
             .count())
     }
 
-    /// Mes conversations, la plus récente d'abord (les contacts sans message à la fin).
+    /// My conversations, most recent first (contacts without messages at the end).
     pub fn conversations(&self) -> Resultat<Vec<Conversation>> {
         let mut liste = Vec::new();
         for contact in self.contacts()? {

@@ -1,6 +1,6 @@
-//! Mon réseau, vu depuis mon appareil : les personnes que je connais, où elles sont
-//! à peu près (zone de 5 km), et qui s'est porté garant de qui.
-//! Tout est calculé avec ce que j'ai déjà : mes contacts et les parrainages signés.
+//! My network, seen from my device: the people I know, roughly where they are
+//! (5 km zone), and who vouched for whom.
+//! Everything is computed from what I already have: my contacts and the signed sponsorships (`parrainages`).
 
 use crate::{geohash, CleAuteur, Compte, Groupe, Resultat};
 
@@ -8,9 +8,9 @@ use crate::{geohash, CleAuteur, Compte, Groupe, Resultat};
 pub struct NoeudReseau {
     pub cle: CleAuteur,
     pub nom: String,
-    /// Zone de 5 km, si je la connais (contacts et moi).
+    /// 5 km zone, if I know it (contacts and me).
     pub zone: Option<String>,
-    /// Centre approximatif de la zone.
+    /// Approximate centre of the zone.
     pub lat_lon: Option<(f64, f64)>,
     pub moi: bool,
     pub contact: bool,
@@ -20,16 +20,16 @@ pub struct NoeudReseau {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LienReseau {
-    /// Moi → un contact (rencontré en vrai ou non).
+    /// Me → a contact (met in person or not).
     Contact { en_vrai: bool },
-    /// Parrain → filleul.
+    /// Sponsor → sponsored person.
     Parrainage,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct Reseau {
     pub noeuds: Vec<NoeudReseau>,
-    /// (de, vers, nature)
+    /// (from, to, kind)
     pub liens: Vec<(CleAuteur, CleAuteur, LienReseau)>,
 }
 

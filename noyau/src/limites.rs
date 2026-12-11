@@ -1,41 +1,41 @@
-//! Toutes les limites au même endroit, pour garder le réseau léger et actuel.
-//! Un nœud perso sur Raspberry Pi doit pouvoir servir des milliers de posts
-//! sans saturer une connexion domestique.
+//! All the limits in one place, to keep the network light and current.
+//! A personal node (`nœud perso`) on a Raspberry Pi must be able to serve thousands of posts
+//! without saturating a home connection.
 
-/// Longueur maximale d'un post, en caractères Unicode.
+/// Maximum length of a post, in Unicode characters.
 pub const TEXTE_MAX_CARACTERES: usize = 500;
 
-/// Taille maximale d'un fichier reçu avant traitement (protège la mémoire).
+/// Maximum size of a received file before processing (protects memory).
 pub const ENTREE_MAX_OCTETS: usize = 25 * 1024 * 1024;
 
-/// Image fixe : plus grand côté après redimensionnement, en pixels.
+/// Still image: longest side after resizing, in pixels.
 pub const IMAGE_MAX_COTE: u32 = 1080;
-/// Image fixe : poids maximal après recompression (JPEG).
+/// Still image: maximum size after recompression (JPEG).
 pub const IMAGE_MAX_OCTETS: usize = 150 * 1024;
-/// Qualité JPEG de départ, puis plancher avant de réduire la taille.
+/// Starting JPEG quality, then the floor before reducing the dimensions.
 pub const IMAGE_QUALITE_DEPART: u8 = 80;
 pub const IMAGE_QUALITE_MIN: u8 = 45;
 
-/// GIF animé : plus grand côté, nombre d'images, durée et poids maximum.
+/// Animated GIF: longest side, number of frames, duration and maximum size.
 pub const GIF_MAX_COTE: u32 = 320;
 pub const GIF_MAX_IMAGES: usize = 40;
 pub const GIF_MAX_DUREE_MS: u32 = 6_000;
 pub const GIF_MAX_OCTETS: usize = 500 * 1024;
-/// Plus petit côté qu'on accepte d'atteindre en réduisant un GIF trop lourd.
+/// Smallest side we accept reaching when shrinking a GIF that is too heavy.
 pub const GIF_COTE_MIN: u32 = 160;
 
-/// Durée de vie d'un post : au-delà, il disparaît partout, sauf s'il est en vitrine.
+/// Lifetime of a post: beyond it, it disappears everywhere, unless it is in the showcase.
 pub const DUREE_VIE_MS: u64 = 7 * 24 * 3600 * 1000;
-/// Nombre maximal absolu de posts gardés en vitrine (et dans la boutique derrière).
-/// La place réelle dépend du score d'expérience : voir `score::capacite_vitrine`.
+/// Absolute maximum number of posts kept in the showcase (and in the shop behind it).
+/// The actual room depends on the experience score: see `score::capacite_vitrine`.
 pub const VITRINE_MAX: usize = 24;
-/// Posts montrés dans la rue centrale ; le reste est dans la « boutique », sur la page de la personne.
+/// Posts shown in the central street; the rest is in the "shop" (`boutique`), on the person's page.
 pub const VITRINE_DEVANTURE: usize = 3;
-/// Longueur maximale d'une chaîne de relais (relais successifs par de vraies personnes).
+/// Maximum length of a relay chain (successive relays by real people).
 pub const RELAIS_MAX: usize = 3;
-/// Persistance temporaire offerte aux nouveaux membres sur un relais communautaire.
+/// Temporary persistence offered to new members on a community relay.
 pub const PERSISTANCE_DEPART_MS: u64 = 7 * 24 * 3600 * 1000;
-/// Nombre de niveaux par groupe (1 = proches ; 2 inclut 1 ; 3 inclut 2).
+/// Number of levels per group (1 = closest; 2 includes 1; 3 includes 2).
 pub const NIVEAUX: u8 = 3;
-/// Rayons proposés pour « à la ronde », en kilomètres.
+/// Radii offered for "around me" (`à la ronde`), in kilometres.
 pub const RAYONS_KM: [u16; 4] = [2, 5, 10, 20];

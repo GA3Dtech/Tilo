@@ -1,14 +1,14 @@
-//! Protocole de synchronisation, indépendant du transport.
-//! Le même code sert sur mobile (via Iroh) et dans la simulation (réseau virtuel).
+//! Synchronisation protocol, independent of the transport.
+//! The same code serves on mobile (via Iroh) and in the simulation (virtual network).
 //!
-//! 1. Le demandeur prouve son identité : il signe un message lié aux deux appareils.
-//! 2. Il donne la liste des posts de cet auteur qu'il possède déjà.
-//! 3. L'auteur répond par un **manifeste signé, propre à ce demandeur** : la liste
-//!    exacte des posts qu'il a le droit de voir maintenant, plus ceux qui lui manquent.
-//!    Tout ce qui n'y figure plus disparaît chez lui : post expiré, sorti de vitrine,
-//!    modifié, suspendu, profil en pause, ou demandeur restreint.
-//! 4. Dans la même réponse : ses messages directs pour le demandeur, et sa position
-//!    exacte s'il la partage avec lui (famille).
+//! 1. The requester proves its identity: it signs a message bound to the two devices.
+//! 2. It gives the list of this author's posts that it already has.
+//! 3. The author answers with a **signed manifest, specific to this requester**: the exact
+//!    list of posts it is now allowed to see, plus the ones it is missing.
+//!    Anything no longer listed disappears on its side: expired post, removed from the showcase,
+//!    edited, suspended, profile paused, or requester restricted.
+//! 4. In the same answer: the author's direct messages for the requester, and their exact
+//!    position if they share it with them (family).
 
 use std::collections::BTreeMap;
 
@@ -18,9 +18,9 @@ use serde::{Deserialize, Serialize};
 use crate::limites::PERSISTANCE_DEPART_MS;
 use crate::{maintenant_ms, CleAuteur, Erreur, Manifeste, MessageDirect, Parrainage, Position, Post, Resultat};
 
-/// Validité d'une preuve d'identité, pour limiter le rejeu.
+/// Validity of an identity proof, to limit replay.
 pub const PREUVE_VALIDITE_MS: u64 = 5 * 60 * 1000;
-/// Nombre maximal de posts renvoyés par réponse.
+/// Maximum number of posts returned per response.
 pub const POSTS_PAR_REPONSE: usize = 200;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -28,11 +28,11 @@ pub struct Demande {
     pub demandeur: CleAuteur,
     pub horodatage: u64,
     pub preuve: Signature,
-    /// Auteur demandé.
+    /// Requested author.
     pub auteur: CleAuteur,
-    /// Identifiants des posts de cet auteur que le demandeur possède déjà.
+    /// Identifiers of this author's posts that the requester already has.
     pub connus: Vec<String>,
-    /// Horodatage du dernier message direct reçu de cet auteur.
+    /// Timestamp of the last direct message received from this author.
     pub messages_depuis: u64,
 }
 
@@ -43,15 +43,15 @@ pub enum Reponse {
         manifeste: Manifeste,
         posts: Vec<Post>,
         parrainages: Vec<Parrainage>,
-        /// Messages directs de l'auteur au demandeur, depuis `messages_depuis`.
+        /// Direct messages from the author to the requester, since `messages_depuis`.
         messages: Vec<MessageDirect>,
-        /// Position exacte, seulement pour la famille avec qui l'auteur la partage.
+        /// Exact position, only for the family the author shares it with.
         position: Option<Position>,
     },
     Refus(String),
 }
 
-/// Ce qu'on prouve en signant : « moi, demandeur, je parle à cet appareil, maintenant ».
+/// What is proven by signing: "I, the requester, am talking to this device, now".
 pub fn message_preuve(contexte_serveur: &[u8], contexte_demandeur: &[u8], horodatage: u64) -> Vec<u8> {
     let mut message = b"reseau-local/preuve/2".to_vec();
     for partie in [contexte_serveur, contexte_demandeur] {
@@ -62,24 +62,24 @@ pub fn message_preuve(contexte_serveur: &[u8], contexte_demandeur: &[u8], horoda
     message
 }
 
-/// Niveau d'accès d'un demandeur.
+/// Access level of a requester.
 pub enum Acces {
     Refuse(&'static str),
-    /// Restreint : il reçoit un manifeste vide, comme si rien n'était publié.
+    /// Restricted: it receives an empty manifest, as if nothing were published.
     Muet,
     Autorise,
 }
 
-/// Quelque chose qui peut répondre au nom d'un auteur : son téléphone, son nœud
-/// perso (même identité), ou un relais qui l'héberge temporairement.
+/// Something that can answer on behalf of an author: their phone, their personal
+/// node (same identity), or a relay that hosts them temporarily.
 pub trait Source {
     fn proprietaire(&self) -> CleAuteur;
     fn acces(&self, demandeur: &CleAuteur) -> Resultat<Acces>;
-    /// Manifeste signé pour ce demandeur (vide s'il est muet).
+    /// Signed manifest for this requester (empty if muted).
     fn manifeste_pour(&self, demandeur: &CleAuteur, muet: bool) -> Resultat<Manifeste>;
     fn post(&self, id: &str) -> Resultat<Option<Post>>;
     fn parrainages(&self) -> Resultat<Vec<Parrainage>>;
-    /// Messages directs pour ce demandeur (aucun par défaut : un relais n'en transporte pas).
+    /// Direct messages for this requester (none by default: a relay does not carry any).
     fn messages_pour(&self, _demandeur: &CleAuteur, _depuis: u64) -> Resultat<Vec<MessageDirect>> {
         Ok(vec![])
     }
@@ -88,7 +88,7 @@ pub trait Source {
     }
 }
 
-/// Répond à une demande, quel que soit le transport.
+/// Answers a request, whatever the transport.
 pub fn repondre(source: &dyn Source, demande: &Demande, contexte_serveur: &[u8], contexte_demandeur: &[u8]) -> Reponse {
     match repondre_ou_erreur(source, demande, contexte_serveur, contexte_demandeur) {
         Ok(reponse) => reponse,
@@ -148,11 +148,11 @@ fn repondre_ou_erreur(
     })
 }
 
-/// Copie de travail confiée à un relais communautaire : la « persistance temporaire »
-/// offerte aux nouveaux membres. Elle expire d'elle-même.
-/// Comme le relais n'a pas la clé de l'auteur, celui-ci lui confie des manifestes
-/// déjà signés, un par contact.
-/// Prototype : posts signés en clair ; la vraie appli les chiffrera pour que le relais ne lise rien.
+/// Working copy entrusted to a community relay: the "temporary persistence"
+/// (temporary hosting, `hébergement temporaire`) offered to new members. It expires by itself.
+/// Since the relay does not have the author's key, the author entrusts it with manifests
+/// that are already signed, one per contact.
+/// Prototype: signed posts in plain text; the real app will encrypt them so the relay reads nothing.
 #[derive(Clone, Debug)]
 pub struct Hebergement {
     pub proprietaire: CleAuteur,
@@ -193,7 +193,7 @@ impl Source for Hebergement {
     }
 
     fn manifeste_pour(&self, demandeur: &CleAuteur, _muet: bool) -> Resultat<Manifeste> {
-        // Les manifestes confiés tiennent déjà compte des restrictions de l'auteur.
+        // The entrusted manifests already take the author's restrictions into account.
         self.manifestes
             .get(demandeur)
             .cloned()

@@ -1,9 +1,9 @@
-//! Position exacte, partagée seulement avec la famille proche, et seulement si on le veut.
+//! Exact position, shared only with close family, and only if you want to.
 //!
-//! Par défaut, chacun n'est visible que par sa zone d'environ 5 km. Le partage de la
-//! position exacte se règle par niveau du groupe Famille (1 = les plus proches) ; il
-//! s'arrête dès qu'on le coupe : au prochain échange, la position disparaît chez eux.
-//! Elle ne passe jamais par un relais communautaire.
+//! By default, everyone is visible only through their zone of about 5 km. Sharing the
+//! exact position is set by level of the Family group (1 = the closest); it
+//! stops as soon as you turn it off: at the next exchange, the position disappears on their side.
+//! It never goes through a community relay.
 
 use serde::{Deserialize, Serialize};
 
@@ -21,7 +21,7 @@ pub struct Position {
 }
 
 impl Compte {
-    /// Met à jour ma position exacte (elle reste sur mes appareils sauf partage).
+    /// Updates my exact position (it stays on my devices unless shared).
     pub fn definir_position(&mut self, lat: f64, lon: f64) -> Resultat<()> {
         if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
             return Err(Erreur::CoordonneesInvalides);
@@ -42,7 +42,7 @@ impl Compte {
             .and_then(|b| postcard::from_bytes(&b).ok()))
     }
 
-    /// Partager ma position exacte avec la famille jusqu'au niveau donné, ou arrêter (`None`).
+    /// Shares my exact position with family up to the given level, or stops (`None`).
     pub fn partager_position(&mut self, niveau_famille: Option<u8>) -> Resultat<()> {
         match niveau_famille {
             Some(n) if (1..=crate::limites::NIVEAUX).contains(&n) => {
@@ -57,7 +57,7 @@ impl Compte {
         Ok(self.depot.reglage(REGLAGE_PARTAGE)?.and_then(|b| b.first().copied()))
     }
 
-    /// La position que je donne à ce demandeur : seulement un membre de ma famille au bon niveau.
+    /// The position I give to this requester: only a family member at the right level.
     pub fn position_pour(&self, demandeur: &CleAuteur) -> Resultat<Option<Position>> {
         let (Some(niveau), Some(contact)) = (self.partage_position()?, self.contact(demandeur)?) else {
             return Ok(None);
@@ -68,7 +68,7 @@ impl Compte {
         self.ma_position()
     }
 
-    /// Enregistre (ou efface) la position que ce contact me partage.
+    /// Stores (or clears) the position this contact shares with me.
     pub(crate) fn recevoir_position(&mut self, de: &CleAuteur, position: Option<Position>) -> Resultat<()> {
         let cle = format!("{PREFIXE_RECUE}{}", de.hex());
         match position {
@@ -84,7 +84,7 @@ impl Compte {
             .and_then(|b| postcard::from_bytes(&b).ok()))
     }
 
-    /// Les proches qui me partagent leur position exacte.
+    /// The close ones who share their exact position with me.
     pub fn positions_famille(&self) -> Resultat<Vec<(Contact, Position)>> {
         let mut liste = Vec::new();
         for c in self.contacts()? {

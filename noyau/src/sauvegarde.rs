@@ -1,13 +1,13 @@
-//! Sauvegarde personnelle, chiffrée par une phrase secrète.
+//! Personal backup (`sauvegarde`), encrypted with a passphrase.
 //!
-//! Elle contient ce qu'on ne peut pas retrouver ailleurs : l'identité (la clé), les
-//! contacts et leurs groupes, les parrainages, mes propres posts (vitrine comprise),
-//! les messages et les réglages. Les posts des autres se re-synchronisent tout seuls.
-//! Chacun en est responsable : sans la phrase, la sauvegarde est illisible, et sans
-//! sauvegarde, perdre son téléphone (sans nœud perso) fait perdre ses contacts.
+//! It holds what cannot be recovered elsewhere: the identity (the key), the
+//! contacts and their groups, the sponsorships, my own posts (showcase included),
+//! the messages and the settings. Other people's posts re-synchronise by themselves.
+//! Everyone is responsible for their own: without the passphrase, the backup is unreadable, and without a
+//! backup, losing your phone (without a personal node) means losing your contacts.
 //!
-//! Format : `TILO-SAUVEGARDE-1` + sel (16 octets) + nonce (12) + données chiffrées
-//! par ChaCha20-Poly1305, avec une clé dérivée de la phrase par Argon2id.
+//! Format: `TILO-SAUVEGARDE-1` + salt (16 bytes) + nonce (12) + data encrypted
+//! with ChaCha20-Poly1305, using a key derived from the passphrase with Argon2id.
 
 use argon2::Argon2;
 use chacha20poly1305::aead::{Aead, KeyInit};
@@ -19,7 +19,7 @@ use crate::depot::{Contact, Depot, Liste, Statut};
 use crate::{CleAuteur, Compte, Erreur, Identite, Parrainage, Post, Resultat};
 
 const ENTETE: &[u8] = b"TILO-SAUVEGARDE-1";
-/// Longueur minimale de la phrase secrète.
+/// Minimum length of the passphrase.
 pub const PHRASE_MIN: usize = 8;
 
 #[derive(Serialize, Deserialize)]
@@ -35,7 +35,7 @@ struct Contenu {
     posts: Vec<(Post, Statut)>,
 }
 
-/// Ce qu'une sauvegarde contient, pour l'afficher avant de restaurer.
+/// What a backup contains, to display before restoring.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Resume {
     pub nom: String,
@@ -67,7 +67,7 @@ fn dechiffrer(octets: &[u8], phrase: &str) -> Resultat<Contenu> {
 }
 
 impl Compte {
-    /// Exporte une sauvegarde chiffrée de mes données personnelles.
+    /// Exports an encrypted backup of my personal data.
     pub fn sauvegarder(&self, phrase: &str) -> Resultat<Vec<u8>> {
         if phrase.chars().count() < PHRASE_MIN {
             return Err(Erreur::Refus(format!(
@@ -102,7 +102,7 @@ impl Compte {
         Ok([ENTETE, &sel, &nonce, &chiffre].concat())
     }
 
-    /// Lit une sauvegarde sans rien restaurer.
+    /// Reads a backup without restoring anything.
     pub fn lire_sauvegarde(octets: &[u8], phrase: &str) -> Resultat<Resume> {
         let c = dechiffrer(octets, phrase)?;
         Ok(Resume {
@@ -112,7 +112,7 @@ impl Compte {
         })
     }
 
-    /// Recrée le compte à partir d'une sauvegarde, dans un dépôt neuf.
+    /// Recreates the account from a backup, in a fresh store.
     pub fn restaurer(mut depot: Box<dyn Depot>, octets: &[u8], phrase: &str) -> Resultat<Compte> {
         let c = dechiffrer(octets, phrase)?;
         let identite = Identite::depuis_octets(&c.secret, c.nom, c.zone);

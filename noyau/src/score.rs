@@ -1,18 +1,18 @@
-//! Score d'expérience : il monte avec l'activité, baisse avec les posts retirés
-//! après signalement, et un score trop négatif bloque temporairement le compte.
+//! Experience score: it rises with activity, drops with posts removed
+//! after a report, and a score that is too negative temporarily blocks the account.
 //!
-//! Pour ne pas pousser à publier pour publier, l'activité rapporte au plus
-//! `PLAFOND_JOUR` points par jour : la régularité compte plus que le volume.
-//! Après un blocage, on repart de zéro ; la sanction reste dans l'historique.
+//! So as not to push people to post for the sake of posting, activity earns at most
+//! `PLAFOND_JOUR` points per day: regularity matters more than volume.
+//! After a block, the score restarts from zero; the sanction stays in the history.
 //!
-//! Ce que le score apporte : de la place en vitrine (et dans la boutique derrière).
-//! Ce qu'il coûte de le perdre : avec un score négatif, on ne peut plus parrainer, et
-//! les parrains perdent aussi des points quand leur filleul est sanctionné
-//! (responsabilité en cascade, appliquée par l'appelant).
+//! What the score brings: room in the showcase (`vitrine`) (and in the shop behind it).
+//! What losing it costs: with a negative score, you can no longer sponsor, and
+//! sponsors also lose points when the person they sponsored is sanctioned
+//! (cascading responsibility, applied by the caller).
 //!
-//! Prototype : le score est calculé sur l'appareil de la personne. Dans la vraie appli,
-//! les sanctions seront des décisions signées par les parrains, que les autres
-//! appareils vérifient eux-mêmes avant d'accepter ses posts.
+//! Prototype: the score is computed on the person's device. In the real app,
+//! sanctions will be decisions signed by the sponsors, which other
+//! devices verify themselves before accepting the person's posts.
 
 use serde::{Deserialize, Serialize};
 
@@ -21,11 +21,11 @@ use crate::{maintenant_ms, Compte, Erreur, Resultat};
 const REGLAGE: &str = "score";
 const JOUR_MS: u64 = 24 * 3600 * 1000;
 
-/// Points d'activité gagnés au plus par jour.
+/// Maximum activity points earned per day.
 pub const PLAFOND_JOUR: i64 = 10;
-/// En dessous, le compte est bloqué.
+/// Below this, the account is blocked.
 pub const SEUIL_BLOCAGE: i64 = -30;
-/// Durée d'un blocage.
+/// Duration of a block.
 pub const DUREE_BLOCAGE_MS: u64 = 7 * JOUR_MS;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,9 +33,9 @@ pub enum Action {
     Publier,
     Relayer,
     Message,
-    /// Se porter garant d'une personne rencontrée (hors plafond).
+    /// Vouching for a person you have met (outside the cap).
     Parrainer,
-    /// Être parrainé·e (hors plafond).
+    /// Being sponsored (outside the cap).
     EtreParraine,
 }
 
@@ -72,7 +72,7 @@ impl Score {
         maintenant_ms() < self.bloque_jusqu_a
     }
 
-    /// Nom du palier, pour le profil.
+    /// Name of the rank, for the profile.
     pub fn palier(&self) -> &'static str {
         match self.points {
             p if p < 0 => "En sursis",
@@ -83,7 +83,7 @@ impl Score {
         }
     }
 
-    /// Combien de posts on peut garder en vitrine, selon son palier.
+    /// How many posts can be kept in the showcase, depending on the rank.
     pub fn capacite_vitrine(&self) -> usize {
         match self.points {
             p if p < 0 => 3,
@@ -94,7 +94,7 @@ impl Score {
         }
     }
 
-    /// Fin d'un blocage passé : on repart de zéro.
+    /// End of a past block: restart from zero.
     fn normaliser(&mut self) {
         if self.bloque_jusqu_a > 0 && !self.bloque() && self.points < 0 {
             self.points = 0;
@@ -136,7 +136,7 @@ impl Compte {
         self.enregistrer_score(&s)
     }
 
-    /// Applique une sanction décidée par les parrains (post retiré, modification exigée).
+    /// Applies a sanction decided by the sponsors (post removed, edit required).
     pub fn sanctionner(&mut self, motif: &str, points: i64) -> Resultat<Score> {
         let mut s = self.score()?;
         let points = -points.abs();

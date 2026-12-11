@@ -1,10 +1,10 @@
-//! Posts : texte court (500 caractères), média léger optionnel, signés par l'auteur.
+//! Posts: short text (500 characters), optional lightweight media, signed by the author.
 //!
-//! - Un **relais** est un post signé par la personne qui relaie et qui contient le
-//!   post d'origine, signature comprise : la chaîne est infalsifiable.
-//! - Une **modification** est un nouveau post qui en remplace un autre (`remplace`).
-//! - Le **manifeste** dit à chaque contact quels posts il a le droit de voir maintenant :
-//!   ce qui n'y figure plus disparaît chez lui.
+//! - A **relay** (`relais`) is a post signed by the person who relays and containing the
+//!   original post, signature included: the chain cannot be forged.
+//! - An **edit** is a new post that replaces another (`remplace`).
+//! - The **manifest** (`manifeste`) tells each contact which posts they are allowed to see now:
+//!   anything no longer listed disappears on their side.
 
 use std::fmt;
 
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use crate::limites::{NIVEAUX, RELAIS_MAX, TEXTE_MAX_CARACTERES, VITRINE_MAX};
 use crate::{maintenant_ms, CleAuteur, Erreur, Identite, Media, Resultat};
 
-/// Les groupes dans lesquels on range ses contacts.
+/// The groups in which contacts are filed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Groupe {
     Famille,
@@ -42,17 +42,17 @@ impl fmt::Display for Groupe {
     }
 }
 
-/// Un groupe jusqu'à un niveau : niveau 1 = les proches, 2 inclut 1, 3 inclut 2.
+/// A group up to a level: level 1 = the closest, 2 includes 1, 3 includes 2.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Cercle {
     pub groupe: Groupe,
     pub niveau: u8,
 }
 
-/// À qui s'adresse un post : des cercles (groupe et niveau), et/ou les contacts
-/// à moins de `rayon_km`. Rien de choisi = tous mes contacts.
-/// `sujets` : en plus, publié sur ces sujets, visibles par ceux qui les suivent,
-/// même s'ils ne me connaissent pas (choix volontaire des deux côtés).
+/// Who a post is addressed to: circles (group and level), and/or the contacts
+/// within `rayon_km`. Nothing chosen = all my contacts.
+/// `sujets`: additionally published on these topics, visible to those who follow them,
+/// even if they do not know me (a voluntary choice on both sides).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Audience {
     pub cercles: Vec<Cercle>,
@@ -72,7 +72,7 @@ impl Audience {
         }
     }
 
-    /// Tous mes contacts, et aussi publié sur ces sujets.
+    /// All my contacts, and also published on these topics.
     pub fn sujets(sujets: &[&str]) -> Self {
         Audience {
             sujets: sujets.iter().map(|s| normaliser_sujet(s)).collect(),
@@ -91,20 +91,20 @@ impl Audience {
         self.cercles.is_empty() && self.rayon_km.is_none()
     }
 
-    /// Un post réservé à des cercles : il ne va pas sur les sujets publics.
-    /// Il peut être relayable si l'auteur le choisit : ce sont alors ses proches qui
-    /// décident de le faire circuler (ils sont « l'algorithme »).
+    /// A post reserved for circles: it does not go on public topics.
+    /// It can be relayable if the author chooses: their close ones then
+    /// decide whether to circulate it (they are "the algorithm").
     pub fn reservee_aux_cercles(&self) -> bool {
         !self.cercles.is_empty()
     }
 
-    /// Publié seulement « à la ronde » : il circule aussi dans le canal du quartier,
-    /// comme un hashtag, vers les voisins inscrits qui suivent « Autour de moi ».
+    /// Published only "around me" (`à la ronde`): it also circulates in the neighbourhood channel,
+    /// like a hashtag, to the registered neighbours who follow "Around me".
     pub fn publie_au_quartier(&self) -> bool {
         self.cercles.is_empty() && self.rayon_km.is_some()
     }
 
-    /// Le contact (rangé dans `groupe` au `niveau`, à `distance_km`) fait-il partie de l'audience ?
+    /// Is the contact (filed in `groupe` at `niveau`, at `distance_km`) part of the audience?
     pub fn inclut(&self, groupe: Option<Groupe>, niveau: u8, distance_km: Option<f64>) -> bool {
         if self.est_tous() {
             return true;
@@ -157,7 +157,7 @@ impl Audience {
     }
 }
 
-/// La partie signée d'un post.
+/// The signed part of a post.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ContenuPost {
     pub auteur: CleAuteur,
@@ -167,12 +167,12 @@ pub struct ContenuPost {
     pub zone: String,
     pub texte: String,
     pub media: Option<Media>,
-    /// Choisi par l'auteur pour chaque post : les autres peuvent-ils le relayer ?
+    /// Chosen by the author for each post: can others relay it?
     pub relayable: bool,
     pub audience: Audience,
-    /// Si ce post est un relais : le post relayé, avec sa propre signature.
+    /// If this post is a relay: the relayed post, with its own signature.
     pub relais_de: Option<Box<Post>>,
-    /// Si ce post est une nouvelle version : l'identifiant de la version remplacée.
+    /// If this post is a new version: the identifier of the version it replaces.
     pub remplace: Option<String>,
 }
 
@@ -182,7 +182,7 @@ pub struct Post {
     pub signature: Signature,
 }
 
-/// Ce qu'on donne pour créer un post.
+/// What is given to create a post.
 pub struct Brouillon<'a> {
     pub texte: &'a str,
     pub media: Option<Media>,
@@ -192,7 +192,7 @@ pub struct Brouillon<'a> {
 }
 
 impl Post {
-    /// Crée et signe un post. Le média doit déjà être passé par `media::preparer`.
+    /// Creates and signs a post. The media must already have gone through `media::preparer`.
     pub fn creer(identite: &Identite, sequence: u64, brouillon: Brouillon) -> Resultat<Self> {
         brouillon.audience.valider()?;
         Self::signer(
@@ -207,9 +207,9 @@ impl Post {
         )
     }
 
-    /// Relaie un post : seulement si son auteur l'autorise et si la chaîne n'est pas trop longue.
-    /// Le relais va à tous les contacts de la personne qui relaie, mais garde le rayon
-    /// du post d'origine : un post local reste local, même relayé.
+    /// Relays a post: only if its author allows it and the chain is not too long.
+    /// The relay goes to all the contacts of the person relaying, but keeps the radius
+    /// of the original post: a local post stays local, even when relayed.
     pub fn relayer(
         identite: &Identite,
         sequence: u64,
@@ -272,7 +272,7 @@ impl Post {
         Ok(Post { contenu, signature })
     }
 
-    /// Vérifie la signature, les limites et toute la chaîne de relais.
+    /// Checks the signature, the limits and the whole relay chain.
     pub fn verifier(&self) -> Resultat<()> {
         valider_contenu(&self.contenu)?;
         let message = postcard::to_stdvec(&self.contenu)?;
@@ -289,7 +289,7 @@ impl Post {
         Ok(())
     }
 
-    /// Le post d'origine, au bout de la chaîne de relais.
+    /// The original post, at the end of the relay chain.
     pub fn racine(&self) -> &Post {
         match &self.contenu.relais_de {
             Some(original) => original.racine(),
@@ -304,7 +304,7 @@ impl Post {
         }
     }
 
-    /// Noms des personnes qui ont relayé, de la plus proche de l'origine à la plus récente.
+    /// Names of the people who relayed, from the closest to the origin to the most recent.
     pub fn chaine_relais(&self) -> Vec<String> {
         let mut noms = Vec::new();
         let mut courant = self;
@@ -337,13 +337,13 @@ impl Post {
         self.encoder().map(|o| o.len()).unwrap_or(0)
     }
 
-    /// Hashtags du texte d'origine, en minuscules, sans doublon.
+    /// Hashtags of the original text, lowercase, without duplicates.
     pub fn hashtags(&self) -> Vec<String> {
         hashtags(&self.racine().contenu.texte)
     }
 }
 
-/// « #Rust » → « rust ».
+/// "#Rust" → "rust".
 pub fn normaliser_sujet(sujet: &str) -> String {
     sujet
         .trim()
@@ -354,7 +354,7 @@ pub fn normaliser_sujet(sujet: &str) -> String {
         .to_lowercase()
 }
 
-/// Extrait les `#mots` d'un texte (lettres, chiffres, tiret bas), en minuscules.
+/// Extracts the `#words` of a text (letters, digits, underscore), in lowercase.
 pub fn hashtags(texte: &str) -> Vec<String> {
     let mut tags: Vec<String> = Vec::new();
     for (i, _) in texte.match_indices('#') {
@@ -388,20 +388,20 @@ fn valider_contenu(contenu: &ContenuPost) -> Resultat<()> {
     Ok(())
 }
 
-/// Une ligne du manifeste : un post visible, et s'il est en vitrine.
+/// A line of the manifest: a visible post, and whether it is in the showcase.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct EntreeManifeste {
     pub id: String,
     pub vitrine: bool,
 }
 
-/// Ce que l'auteur montre à un contact précis, maintenant. Signé, et propre à ce destinataire.
+/// What the author shows to a specific contact, right now. Signed, and specific to this recipient.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ContenuManifeste {
     pub auteur: CleAuteur,
     pub destinataire: CleAuteur,
     pub horodatage: u64,
-    /// `false` : profil en pause, rien n'est visible.
+    /// `false`: profile paused, nothing is visible.
     pub profil_actif: bool,
     pub entrees: Vec<EntreeManifeste>,
 }
@@ -451,13 +451,13 @@ impl Manifeste {
     }
 }
 
-/// Un post publié sur un sujet, avec les parrainages de son auteur : c'est ce qui
-/// circule dans le salon d'un sujet, vers des gens qui ne connaissent pas l'auteur.
+/// A post published on a topic, with its author's sponsorships: this is what
+/// circulates in a topic's room, to people who do not know the author.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PublicationSujet {
     pub post: Post,
     pub parrainages: Vec<crate::Parrainage>,
-    /// L'auteur l'a mis dans sa vitrine (visible dans la rue centrale).
+    /// The author put it in their showcase (visible in the central street).
     pub vitrine: bool,
 }
 
@@ -550,7 +550,7 @@ mod tests {
         assert!(relais.verifier().is_ok());
         assert!(
             relais.contenu.audience.est_tous(),
-            "le relais va à tous les contacts de Bob"
+            "the relay goes to all of Bob's contacts"
         );
     }
 
@@ -564,9 +564,9 @@ mod tests {
             rayon_km: Some(5),
             sujets: vec![],
         };
-        assert!(a.inclut(Some(Groupe::Famille), 1, Some(30.0)), "niveau 1 inclus dans 2");
-        assert!(!a.inclut(Some(Groupe::Famille), 3, Some(30.0)), "niveau 3 exclu");
-        assert!(a.inclut(Some(Groupe::Pro), 1, Some(4.0)), "dans le rayon");
+        assert!(a.inclut(Some(Groupe::Famille), 1, Some(30.0)), "level 1 included in 2");
+        assert!(!a.inclut(Some(Groupe::Famille), 3, Some(30.0)), "level 3 excluded");
+        assert!(a.inclut(Some(Groupe::Pro), 1, Some(4.0)), "within the radius");
         assert!(!a.inclut(Some(Groupe::Pro), 1, Some(12.0)));
         assert!(Audience::tous().inclut(None, 3, None));
     }

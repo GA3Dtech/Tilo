@@ -1,9 +1,9 @@
-//! Médias légers. Tout fichier est décodé puis réencodé :
-//! - les images fixes deviennent des JPEG d'au plus 1080 px et 150 Ko ;
-//! - les GIF animés sont réduits (320 px, 40 images, 6 s, 500 Ko au plus).
+//! Lightweight media. Every file is decoded then re-encoded:
+//! - still images become JPEGs of at most 1080 px and 150 KB;
+//! - animated GIFs are shrunk (320 px, 40 frames, 6 s, 500 KB at most).
 //!
-//! Le réencodage supprime aussi les métadonnées EXIF, dont la position GPS
-//! des photos : seule la zone de 5 km du compte est partagée.
+//! Re-encoding also strips EXIF metadata, including the GPS position
+//! of photos: only the account's 5 km zone is shared.
 
 use std::io::Cursor;
 
@@ -18,9 +18,9 @@ use crate::{Erreur, Resultat};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TypeMedia {
-    /// Image fixe, toujours en JPEG.
+    /// Still image, always JPEG.
     Image,
-    /// Petite animation, en GIF, en guise de vidéo.
+    /// Short animation, as a GIF, standing in for video.
     Gif,
 }
 
@@ -53,7 +53,7 @@ impl Media {
         }
     }
 
-    /// Vérifie un média reçu du réseau : format, poids et dimensions.
+    /// Checks a media item received from the network: format, size and dimensions.
     pub fn verifier(&self) -> Resultat<()> {
         let (format_attendu, max_octets, max_cote) = match self.type_media {
             TypeMedia::Image => (ImageFormat::Jpeg, IMAGE_MAX_OCTETS, IMAGE_MAX_COTE),
@@ -79,7 +79,7 @@ impl Media {
     }
 }
 
-/// Prépare un fichier choisi par l'utilisateur (JPEG, PNG, WebP ou GIF).
+/// Prepares a file chosen by the user (JPEG, PNG, WebP or GIF).
 pub fn preparer(octets: &[u8]) -> Resultat<Media> {
     if octets.len() > ENTREE_MAX_OCTETS {
         return Err(Erreur::MediaRefuse(format!(
@@ -106,8 +106,8 @@ pub fn preparer(octets: &[u8]) -> Resultat<Media> {
     }
 }
 
-/// Réduit puis recompresse jusqu'à passer sous la limite de poids.
-/// Si la qualité minimale ne suffit pas, on estime directement la taille qui conviendra.
+/// Shrinks then recompresses until it falls under the size limit.
+/// If the minimum quality is not enough, we directly estimate the size that will fit.
 fn preparer_image_fixe(image: DynamicImage) -> Resultat<Media> {
     let mut reduite = ajuster(&sur_fond_blanc(&image), IMAGE_MAX_COTE);
     loop {
@@ -125,7 +125,7 @@ fn preparer_image_fixe(image: DynamicImage) -> Resultat<Media> {
                 });
             }
             dernier_poids = sortie.len();
-            // Saut proportionnel : inutile d'essayer chaque palier si on est très loin.
+            // Proportional jump: no point trying every step when we are very far off.
             qualite = if dernier_poids > IMAGE_MAX_OCTETS * 2 {
                 IMAGE_QUALITE_MIN.max(qualite.saturating_sub(25))
             } else {
@@ -139,7 +139,7 @@ fn preparer_image_fixe(image: DynamicImage) -> Resultat<Media> {
         if cote <= 240 {
             return Err(Erreur::MediaRefuse("image impossible à alléger suffisamment".into()));
         }
-        // Le poids d'un JPEG suit à peu près la surface : on vise 90 % de la limite.
+        // A JPEG's size roughly follows its area: we aim for 90% of the limit.
         let facteur = ((IMAGE_MAX_OCTETS as f64 * 0.9) / dernier_poids as f64)
             .sqrt()
             .clamp(0.4, 0.9);
@@ -147,7 +147,7 @@ fn preparer_image_fixe(image: DynamicImage) -> Resultat<Media> {
     }
 }
 
-/// Le JPEG n'a pas de transparence : on pose l'image sur du blanc.
+/// JPEG has no transparency: the image is laid on white.
 fn sur_fond_blanc(image: &DynamicImage) -> DynamicImage {
     if !image.color().has_alpha() {
         return DynamicImage::ImageRgb8(image.to_rgb8());
@@ -162,12 +162,12 @@ fn sur_fond_blanc(image: &DynamicImage) -> DynamicImage {
     DynamicImage::ImageRgb8(rgb)
 }
 
-/// Réduit l'image pour que son plus grand côté tienne dans `cote` (jamais d'agrandissement).
+/// Shrinks the image so its longest side fits within `cote` (never enlarges).
 fn ajuster(image: &DynamicImage, cote: u32) -> DynamicImage {
     if image.width().max(image.height()) <= cote {
         image.clone()
     } else {
-        // Triangle : bonne qualité en réduction, bien plus rapide que Lanczos sur un téléphone.
+        // Triangle: good quality when shrinking, much faster than Lanczos on a phone.
         image.resize(cote, cote, FilterType::Triangle)
     }
 }
@@ -179,7 +179,7 @@ struct ImageAnimee {
 
 fn preparer_gif(octets: &[u8]) -> Resultat<Media> {
     let decodeur = GifDecoder::new(Cursor::new(octets))?;
-    // Intervalle minimal entre deux images gardées : on répartit les 40 images sur 6 s.
+    // Minimum interval between two kept frames: the 40 frames are spread over 6 s.
     let intervalle = GIF_MAX_DUREE_MS / GIF_MAX_IMAGES as u32;
     let mut gardees: Vec<ImageAnimee> = Vec::new();
     let (mut temps, mut prochaine) = (0u32, 0u32);
@@ -189,10 +189,10 @@ fn preparer_gif(octets: &[u8]) -> Resultat<Media> {
         }
         let image = image?;
         let (n, d) = image.delay().numer_denom_ms();
-        // Les navigateurs traitent un délai inférieur à 20 ms comme 100 ms.
+        // Browsers treat a delay under 20 ms as 100 ms.
         let duree = if d == 0 || n / d.max(1) < 20 { 100 } else { n / d };
         if temps >= prochaine {
-            // Réduction immédiate : la mémoire reste faible même pour un gros GIF.
+            // Immediate shrinking: memory stays low even for a big GIF.
             let reduite = ajuster(&DynamicImage::ImageRgba8(image.into_buffer()), GIF_MAX_COTE).to_rgba8();
             gardees.push(ImageAnimee {
                 image: reduite,
@@ -210,8 +210,8 @@ fn preparer_gif(octets: &[u8]) -> Resultat<Media> {
     }
 }
 
-/// Encode en 320 px, puis estime directement la taille qui passera sous 500 Ko.
-/// En dernier recours, garde une image sur deux.
+/// Encodes at 320 px, then directly estimates the size that will fit under 500 KB.
+/// As a last resort, keeps every other frame.
 fn encoder_gif_leger(images: &[ImageAnimee], fin_ms: u32) -> Resultat<Media> {
     let tous: Vec<&ImageAnimee> = images.iter().collect();
     let une_sur_deux: Vec<&ImageAnimee> = images.iter().step_by(2).collect();
@@ -230,7 +230,7 @@ fn encoder_gif_leger(images: &[ImageAnimee], fin_ms: u32) -> Resultat<Media> {
             if cote == GIF_COTE_MIN {
                 break;
             }
-            // Le poids suit la surface : on vise 90 % de la limite.
+            // Size follows area: we aim for 90% of the limit.
             let facteur = ((GIF_MAX_OCTETS as f64 * 0.9) / donnees.len() as f64).sqrt();
             cote = ((cote as f64 * facteur) as u32).clamp(GIF_COTE_MIN, cote - 16);
         }
@@ -244,7 +244,7 @@ fn encoder_gif(images: &[&ImageAnimee], fin_ms: u32, cote: u32) -> Resultat<(Vec
     let mut sortie = Vec::new();
     let (mut largeur, mut hauteur) = (0, 0);
     {
-        // Vitesse 10 : meilleure palette, donc des GIF plus petits à taille égale.
+        // Speed 10: better palette, hence smaller GIFs at equal dimensions.
         let mut encodeur = GifEncoder::new_with_speed(&mut sortie, 10);
         encodeur.set_repeat(Repeat::Infinite)?;
         for (i, courante) in images.iter().enumerate() {
@@ -266,7 +266,7 @@ fn encoder_gif(images: &[&ImageAnimee], fin_ms: u32, cote: u32) -> Resultat<(Vec
 mod tests {
     use super::*;
 
-    /// Photo synthétique de 3000 × 2000 px, riche en détails (difficile à compresser).
+    /// Synthetic 3000 × 2000 px photo, rich in detail (hard to compress).
     fn grande_photo() -> Vec<u8> {
         let image = RgbaImage::from_fn(3000, 2000, |x, y| {
             let v = ((x * 7 + y * 13) ^ (x * y)) as u8;
@@ -314,7 +314,7 @@ mod tests {
         assert_eq!(media.type_media, TypeMedia::Image);
         assert!(
             media.donnees.len() <= IMAGE_MAX_OCTETS,
-            "{} octets",
+            "{} bytes",
             media.donnees.len()
         );
         assert!(media.largeur.max(media.hauteur) <= IMAGE_MAX_COTE);
@@ -323,7 +323,7 @@ mod tests {
 
     #[test]
     fn gif_long_reduit() {
-        // 200 images de 50 ms = 10 s en 600 × 600 px
+        // 200 frames of 50 ms = 10 s at 600 × 600 px
         let entree = gif_anime(200, 600);
         let debut = std::time::Instant::now();
         let media = preparer(&entree).unwrap();
@@ -334,14 +334,14 @@ mod tests {
             debut.elapsed()
         );
         assert_eq!(media.type_media, TypeMedia::Gif);
-        assert!(media.donnees.len() <= GIF_MAX_OCTETS, "{} octets", media.donnees.len());
+        assert!(media.donnees.len() <= GIF_MAX_OCTETS, "{} bytes", media.donnees.len());
         assert!(media.largeur <= GIF_MAX_COTE);
         assert!(media.verifier().is_ok());
         let images = GifDecoder::new(Cursor::new(&media.donnees))
             .unwrap()
             .into_frames()
             .count();
-        assert!(images <= GIF_MAX_IMAGES, "{images} images");
+        assert!(images <= GIF_MAX_IMAGES, "{images} frames");
     }
 
     #[test]

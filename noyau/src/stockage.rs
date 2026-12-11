@@ -1,5 +1,5 @@
-//! Stockage local en SQLite (mobile, nœud perso). Les données restent sur l'appareil.
-//! Prototype : base non chiffrée. La version suivante passera à SQLCipher.
+//! Local SQLite storage (mobile, personal node). The data stays on the device.
+//! Prototype: unencrypted database. The next version will switch to SQLCipher.
 
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -10,8 +10,8 @@ pub struct StockageSqlite {
     base: Connection,
 }
 
-/// Version du schéma. La 3 introduit manifestes, statuts, groupes et niveaux : les posts
-/// et contacts des prototypes précédents sont effacés (format incompatible), le compte est gardé.
+/// Schema version. Version 3 introduces manifests, statuses, groups and levels: the posts
+/// and contacts of previous prototypes are erased (incompatible format), the account is kept.
 const VERSION_SCHEMA: i64 = 3;
 
 const SCHEMA: &str = "

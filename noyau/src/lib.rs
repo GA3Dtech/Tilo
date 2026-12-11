@@ -1,10 +1,10 @@
-//! Cœur du réseau social local et de confiance.
+//! Core of the local, trusted social network.
 //!
-//! Ce crate ne dépend d'aucun réseau ni d'aucun système de fichiers : il gère
-//! l'identité, les posts signés, les relais, la vitrine, l'expiration, les médias
-//! légers et le protocole de synchronisation. Il tourne aussi dans le navigateur
-//! (WebAssembly, sans la fonctionnalité `sqlite`).
-//! Le transport réel (Iroh) vit dans le crate `noeud`, la simulation dans `simulation`.
+//! This crate depends on neither a network nor a filesystem: it handles
+//! identity, signed posts, relays, the showcase (`vitrine`), expiration, lightweight
+//! media and the synchronisation protocol. It also runs in the browser
+//! (WebAssembly, without the `sqlite` feature).
+//! The real transport (Iroh) lives in the `noeud` crate, the simulation in `simulation`.
 
 pub mod canaux;
 pub mod compte;

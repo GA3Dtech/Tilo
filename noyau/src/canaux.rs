@@ -1,12 +1,12 @@
-//! Canaux publics : la porte vers l'extérieur, volontaire des deux côtés.
+//! Public channels: the door to the outside, voluntary on both sides.
 //!
-//! - un **sujet** (#rust, #jardin) : l'auteur publie dessus, le lecteur le suit ;
-//! - le **quartier** (« Autour de moi ») : un post publié seulement « à la ronde »
-//!   y circule aussi, vers les voisins inscrits dans son rayon.
+//! - a **topic** (`sujet`) (#rust, #garden): the author publishes on it, the reader follows it;
+//! - the **neighbourhood** (`quartier`) ("Around me"): a post published only "around me"
+//!   (`à la ronde`) also circulates there, to the neighbours registered within its radius.
 //!
-//! Seuls les auteurs parrainés y sont acceptés. Dans la vraie appli, chaque canal est
-//! un salon pair à pair (diffusion par sujet d'Iroh ; pour le quartier, un salon par
-//! case géographique et ses voisines). Ici, le transport est laissé à l'appelant.
+//! Only sponsored authors are accepted there. In the real app, each channel is
+//! a peer-to-peer room (Iroh topic broadcast; for the neighbourhood, one room per
+//! geographic cell and its neighbours). Here, the transport is left to the caller.
 
 use crate::compte::{cle_auteur_sujet, Bilan};
 use crate::depot::{Liste, Statut};
@@ -32,7 +32,7 @@ impl Canal {
     }
 }
 
-/// Une vitrine de la rue centrale : celle d'un contact, ou d'un voisin inscrit au quartier.
+/// A showcase in the central street: a contact's, or that of a neighbour registered in the neighbourhood.
 #[derive(Clone, Debug)]
 pub struct Vitrine {
     pub auteur: CleAuteur,
@@ -43,7 +43,7 @@ pub struct Vitrine {
 }
 
 impl Compte {
-    // --- Sujets suivis ---
+    // --- Followed topics ---
 
     pub fn sujets_suivis(&self) -> Resultat<Vec<String>> {
         Ok(self
@@ -53,7 +53,7 @@ impl Compte {
             .unwrap_or_default())
     }
 
-    /// Suivre (ou ne plus suivre) un sujet. Ne plus suivre efface les posts d'inconnus reçus par lui.
+    /// Follows (or unfollows) a topic. Unfollowing erases the posts from strangers received through it.
     pub fn suivre(&mut self, sujet: &str, oui: bool) -> Resultat<()> {
         let sujet = crate::normaliser_sujet(sujet);
         if sujet.is_empty() {
@@ -70,7 +70,7 @@ impl Compte {
         Ok(())
     }
 
-    /// Rayon du quartier que je suis (« Autour de moi »), ou `None`.
+    /// Radius of the neighbourhood I follow ("Around me"), or `None`.
     pub fn quartier(&self) -> Resultat<Option<u16>> {
         Ok(self
             .depot
@@ -78,7 +78,7 @@ impl Compte {
             .and_then(|b| postcard::from_bytes(&b).ok()))
     }
 
-    /// S'inscrire au quartier dans un rayon (ou s'en désinscrire avec `None`).
+    /// Registers to the neighbourhood within a radius (or unregisters with `None`).
     pub fn suivre_quartier(&mut self, rayon_km: Option<u16>) -> Resultat<()> {
         if rayon_km.is_some_and(|r| r == 0 || r > *RAYONS_KM.last().unwrap_or(&20)) {
             return Err(Erreur::Refus("rayon hors limites".into()));
@@ -100,7 +100,7 @@ impl Compte {
         })
     }
 
-    /// Ce post d'un inconnu m'est-il permis par un canal que je suis ?
+    /// Is this post from a stranger permitted to me by a channel I follow?
     fn admis_par_canal(&self, post: &Post) -> Resultat<bool> {
         let audience = &post.contenu.audience;
         let suivis = self.sujets_suivis()?;
@@ -116,7 +116,7 @@ impl Compte {
         Ok(false)
     }
 
-    /// Efface les posts d'inconnus qu'aucun canal suivi ne justifie plus.
+    /// Erases the posts from strangers that no followed channel justifies any more.
     pub(crate) fn nettoyer_inconnus(&mut self) -> Resultat<usize> {
         let mut retires = 0;
         for post in self.depot.posts(usize::MAX)? {
@@ -129,9 +129,9 @@ impl Compte {
         Ok(retires)
     }
 
-    // --- Groupes d'intérêts (filtres du fil) ---
+    // --- Interest groups (feed filters) ---
 
-    /// Mes groupes d'intérêts : un nom et des hashtags, pour filtrer mon fil.
+    /// My interest groups: a name and hashtags, to filter my feed.
     pub fn groupes_interets(&self) -> Resultat<Vec<(String, Vec<String>)>> {
         Ok(self
             .depot
@@ -156,9 +156,9 @@ impl Compte {
             .definir_reglage(REGLAGE_INTERETS, Some(&postcard::to_stdvec(&groupes)?))
     }
 
-    // --- Ce que je diffuse ---
+    // --- What I broadcast ---
 
-    /// Mes posts actuellement publiés sur ce canal (ce que je diffuse dans son salon).
+    /// My posts currently published on this channel (what I broadcast in its room).
     pub fn publications(&self, canal: &Canal) -> Resultat<Vec<PublicationSujet>> {
         if self.en_pause()? {
             return Ok(vec![]);
@@ -190,7 +190,7 @@ impl Compte {
         self.publications(&Canal::Sujet(sujet.to_string()))
     }
 
-    /// Les sujets sur lesquels je publie en ce moment (pour l'annuaire des sujets).
+    /// The topics I am currently publishing on (for the topic directory).
     pub fn sujets_publies(&self) -> Resultat<Vec<String>> {
         let mut sujets: Vec<String> = Vec::new();
         for post in self.mes_posts()? {
@@ -203,7 +203,7 @@ impl Compte {
         Ok(sujets)
     }
 
-    // --- Ce que je reçois ---
+    // --- What I receive ---
 
     pub fn integrer_sujet(
         &mut self,
@@ -214,8 +214,8 @@ impl Compte {
         self.integrer_canal(&Canal::Sujet(sujet.to_string()), auteur, publications)
     }
 
-    /// Intègre ce qu'un auteur publie actuellement sur un canal que je suis.
-    /// Seuls les auteurs parrainés sont acceptés ; ce qu'il ne publie plus disparaît.
+    /// Integrates what an author is currently publishing on a channel I follow.
+    /// Only sponsored authors are accepted; what they no longer publish disappears.
     pub fn integrer_canal(
         &mut self,
         canal: &Canal,
@@ -228,7 +228,7 @@ impl Compte {
             || !self.suit(canal)?
             || self.depot.liste(Liste::Masques)?.contains(&auteur)
         {
-            return Ok(bilan); // mes contacts passent par leur manifeste
+            return Ok(bilan); // my contacts go through their manifest
         }
         let dans_canal = |p: &Post| match canal {
             Canal::Sujet(s) => p.contenu.audience.sujets.contains(s),
@@ -286,9 +286,9 @@ impl Compte {
         Ok(bilan)
     }
 
-    // --- Vitrines ---
+    // --- Showcases ---
 
-    /// Les posts actuels d'une personne (contact ou voisin), du plus récent au plus ancien.
+    /// A person's current posts (contact or neighbour), newest to oldest.
     pub fn posts_de(&self, cle: &CleAuteur) -> Resultat<Vec<Post>> {
         Ok(self
             .depot
@@ -298,7 +298,7 @@ impl Compte {
             .collect())
     }
 
-    /// La vitrine d'une personne : ce qu'elle a choisi de garder en avant.
+    /// A person's showcase: what they chose to keep in the spotlight.
     pub fn vitrine_de(&self, cle: &CleAuteur) -> Resultat<Vec<Post>> {
         let mut liste = Vec::new();
         for post in self.posts_de(cle)? {
@@ -309,7 +309,7 @@ impl Compte {
         Ok(liste)
     }
 
-    /// La rue centrale : toutes les vitrines que je connais, contacts et voisins du quartier.
+    /// The central street: all the showcases I know of, contacts and neighbourhood neighbours.
     pub fn rue_centrale(&self) -> Resultat<Vec<Vitrine>> {
         let masques = self.depot.liste(Liste::Masques)?;
         let mut auteurs: Vec<(CleAuteur, String, String, bool)> = self

@@ -1,6 +1,6 @@
 [package]
 name = "noyau"
-description = "Cœur du réseau social local et de confiance : identité, posts signés, médias légers, stockage local, synchronisation."
+description = "Core of the local, trusted social network: identity, signed posts, lightweight media, local storage, synchronisation."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

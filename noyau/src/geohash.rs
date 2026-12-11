@@ -1,14 +1,14 @@
-//! Localisation approximative : un geohash à 5 caractères correspond à une
-//! case d'environ 4,9 × 4,9 km. Seule cette case est partagée, jamais le GPS.
+//! Approximate location: a 5-character geohash corresponds to a
+//! cell of about 4.9 × 4.9 km. Only this cell is shared, never the GPS position.
 
 use crate::{Erreur, Resultat};
 
 const ALPHABET: &[u8; 32] = b"0123456789bcdefghjkmnpqrstuvwxyz";
 
-/// Précision utilisée par le réseau (≈ 5 km).
+/// Precision used by the network (≈ 5 km).
 pub const PRECISION_ZONE: usize = 5;
 
-/// Encode une position en geohash de `precision` caractères.
+/// Encodes a position as a geohash of `precision` characters.
 pub fn encoder(lat: f64, lon: f64, precision: usize) -> Resultat<String> {
     if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) || precision == 0 {
         return Err(Erreur::CoordonneesInvalides);
@@ -49,17 +49,17 @@ pub fn encoder(lat: f64, lon: f64, precision: usize) -> Resultat<String> {
     Ok(resultat)
 }
 
-/// Zone d'environ 5 km autour d'une position.
+/// Zone of about 5 km around a position.
 pub fn zone(lat: f64, lon: f64) -> Resultat<String> {
     encoder(lat, lon, PRECISION_ZONE)
 }
 
-/// Vérifie qu'une chaîne est un geohash de zone valide.
+/// Checks that a string is a valid zone geohash.
 pub fn zone_valide(zone: &str) -> bool {
     zone.len() == PRECISION_ZONE && zone.bytes().all(|c| ALPHABET.contains(&c))
 }
 
-/// Centre de la case d'un geohash (latitude, longitude).
+/// Centre of a geohash cell (latitude, longitude).
 pub fn centre(code: &str) -> Option<(f64, f64)> {
     let (mut lat, mut lon) = ((-90.0f64, 90.0f64), (-180.0f64, 180.0f64));
     let mut bit_longitude = true;
@@ -80,8 +80,8 @@ pub fn centre(code: &str) -> Option<(f64, f64)> {
     Some(((lat.0 + lat.1) / 2.0, (lon.0 + lon.1) / 2.0))
 }
 
-/// Distance approximative entre deux zones, en kilomètres (centres des cases).
-/// Avec des cases d'environ 5 km, la précision est de quelques kilomètres : c'est voulu.
+/// Approximate distance between two zones, in kilometres (cell centres).
+/// With cells of about 5 km, the precision is a few kilometres: this is intentional.
 pub fn distance_km(zone_a: &str, zone_b: &str) -> Option<f64> {
     if zone_a == zone_b {
         return Some(0.0);
@@ -99,7 +99,7 @@ mod tests {
 
     #[test]
     fn exemple_de_reference() {
-        // Exemple classique (Jutland, Danemark) : u4pruydqqvj
+        // Classic example (Jutland, Denmark): u4pruydqqvj
         assert_eq!(encoder(57.64911, 10.40744, 11).unwrap(), "u4pruydqqvj");
         assert_eq!(zone(57.64911, 10.40744).unwrap(), "u4pru");
     }

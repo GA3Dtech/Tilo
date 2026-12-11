@@ -1,8 +1,8 @@
-//! Où vivent les données d'un compte. Deux implémentations :
-//! - `StockageSqlite` (mobile, nœud perso), dans `stockage.rs` ;
-//! - `StockageMemoire` (navigateur, simulation, tests), ici.
+//! Where an account's data lives. Two implementations:
+//! - `StockageSqlite` (mobile, personal node), in `stockage.rs`;
+//! - `StockageMemoire` (browser, simulation, tests), here.
 //!
-//! Le dépôt ne fait aucune vérification : c'est `Compte` qui décide quoi y mettre.
+//! The store (`dépôt`) does no verification: it is `Compte` that decides what to put in it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,14 +16,14 @@ pub struct Contact {
     pub nom: String,
     pub zone: String,
     pub adresse_reseau: Option<String>,
-    /// Parrainages reçus par ce contact : « parrainé par … ».
+    /// Sponsorships received by this contact: "sponsored by …".
     pub parrainages: Vec<Parrainage>,
-    /// Où je l'ai rangé : groupe et niveau (1 = proche, 3 = plus éloigné).
+    /// Where I filed them: group and level (1 = close, 3 = more distant).
     pub groupe: Option<Groupe>,
     pub niveau: u8,
-    /// Son profil est en pause : rien de lui n'est visible.
+    /// Their profile is paused: nothing from them is visible.
     pub en_pause: bool,
-    /// `false` : connu·e en ligne (via un sujet), pas encore rencontré·e en vrai.
+    /// `false`: known online (via a topic), not yet met in person.
     pub rencontre_en_vrai: bool,
 }
 
@@ -43,24 +43,24 @@ impl Contact {
     }
 }
 
-/// Listes personnelles de protection.
+/// Personal protection lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Liste {
-    /// On ne télécharge plus ses posts, ils ne s'affichent plus (il ne le sait pas).
+    /// Their posts are no longer downloaded and no longer displayed (they do not know).
     Masques,
-    /// Je ne lui envoie plus rien et ce qu'il a déjà disparaît (pour lui, j'ai l'air inactif).
+    /// I no longer send them anything and what they already have disappears (to them, I look inactive).
     Restreints,
 }
 
-/// État de mes propres posts.
+/// State of my own posts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Statut {
     Actif,
-    /// Gardé dans la vitrine : échappe à l'expiration.
+    /// Kept in the showcase: escapes expiration.
     Vitrine,
-    /// Suspendu par moi : invisible pour les autres, réactivable.
+    /// Suspended by me: invisible to others, can be reactivated.
     Suspendu,
-    /// Suspendu pendant l'examen d'un signalement : seuls les parrains peuvent le lever.
+    /// Suspended while a report is being reviewed: only the sponsors can lift it.
     Moderation,
 }
 
@@ -82,37 +82,37 @@ pub trait Depot: Send {
     fn contacts(&self) -> Resultat<Vec<Contact>>;
     fn contact(&self, cle: &CleAuteur) -> Resultat<Option<Contact>>;
 
-    /// Ajoute un post. Renvoie `false` s'il était déjà là.
+    /// Adds a post. Returns `false` if it was already there.
     fn inserer_post(&mut self, post: &Post) -> Resultat<bool>;
     fn supprimer_post(&mut self, id: &str) -> Resultat<()>;
     fn post(&self, id: &str) -> Resultat<Option<Post>>;
-    /// Posts les plus récents d'abord.
+    /// Most recent posts first.
     fn posts(&self, limite: usize) -> Resultat<Vec<Post>>;
 
-    /// Compteur des numéros de séquence de mes posts.
+    /// Counter for the sequence numbers of my posts.
     fn curseur(&self, auteur: &CleAuteur) -> Resultat<u64>;
     fn avancer_curseur(&mut self, auteur: &CleAuteur, sequence: u64) -> Resultat<()>;
 
-    /// Statut de mes propres posts.
+    /// Status of my own posts.
     fn statut(&self, id: &str) -> Resultat<Option<Statut>>;
     fn definir_statut(&mut self, id: &str, statut: Option<Statut>) -> Resultat<()>;
     fn statuts(&self) -> Resultat<Vec<(String, Statut)>>;
 
-    /// Dernier manifeste reçu de chaque contact.
+    /// Latest manifest received from each contact.
     fn manifeste(&self, auteur: &CleAuteur) -> Resultat<Option<Manifeste>>;
     fn enregistrer_manifeste(&mut self, manifeste: &Manifeste) -> Resultat<()>;
 
     fn liste(&self, liste: Liste) -> Resultat<Vec<CleAuteur>>;
     fn modifier_liste(&mut self, liste: Liste, cle: &CleAuteur, present: bool) -> Resultat<()>;
 
-    /// Petits réglages locaux (profil en pause, etc.).
+    /// Small local settings (paused profile, etc.).
     fn reglage(&self, cle: &str) -> Resultat<Option<Vec<u8>>>;
     fn definir_reglage(&mut self, cle: &str, valeur: Option<&[u8]>) -> Resultat<()>;
-    /// Tous les réglages dont la clé commence par `prefixe` (sauvegarde, nœud perso).
+    /// All the settings whose key starts with `prefixe` (backup, personal node).
     fn reglages(&self, prefixe: &str) -> Resultat<Vec<(String, Vec<u8>)>>;
 }
 
-/// Dépôt en mémoire : tout disparaît à la fermeture.
+/// In-memory store: everything disappears on close.
 #[derive(Default)]
 pub struct StockageMemoire {
     identite: Option<Identite>,

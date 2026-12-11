@@ -1,6 +1,6 @@
-//! Façade utilisée par le nœud, l'interface mobile et la simulation.
-//! C'est ici que se décident les règles : qui peut voir quoi, ce qu'on accepte,
-//! ce qui expire, ce qu'on affiche.
+//! Facade used by the node, the mobile interface and the simulation.
+//! This is where the rules are decided: who can see what, what is accepted,
+//! what expires, what is displayed.
 
 use crate::depot::{Contact, Depot, Liste, Statut};
 use crate::limites::{DUREE_VIE_MS, NIVEAUX, RELAIS_MAX};
@@ -13,8 +13,8 @@ use crate::{
 
 const REGLAGE_PAUSE: &str = "profil_en_pause";
 
-/// Ce qu'on retient d'un auteur inconnu croisé sur un canal public :
-/// par où il est arrivé, ses parrains, et ce qu'il garde en vitrine.
+/// What is remembered about an unknown author met on a public channel:
+/// how they arrived, their sponsors, and what they keep in their showcase.
 #[derive(serde::Serialize, serde::Deserialize, Default)]
 pub(crate) struct AuteurDeSujet {
     pub(crate) sujet: String,
@@ -32,19 +32,19 @@ pub struct Compte {
     pub(crate) identite: Identite,
 }
 
-/// Comment je connais l'auteur d'un post : la chaîne de confiance affichée sur chaque carte.
+/// How I know the author of a post: the chain of trust displayed on each card.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Lien {
     Moi,
-    /// Contact direct, rencontré en vrai.
+    /// Direct contact, met in person.
     Contact,
-    /// Contact accepté en ligne (via un sujet), pas encore rencontré en vrai.
+    /// Contact accepted online (via a topic), not yet met in person.
     ContactEnLigne,
-    /// Pas un contact : le post m'est parvenu par ce contact, qui l'a relayé.
+    /// Not a contact: the post reached me through this contact, who relayed it.
     ConnuVia(String),
-    /// Pas un contact : publié sur un sujet que je suis.
+    /// Not a contact: published on a topic I follow.
     ViaSujet(String),
-    /// Pas un contact : un voisin, publié « à la ronde » près de chez moi.
+    /// Not a contact: a neighbour, published "around me" (`à la ronde`) near my home.
     ViaQuartier,
     Inconnu,
 }
@@ -52,18 +52,18 @@ pub enum Lien {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Confiance {
     pub lien: Lien,
-    /// Noms des parrains connus de l'auteur : « parrainé par … ».
+    /// Names of the author's known sponsors: "sponsored by …".
     pub parrains: Vec<String>,
 }
 
-/// Résultat d'une synchronisation.
+/// Result of a synchronisation.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Bilan {
     pub nouveaux: usize,
-    /// Copies effacées parce que l'auteur ne les montre plus.
+    /// Copies erased because the author no longer shows them.
     pub retires: usize,
     pub rejetes: usize,
-    /// Messages directs reçus.
+    /// Direct messages received.
     pub messages: usize,
 }
 
@@ -73,12 +73,12 @@ impl Compte {
         Ok(Compte { depot, identite })
     }
 
-    /// Crée un compte. Seule la zone de 5 km est conservée, pas la position exacte.
+    /// Creates an account. Only the 5 km zone is kept, not the exact position.
     pub fn creer(depot: Box<dyn Depot>, nom: &str, lat: f64, lon: f64) -> Resultat<Self> {
         Self::avec_identite(depot, Identite::generer(nom, lat, lon)?)
     }
 
-    /// Autre appareil du même propriétaire (nœud perso) : même identité, dépôt séparé.
+    /// Another device of the same owner (personal node): same identity, separate store.
     pub fn avec_identite(mut depot: Box<dyn Depot>, identite: Identite) -> Resultat<Self> {
         depot.enregistrer_identite(&identite)?;
         Ok(Compte { depot, identite })
@@ -96,7 +96,7 @@ impl Compte {
         self.depot.as_ref()
     }
 
-    // --- Contacts et parrainage ---
+    // --- Contacts and sponsorship ---
 
     pub fn invitation_brute(&self, adresse_reseau: Option<String>) -> Resultat<Invitation> {
         Ok(self
@@ -114,8 +114,8 @@ impl Compte {
         Ok(invitation)
     }
 
-    /// Ajoute (ou met à jour) un contact. Un nouveau contact est rangé par défaut
-    /// dans « Connaissances », niveau 3.
+    /// Adds (or updates) a contact. A new contact is filed by default
+    /// in "Acquaintances" (`Connaissances`), level 3.
     pub fn ajouter_invitation(&mut self, invitation: &Invitation) -> Resultat<()> {
         if invitation.cle == self.cle() {
             return Err(Erreur::Refus("c'est votre propre invitation".into()));
@@ -142,7 +142,7 @@ impl Compte {
         self.depot.enregistrer_contact(&contact)
     }
 
-    /// Range un contact dans un groupe, au niveau voulu (1 = proche).
+    /// Files a contact in a group, at the desired level (1 = close).
     pub fn classer(&mut self, cle: &CleAuteur, groupe: Option<Groupe>, niveau: u8) -> Resultat<()> {
         if niveau == 0 || niveau > NIVEAUX {
             return Err(Erreur::Refus(format!("niveau entre 1 et {NIVEAUX}")));
@@ -153,8 +153,8 @@ impl Compte {
         self.depot.enregistrer_contact(&contact)
     }
 
-    /// Ajoute un contact connu en ligne (via un sujet), après acceptation des deux côtés.
-    /// Il est rangé dans « Connaissances », niveau 3, et marqué « pas encore rencontré·e ».
+    /// Adds a contact known online (via a topic), after acceptance on both sides.
+    /// They are filed in "Acquaintances" (`Connaissances`), level 3, and marked "not yet met in person".
     pub fn ajouter_contact_en_ligne(&mut self, invitation: &Invitation) -> Resultat<()> {
         let deja = self.est_contact(&invitation.cle)?;
         self.ajouter_invitation(invitation)?;
@@ -166,15 +166,15 @@ impl Compte {
         self.depot.definir_reglage(&cle_auteur_sujet(&invitation.cle), None)
     }
 
-    /// Une personne connue en ligne a été rencontrée en vrai.
+    /// A person known online has been met in person.
     pub fn marquer_rencontre_en_vrai(&mut self, cle: &CleAuteur) -> Resultat<()> {
         let mut contact = self.depot.contact(cle)?.ok_or(Erreur::AuteurInconnu)?;
         contact.rencontre_en_vrai = true;
         self.depot.enregistrer_contact(&contact)
     }
 
-    /// Se porter garant d'une personne rencontrée. Le parrainage est à lui transmettre.
-    /// Seulement pour quelqu'un rencontré en vrai.
+    /// Vouches for a person you have met. The sponsorship is to be passed on to them.
+    /// Only for someone met in person.
     pub fn parrainer(&mut self, filleul: &Invitation) -> Resultat<Parrainage> {
         if self.score()?.points < 0 {
             return Err(Erreur::Refus(
@@ -198,7 +198,7 @@ impl Compte {
         Ok(parrainage)
     }
 
-    /// Enregistre un parrainage reçu : il voyagera dans mes invitations.
+    /// Records a sponsorship received: it will travel in my invitations.
     pub fn recevoir_parrainage(&mut self, parrainage: &Parrainage) -> Resultat<()> {
         parrainage.verifier()?;
         if parrainage.contenu.filleul != self.cle() {
@@ -236,10 +236,10 @@ impl Compte {
         self.depot.retirer_contact(cle)
     }
 
-    // --- Publication ---
+    // --- Publishing ---
 
-    /// Publie un post. `fichier` est l'image ou le GIF brut choisi par l'utilisateur :
-    /// il est allégé automatiquement avant d'être signé.
+    /// Publishes a post. `fichier` is the raw image or GIF chosen by the user:
+    /// it is slimmed down automatically before being signed.
     pub fn publier(
         &mut self,
         texte: &str,
@@ -272,8 +272,8 @@ impl Compte {
         Ok(post)
     }
 
-    /// Modifie un de mes posts : une nouvelle version remplace l'ancienne partout.
-    /// `media` : `None` garde le média actuel, `Some(None)` le retire.
+    /// Edits one of my posts: a new version replaces the old one everywhere.
+    /// `media`: `None` keeps the current media, `Some(None)` removes it.
     pub fn modifier(&mut self, id: &str, texte: &str, media: Option<Option<Media>>) -> Resultat<Post> {
         let ancien = self.mon_post(id)?;
         self.verifier_pas_bloque()?;
@@ -295,7 +295,7 @@ impl Compte {
         Ok(nouveau)
     }
 
-    /// Relaie un post vers mes contacts : chaque relais étend la portée d'un cran.
+    /// Relays a post to my contacts: each relay extends the reach by one notch.
     pub fn relayer(&mut self, original: &Post, commentaire: &str) -> Resultat<Post> {
         self.verifier_pas_bloque()?;
         let relais = Post::relayer(&self.identite, self.prochaine_sequence()?, original, commentaire, None)?;
@@ -326,7 +326,7 @@ impl Compte {
         Ok(())
     }
 
-    /// Suspend (ou réactive) un de mes posts : il disparaît chez les autres au prochain échange.
+    /// Suspends (or reactivates) one of my posts: it disappears on others' side at the next exchange.
     pub fn suspendre(&mut self, id: &str, oui: bool) -> Resultat<()> {
         self.mon_post(id)?;
         match self.depot.statut(id)? {
@@ -337,14 +337,14 @@ impl Compte {
         }
     }
 
-    /// Supprime définitivement un de mes posts (et toutes ses copies, au prochain échange).
+    /// Permanently deletes one of my posts (and all its copies, at the next exchange).
     pub fn retirer(&mut self, id: &str) -> Resultat<()> {
         self.mon_post(id)?;
         self.depot.supprimer_post(id)?;
         self.depot.definir_statut(id, None)
     }
 
-    /// Modération : suspend un de mes posts pendant l'examen d'un signalement, ou lève la suspension.
+    /// Moderation: suspends one of my posts while a report is being reviewed, or lifts the suspension.
     pub fn moderation(&mut self, id: &str, en_examen: bool) -> Resultat<()> {
         self.mon_post(id)?;
         self.depot
@@ -355,7 +355,7 @@ impl Compte {
         self.depot.statut(id)
     }
 
-    /// Met tout mon profil en pause (ou le réactive) : posts et profil invisibles d'un coup.
+    /// Pauses my whole profile (or reactivates it): posts and profile invisible at once.
     pub fn mettre_en_pause(&mut self, oui: bool) -> Resultat<()> {
         self.depot
             .definir_reglage(REGLAGE_PAUSE, if oui { Some(&[1]) } else { None })
@@ -384,7 +384,7 @@ impl Compte {
         self.depot.avancer_curseur(&cle, post.contenu.sequence)
     }
 
-    // --- Vitrine ---
+    // --- Showcase ---
 
     pub fn vitrine(&self) -> Resultat<Vec<String>> {
         Ok(self
@@ -396,7 +396,7 @@ impl Compte {
             .collect())
     }
 
-    /// Ajoute ou retire un de mes posts de ma vitrine. Renvoie `true` s'il y est désormais.
+    /// Adds or removes one of my posts from my showcase. Returns `true` if it is now in it.
     pub fn basculer_vitrine(&mut self, id: &str) -> Resultat<bool> {
         let post = self.mon_post(id)?;
         if post.est_relais() {
@@ -419,7 +419,7 @@ impl Compte {
         }
     }
 
-    /// Ce post est-il en vitrine (le mien, ou selon le manifeste de son auteur) ?
+    /// Is this post in the showcase (mine, or according to its author's manifest)?
     pub fn en_vitrine(&self, post: &Post) -> Resultat<bool> {
         let id = post.id();
         if post.contenu.auteur == self.cle() {
@@ -448,7 +448,7 @@ impl Compte {
         self.depot.modifier_liste(Liste::Masques, cle, oui)
     }
 
-    /// Restreindre : il ne reçoit plus rien, et ce qu'il a déjà disparaît au prochain échange.
+    /// Restrict: they receive nothing any more, and what they already have disappears at the next exchange.
     pub fn restreindre(&mut self, cle: &CleAuteur, oui: bool) -> Resultat<()> {
         self.depot.modifier_liste(Liste::Restreints, cle, oui)
     }
@@ -457,10 +457,10 @@ impl Compte {
         self.depot.liste(liste)
     }
 
-    // --- Lecture ---
+    // --- Reading ---
 
-    /// Le fil : mes posts et ceux de mes contacts, du plus récent au plus ancien,
-    /// sans les personnes masquées. Rien d'autre : pas d'algorithme.
+    /// The feed: my posts and those of my contacts, newest to oldest,
+    /// without the muted people. Nothing else: no algorithm.
     pub fn fil(&self, limite: usize) -> Resultat<Vec<Post>> {
         let masques = self.depot.liste(Liste::Masques)?;
         Ok(self
@@ -482,7 +482,7 @@ impl Compte {
             .collect())
     }
 
-    /// Comment je connais l'auteur (d'origine) de ce post.
+    /// How I know the (original) author of this post.
     pub fn confiance(&self, post: &Post) -> Resultat<Confiance> {
         let racine = post.racine();
         let auteur = racine.contenu.auteur;
@@ -519,7 +519,7 @@ impl Compte {
         }
         if let Some(brut) = self.depot.reglage(&cle_auteur_sujet(&auteur))? {
             if let Ok(a) = postcard::from_bytes::<AuteurDeSujet>(&brut) {
-                // Par où ce post-ci est arrivé : un sujet que je suis, sinon le quartier.
+                // How this post arrived: a topic I follow, otherwise the neighbourhood.
                 let suivis = self.sujets_suivis()?;
                 let audience = &racine.contenu.audience;
                 let lien = match audience.sujets.iter().find(|s| suivis.contains(s)) {
@@ -540,9 +540,9 @@ impl Compte {
         })
     }
 
-    // --- Qui voit quoi ---
+    // --- Who sees what ---
 
-    /// Ce contact a-t-il le droit de voir ce post (le mien), maintenant ?
+    /// Is this contact allowed to see this post (mine), right now?
     pub fn visible_pour(&self, post: &Post, contact: &Contact) -> Resultat<bool> {
         let statut = self.depot.statut(&post.id())?;
         if !statut.is_some_and(|s| s.visible()) {
@@ -551,12 +551,12 @@ impl Compte {
         if statut != Some(Statut::Vitrine) && post.contenu.horodatage < maintenant_ms().saturating_sub(DUREE_VIE_MS) {
             return Ok(false);
         }
-        // Pour un relais, le rayon se mesure depuis la zone de l'auteur d'origine.
+        // For a relay, the radius is measured from the original author's zone.
         let distance = geohash::distance_km(&post.racine().contenu.zone, &contact.zone);
         Ok(post.contenu.audience.inclut(contact.groupe, contact.niveau, distance))
     }
 
-    /// Le manifeste signé que je montre à ce contact.
+    /// The signed manifest I show to this contact.
     pub fn manifeste_pour(&self, destinataire: &CleAuteur, muet: bool) -> Resultat<Manifeste> {
         let pause = self.en_pause()?;
         let mut entrees = Vec::new();
@@ -576,7 +576,7 @@ impl Compte {
 
     // --- Expiration ---
 
-    /// Supprime les posts plus vieux que leur durée de vie, sauf ceux en vitrine.
+    /// Deletes posts older than their lifetime, except those in the showcase.
     pub fn purger(&mut self) -> Resultat<usize> {
         let limite = maintenant_ms().saturating_sub(DUREE_VIE_MS);
         let mut supprimes = 0;
@@ -593,8 +593,8 @@ impl Compte {
         Ok(supprimes)
     }
 
-    /// Oublie une personne qui a quitté le réseau : ses posts (et leurs relais) disparaissent.
-    /// Dans la vraie appli, c'est l'effet du crypto-shredding : sans sa clé, plus rien n'est lisible.
+    /// Forgets a person who has left the network: their posts (and their relays) disappear.
+    /// In the real app, this is the effect of crypto-shredding: without their key, nothing is readable any more.
     pub fn oublier(&mut self, cle: &CleAuteur) -> Resultat<usize> {
         let mut supprimes = 0;
         for post in self.depot.posts(usize::MAX)? {
@@ -610,7 +610,7 @@ impl Compte {
 
     // --- Synchronisation ---
 
-    /// Prépare une demande pour l'appareil qui sert `auteur`.
+    /// Prepares a request for the device that serves `auteur`.
     pub fn demande(&self, auteur: CleAuteur, contexte_serveur: &[u8], contexte_moi: &[u8]) -> Resultat<Demande> {
         let horodatage = maintenant_ms();
         let preuve = self
@@ -637,8 +637,8 @@ impl Compte {
         synchro::repondre(self, demande, contexte_moi, contexte_demandeur)
     }
 
-    /// Intègre la réponse de l'appareil qui sert `auteur`. Tout est vérifié.
-    /// Ce que le manifeste ne mentionne plus est effacé ; mes relais suivent.
+    /// Integrates the response from the device that serves `auteur`. Everything is verified.
+    /// What the manifest no longer mentions is erased; my relays follow.
     pub fn integrer(&mut self, auteur: CleAuteur, reponse: Reponse) -> Resultat<Bilan> {
         let (manifeste, posts, parrainages, messages, position) = match reponse {
             Reponse::Contenu {
@@ -662,7 +662,7 @@ impl Compte {
             .manifeste(&auteur)?
             .is_some_and(|ancien| ancien.contenu.horodatage > m.horodatage)
         {
-            return Ok(Bilan::default()); // réponse plus ancienne que ce qu'on sait déjà
+            return Ok(Bilan::default()); // response older than what we already know
         }
         self.depot.enregistrer_manifeste(&manifeste)?;
         let valides: Vec<Parrainage> = parrainages
@@ -702,9 +702,9 @@ impl Compte {
         Ok(bilan)
     }
 
-    /// Mes relais suivent leur original : s'il a été modifié, je relaie la nouvelle
-    /// version ; s'il a disparu (retiré, suspendu, expiré, auteur restreint), mon relais disparaît.
-    /// Renvoie le nombre de relais retirés ou mis à jour.
+    /// My relays follow their original: if it was edited, I relay the new
+    /// version; if it has disappeared (removed, suspended, expired, author restricted), my relay disappears.
+    /// Returns the number of relays removed or updated.
     pub fn maintenir_relais(&mut self) -> Resultat<usize> {
         let mut changes = 0;
         for relais in self.mes_posts()? {
@@ -735,7 +735,7 @@ impl Compte {
         Ok(changes)
     }
 
-    /// Dernière version connue d'un post qui a été modifié (suivi de `remplace`).
+    /// Latest known version of a post that has been edited (following `remplace`).
     pub(crate) fn derniere_version(&self, id: &str) -> Resultat<Option<Post>> {
         let tous = self.depot.posts(usize::MAX)?;
         let mut courant = id.to_string();
@@ -750,10 +750,10 @@ impl Compte {
         Ok(trouve)
     }
 
-    // --- Appareils du même propriétaire et hébergement ---
+    // --- Same-owner devices and hosting ---
 
-    /// Fait de cet appareil (le nœud perso) une copie fidèle de mon téléphone :
-    /// contacts, réglages, listes, statuts et posts. Renvoie le nombre de posts ajoutés.
+    /// Makes this device (the personal node) a faithful copy of my phone:
+    /// contacts, settings, lists, statuses and posts. Returns the number of posts added.
     pub fn repliquer_depuis(&mut self, telephone: &Compte) -> Resultat<usize> {
         if telephone.cle() != self.cle() {
             return Err(Erreur::Refus("cet appareil appartient à quelqu'un d'autre".into()));
@@ -808,8 +808,8 @@ impl Compte {
         Ok(ajoutes)
     }
 
-    /// Copie de travail à confier à un relais communautaire pour `duree_ms`,
-    /// avec un manifeste déjà signé pour chaque contact.
+    /// Working copy to entrust to a community relay for `duree_ms`,
+    /// with an already-signed manifest for each contact.
     pub fn preparer_hebergement(&self, duree_ms: u64) -> Resultat<Hebergement> {
         let restreints = self.liste(Liste::Restreints)?;
         let mut manifestes = std::collections::BTreeMap::new();
@@ -913,10 +913,10 @@ mod tests {
         alice
             .publier("Marché demain à 9 h", None, true, Audience::tous())
             .unwrap();
-        assert!(synchro(&mut bob, &alice).is_err(), "pas encore contacts");
+        assert!(synchro(&mut bob, &alice).is_err(), "not contacts yet");
         rencontre(&mut alice, &mut bob);
         assert_eq!(synchro(&mut bob, &alice).unwrap().nouveaux, 1);
-        assert_eq!(synchro(&mut bob, &alice).unwrap().nouveaux, 0, "rien de neuf");
+        assert_eq!(synchro(&mut bob, &alice).unwrap().nouveaux, 0, "nothing new");
         assert_eq!(textes(&bob), vec!["Marché demain à 9 h"]);
     }
 
@@ -930,12 +930,12 @@ mod tests {
         alice.restreindre(&bob.cle(), true).unwrap();
         let bilan = synchro(&mut bob, &alice).unwrap();
         assert_eq!(bilan.retires, 1);
-        assert!(textes(&bob).is_empty(), "le post déjà reçu disparaît");
+        assert!(textes(&bob).is_empty(), "the post already received disappears");
         alice.restreindre(&bob.cle(), false).unwrap();
         assert_eq!(
             synchro(&mut bob, &alice).unwrap().nouveaux,
             1,
-            "et revient si la restriction est levée"
+            "and comes back if the restriction is lifted"
         );
     }
 
@@ -977,7 +977,7 @@ mod tests {
         assert_eq!(
             synchro(&mut carole, &bob).unwrap().nouveaux,
             0,
-            "Carole ne connaît pas Alice"
+            "Carole does not know Alice"
         );
         bob.relayer(&original, "Ça peut intéresser").unwrap();
         synchro(&mut carole, &bob).unwrap();
@@ -985,26 +985,26 @@ mod tests {
             carole.confiance(&carole.fil(1).unwrap()[0]).unwrap().lien,
             Lien::ConnuVia("Bob".into())
         );
-        // Alice modifie : le relais de Bob se met à jour, Carole voit la nouvelle version.
+        // Alice edits: Bob's relay updates, Carole sees the new version.
         alice
             .modifier(&original.id(), "Vide-grenier samedi ET dimanche", None)
             .unwrap();
         synchro(&mut bob, &alice).unwrap();
         synchro(&mut carole, &bob).unwrap();
         assert_eq!(textes(&carole), vec!["Vide-grenier samedi ET dimanche"]);
-        // Alice suspend : le relais disparaît chez Bob, puis chez Carole.
+        // Alice suspends: the relay disappears for Bob, then for Carole.
         let id = alice.mes_posts().unwrap()[0].id();
         alice.suspendre(&id, true).unwrap();
         synchro(&mut bob, &alice).unwrap();
         synchro(&mut carole, &bob).unwrap();
         assert!(textes(&carole).is_empty());
-        assert!(bob.mes_posts().unwrap().is_empty(), "le relais de Bob a disparu");
+        assert!(bob.mes_posts().unwrap().is_empty(), "Bob's relay has disappeared");
     }
 
     #[test]
     fn audience_par_groupe_niveau_et_rayon() {
         let mut alice = compte_a("Alice", 46.5197, 6.6323); // Lausanne
-        let mut hugo = compte_a("Hugo", 46.7785, 6.6410); // Yverdon, frère
+        let mut hugo = compte_a("Hugo", 46.7785, 6.6410); // Yverdon, brother
         let mut bob = compte_a("Bob", 46.5130, 6.6290); // Lausanne
         let mut farid = compte_a("Farid", 46.5110, 6.4980); // Morges
         for autre in [&mut hugo, &mut bob, &mut farid] {
@@ -1034,7 +1034,7 @@ mod tests {
         assert_eq!(textes(&farid), vec!["Réunion projet lundi"]);
         assert!(
             !hugo.fil(1).unwrap()[0].contenu.relayable,
-            "réservé à la famille, relais non autorisé ici"
+            "reserved for family, relay not allowed here"
         );
     }
 
@@ -1054,8 +1054,8 @@ mod tests {
         bob.relayer(&p, "").unwrap();
         synchro(&mut emma, &bob).unwrap();
         synchro(&mut farid, &bob).unwrap();
-        assert_eq!(textes(&emma).len(), 1, "Pully est dans les 5 km");
-        assert!(textes(&farid).is_empty(), "Morges est trop loin, même par relais");
+        assert_eq!(textes(&emma).len(), 1, "Pully is within 5 km");
+        assert!(textes(&farid).is_empty(), "Morges is too far, even via a relay");
     }
 
     #[test]
@@ -1077,7 +1077,7 @@ mod tests {
         synchro(&mut bob, &alice).unwrap();
         bob.purger().unwrap();
         assert_eq!(textes(&bob), vec!["Mes plus belles photos du lac"]);
-        // Sortie de la vitrine : déjà trop vieux, il disparaît partout.
+        // Removed from the showcase: already too old, it disappears everywhere.
         alice.basculer_vitrine(&garde.id()).unwrap();
         synchro(&mut bob, &alice).unwrap();
         assert!(textes(&bob).is_empty());
@@ -1111,7 +1111,7 @@ mod tests {
         alice.publier("Je vends un vélo", None, true, Audience::tous()).unwrap();
         noeud.repliquer_depuis(&alice).unwrap();
         assert_eq!(synchro(&mut bob, &noeud).unwrap().nouveaux, 1);
-        // Une suppression sur le téléphone se propage au nœud, sans résurrection.
+        // A deletion on the phone propagates to the node, without resurrection.
         let id = alice.mes_posts().unwrap()[0].id();
         alice.retirer(&id).unwrap();
         noeud.repliquer_depuis(&alice).unwrap();
@@ -1126,7 +1126,7 @@ mod tests {
         let inv = zoe.invitation_brute(None).unwrap();
         let p = alice.parrainer(&inv).unwrap();
         zoe.recevoir_parrainage(&p).unwrap();
-        // Zoé publie sur #rust ; Tom n'est parrainé par personne.
+        // Zoé publishes on #rust; Tom is sponsored by no one.
         zoe.publier(
             "Qui code en #Rust à Lausanne ?",
             None,
@@ -1136,7 +1136,7 @@ mod tests {
         .unwrap();
         tom.publier("Spam #rust", None, true, Audience::sujets(&["rust"]))
             .unwrap();
-        // Bob ne suit pas encore #rust : rien.
+        // Bob does not follow #rust yet: nothing.
         assert_eq!(
             bob.integrer_sujet("rust", zoe.cle(), zoe.publications_sujet("rust").unwrap())
                 .unwrap()
@@ -1155,18 +1155,18 @@ mod tests {
                 .unwrap()
                 .rejetes,
             1,
-            "auteur non parrainé"
+            "author not sponsored"
         );
         let post = bob.fil(5).unwrap()[0].clone();
         let c = bob.confiance(&post).unwrap();
         assert_eq!(c.lien, Lien::ViaSujet("rust".into()));
         assert_eq!(c.parrains, vec!["Alice".to_string()]);
-        // Faire connaissance : contact en ligne, mais pas de parrainage possible.
+        // Getting acquainted: online contact, but no sponsorship possible.
         bob.ajouter_contact_en_ligne(&zoe.invitation_brute(None).unwrap())
             .unwrap();
         assert!(!bob.contact(&zoe.cle()).unwrap().unwrap().rencontre_en_vrai);
         assert!(bob.parrainer(&zoe.invitation_brute(None).unwrap()).is_err());
-        // Ne plus suivre : les posts d'inconnus reçus par ce sujet disparaissent.
+        // Unfollow: the posts from strangers received through this topic disappear.
         let mut carl = compte("Carl");
         carl.suivre("rust", true).unwrap();
         carl.integrer_sujet("rust", zoe.cle(), zoe.publications_sujet("rust").unwrap())
@@ -1227,8 +1227,8 @@ mod tests {
     #[test]
     fn quartier_comme_un_hashtag() {
         let mut alice = compte_a("Alice", 46.5197, 6.6323); // Lausanne
-        let mut bob = compte_a("Bob", 46.5130, 6.6290); // Lausanne, parrain
-        let mut voisin = compte_a("Voisin", 46.5250, 6.6400); // Lausanne, inconnu
+        let mut bob = compte_a("Bob", 46.5130, 6.6290); // Lausanne, sponsor
+        let mut voisin = compte_a("Voisin", 46.5250, 6.6400); // Lausanne, stranger
         let mut loin = compte_a("Loin", 46.7785, 6.6410); // Yverdon
         rencontre(&mut alice, &mut bob);
         parrainer(&mut bob, &mut alice);
@@ -1240,8 +1240,8 @@ mod tests {
             .publier("Pour la famille", None, true, Audience::cercle(Groupe::Famille, 1))
             .unwrap();
         let publications = alice.publications(&crate::Canal::Quartier).unwrap();
-        assert_eq!(publications.len(), 1, "seul le post « à la ronde » va au quartier");
-        // Pas inscrit : rien. Inscrit : reçu, marqué « voisin ».
+        assert_eq!(publications.len(), 1, "only the \"around me\" post goes to the neighbourhood");
+        // Not registered: nothing. Registered: received, marked "neighbour".
         assert_eq!(
             voisin
                 .integrer_canal(&crate::Canal::Quartier, alice.cle(), publications.clone())
@@ -1259,12 +1259,12 @@ mod tests {
         );
         let recu = voisin.fil(1).unwrap()[0].clone();
         assert_eq!(voisin.confiance(&recu).unwrap().lien, Lien::ViaQuartier);
-        // Sa vitrine apparaît dans la rue centrale du voisin.
+        // Their showcase appears in the neighbour's central street.
         let rue = voisin.rue_centrale().unwrap();
         assert_eq!(rue.len(), 1);
         assert_eq!(rue[0].nom, "Alice");
         assert!(!rue[0].contact);
-        // Trop loin : refusé même inscrit.
+        // Too far: refused even when registered.
         loin.suivre_quartier(Some(20)).unwrap();
         assert_eq!(
             loin.integrer_canal(&crate::Canal::Quartier, alice.cle(), publications)
@@ -1272,7 +1272,7 @@ mod tests {
                 .rejetes,
             1
         );
-        // Se désinscrire efface ce qui était venu par le quartier.
+        // Unregistering erases what had come through the neighbourhood.
         voisin.suivre_quartier(None).unwrap();
         assert!(voisin.fil(5).unwrap().is_empty());
     }
@@ -1297,12 +1297,12 @@ mod tests {
         let (mut alice, mut bob, mut eve) = (compte("Alice"), compte("Bob"), compte("Ève"));
         rencontre(&mut alice, &mut bob);
         rencontre(&mut alice, &mut eve);
-        assert!(bob.envoyer_message(&eve.cle(), "Salut").is_err(), "pas contact");
+        assert!(bob.envoyer_message(&eve.cle(), "Salut").is_err(), "not a contact");
         alice.envoyer_message(&bob.cle(), "On se voit samedi ?").unwrap();
-        // Ève ne reçoit pas ce qui est pour Bob.
+        // Ève does not receive what is for Bob.
         assert_eq!(synchro(&mut eve, &alice).unwrap().messages, 0);
         assert_eq!(synchro(&mut bob, &alice).unwrap().messages, 1);
-        assert_eq!(synchro(&mut bob, &alice).unwrap().messages, 0, "pas de doublon");
+        assert_eq!(synchro(&mut bob, &alice).unwrap().messages, 0, "no duplicate");
         assert_eq!(bob.non_lus(&alice.cle()).unwrap(), 1);
         bob.marquer_lu(&alice.cle()).unwrap();
         assert_eq!(bob.non_lus(&alice.cle()).unwrap(), 0);
@@ -1311,7 +1311,7 @@ mod tests {
         let fil = alice.conversation(&bob.cle()).unwrap();
         assert_eq!(fil.len(), 2);
         assert_eq!(alice.conversations().unwrap()[0].contact.nom, "Bob");
-        // Restreint : plus rien ne part vers lui.
+        // Restricted: nothing goes out to them any more.
         alice.envoyer_message(&bob.cle(), "Encore là ?").unwrap();
         alice.restreindre(&bob.cle(), true).unwrap();
         assert_eq!(synchro(&mut bob, &alice).unwrap().messages, 0);
@@ -1328,7 +1328,7 @@ mod tests {
         synchro(&mut hugo, &alice).unwrap();
         assert!(
             hugo.position_de(&alice.cle()).unwrap().is_none(),
-            "pas de partage par défaut"
+            "no sharing by default"
         );
         alice.partager_position(Some(1)).unwrap();
         synchro(&mut hugo, &alice).unwrap();
@@ -1336,11 +1336,11 @@ mod tests {
         assert_eq!(hugo.position_de(&alice.cle()).unwrap().unwrap().lat, 46.5191);
         assert!(
             bob.position_de(&alice.cle()).unwrap().is_none(),
-            "famille niveau 3 exclue"
+            "family level 3 excluded"
         );
         alice.partager_position(None).unwrap();
         synchro(&mut hugo, &alice).unwrap();
-        assert!(hugo.positions_famille().unwrap().is_empty(), "arrêt immédiat");
+        assert!(hugo.positions_famille().unwrap().is_empty(), "immediate stop");
     }
 
     #[test]
@@ -1352,7 +1352,7 @@ mod tests {
         let inv = bob.invitation_brute(None).unwrap();
         alice.ajouter_invitation(&inv).unwrap();
         let r = alice.reseau().unwrap();
-        assert_eq!(r.noeuds.len(), 3, "Alice, Bob, et Emma connue comme marraine de Bob");
+        assert_eq!(r.noeuds.len(), 3, "Alice, Bob, and Emma known as Bob's sponsor");
         assert!(r
             .liens
             .contains(&(emma.cle(), bob.cle(), crate::LienReseau::Parrainage)));
@@ -1370,7 +1370,7 @@ mod tests {
         assert_eq!(
             alice.score().unwrap().points,
             crate::score::PLAFOND_JOUR,
-            "plafond par jour"
+            "daily cap"
         );
         regler_heure_simulee(Some(maintenant_ms() + 24 * 3600 * 1000));
         alice.publier("Le lendemain", None, true, Audience::tous()).unwrap();
@@ -1381,7 +1381,7 @@ mod tests {
         assert!(s.bloque());
         assert!(alice.publier("Je suis là", None, true, Audience::tous()).is_err());
         regler_heure_simulee(Some(maintenant_ms() + 8 * 24 * 3600 * 1000));
-        assert_eq!(alice.score().unwrap().points, 0, "on repart de zéro");
+        assert_eq!(alice.score().unwrap().points, 0, "restart from zero");
         assert!(alice.publier("De retour", None, true, Audience::tous()).is_ok());
         regler_heure_simulee(None);
     }
@@ -1407,7 +1407,7 @@ mod tests {
         );
         assert_eq!(restauree.vitrine().unwrap().len(), 1);
         assert_eq!(restauree.conversation(&bob.cle()).unwrap().len(), 1);
-        // Bob continue de la reconnaître : même clé.
+        // Bob still recognises her: same key.
         synchro(&mut bob, &restauree).unwrap();
         assert_eq!(textes(&bob), vec!["Ma vitrine"]);
     }

@@ -1,6 +1,6 @@
-//! Identité : une clé Ed25519 par compte, un vrai nom, une zone de 5 km.
-//! Prototype : une seule clé par compte. La version suivante séparera la clé
-//! principale (gardée à l'abri) des sous-clés par appareil.
+//! Identity: one Ed25519 key per account, a real name, a 5 km zone.
+//! Prototype: a single key per account. The next version will separate the main
+//! key (kept safe) from per-device subkeys.
 
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
@@ -8,7 +8,7 @@ use std::fmt;
 
 use crate::{geohash, maintenant_ms, Erreur, Resultat};
 
-/// Clé publique d'un auteur : c'est son identifiant dans le réseau.
+/// An author's public key: it is their identifier in the network.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CleAuteur(pub [u8; 32]);
 
@@ -18,7 +18,7 @@ impl CleAuteur {
         cle.verify(message, signature).map_err(|_| Erreur::SignatureInvalide)
     }
 
-    /// Forme courte lisible, pour l'affichage et les journaux.
+    /// Short readable form, for display and logs.
     pub fn court(&self) -> String {
         data_encoding::HEXLOWER.encode(&self.0[..4])
     }
@@ -45,8 +45,8 @@ impl fmt::Display for CleAuteur {
     }
 }
 
-/// L'identité complète d'un compte, clé secrète comprise. Ne quitte jamais l'appareil
-/// (sauf vers un autre appareil du même propriétaire, comme son nœud perso).
+/// The complete identity of an account, secret key included. It never leaves the device
+/// (except to another device of the same owner, such as their personal node).
 #[derive(Clone)]
 pub struct Identite {
     cle: SigningKey,
@@ -55,8 +55,8 @@ pub struct Identite {
 }
 
 impl Identite {
-    /// Crée une nouvelle identité. La position exacte n'est pas conservée :
-    /// seule la zone de 5 km est gardée.
+    /// Creates a new identity. The exact position is not kept:
+    /// only the 5 km zone is.
     pub fn generer(nom: &str, lat: f64, lon: f64) -> Resultat<Self> {
         let zone = geohash::zone(lat, lon)?;
         Ok(Identite {
@@ -86,8 +86,8 @@ impl Identite {
         self.cle.sign(message)
     }
 
-    /// Invitation à partager (QR code) pour qu'un proche vous ajoute.
-    /// Elle emporte les parrainages reçus : la chaîne de confiance voyage avec vous.
+    /// Invitation to share (QR code) so that a close one can add you.
+    /// It carries the sponsorships received: the chain of trust travels with you.
     pub fn invitation(&self, adresse_reseau: Option<String>, parrainages: Vec<Parrainage>) -> Invitation {
         Invitation {
             cle: self.cle_publique(),
@@ -98,7 +98,7 @@ impl Identite {
         }
     }
 
-    /// Se porter garant d'une personne rencontrée.
+    /// Vouches for a person you have met.
     pub fn parrainer(&self, filleul: &Invitation) -> Resultat<Parrainage> {
         let contenu = ContenuParrainage {
             parrain: self.cle_publique(),
@@ -112,14 +112,14 @@ impl Identite {
     }
 }
 
-/// Ce qu'on partage par QR code : clé, nom, zone et adresse réseau (ticket Iroh).
+/// What is shared by QR code: key, name, zone and network address (Iroh ticket).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Invitation {
     pub cle: CleAuteur,
     pub nom: String,
     pub zone: String,
     pub adresse_reseau: Option<String>,
-    /// Parrainages reçus par la personne invitée, vérifiables par tous.
+    /// Sponsorships received by the invited person, verifiable by everyone.
     pub parrainages: Vec<Parrainage>,
 }
 
@@ -146,7 +146,7 @@ impl Invitation {
         if !geohash::zone_valide(&invitation.zone) || invitation.nom.trim().is_empty() {
             return Err(Erreur::InvitationIllisible("nom ou zone invalide".into()));
         }
-        // On ne garde que les parrainages authentiques et qui concernent bien cette personne.
+        // Keep only the sponsorships that are authentic and really concern this person.
         let mut invitation = invitation;
         invitation
             .parrainages
@@ -164,7 +164,7 @@ pub struct ContenuParrainage {
     pub horodatage: u64,
 }
 
-/// Un parrain se porte garant d'un filleul. Signé par le parrain, vérifiable par tous.
+/// A sponsor vouches for a sponsored person. Signed by the sponsor, verifiable by everyone.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Parrainage {
     pub contenu: ContenuParrainage,
