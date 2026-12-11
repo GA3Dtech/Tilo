@@ -1,5 +1,5 @@
 name: reseau_local
-description: "Réseau social local et de confiance — prototype."
+description: "Local, trust-based peer-to-peer social network (prototype)."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -9,8 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  # flutter_rust_bridge et rust_lib_reseau_local sont ajoutés par
-  # `flutter_rust_bridge_codegen integrate` (voir installer_flutter.sh).
+  # flutter_rust_bridge and the Rust bridge package are added by
+  # `flutter_rust_bridge_codegen integrate` (see installer_flutter.sh).
   path_provider: ^2.1.4
   image_picker: ^1.1.2
   geolocator: ^13.0.1

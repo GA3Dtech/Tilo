@@ -2,13 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../src/rust/api/reseau.dart';
 
-/// Un post du fil, avec sa chaîne de confiance et ses actions.
+/// A feed post, with its trust chain and actions.
 class CartePost extends StatelessWidget {
   const CartePost({super.key, required this.post, required this.aChange});
 
   final PostVue post;
 
-  /// Appelé après une action (relais, vitrine, masquage) pour recharger le fil.
+  /// Called after an action (relay, showcase, hide) to reload the feed.
   final VoidCallback aChange;
 
   String _quand() {
@@ -134,7 +134,7 @@ class CartePost extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 child: AspectRatio(
                   aspectRatio: media.largeur / media.hauteur,
-                  // Image.memory anime les GIF automatiquement.
+                  // Image.memory animates GIFs automatically.
                   child: Image.memory(media.donnees,
                       fit: BoxFit.cover, gaplessPlayback: true),
                 ),

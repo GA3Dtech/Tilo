@@ -5,7 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../src/rust/api/reseau.dart';
 
-/// Votre invitation en QR code, et l'ajout de contacts en face à face.
+/// Your invitation as a QR code, and adding contacts face to face.
 class Contacts extends StatefulWidget {
   const Contacts({super.key});
 

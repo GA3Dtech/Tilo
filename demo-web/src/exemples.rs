@@ -1,12 +1,12 @@
-//! Médias d'exemple fabriqués dans le navigateur : une vraie grande photo (lourde)
-//! et une petite animation. Ils passent ensuite par le vrai pipeline d'allègement.
+//! Sample media generated in the browser: a real large (heavy) photo
+//! and a small animation. They then go through the real lightening pipeline.
 
 use std::io::Cursor;
 
 use image::codecs::jpeg::JpegEncoder;
 use image::{Rgb, RgbImage};
 
-/// Bruit déterministe dans [-1, 1], comme le grain d'un capteur photo.
+/// Deterministic noise in [-1, 1], like the grain of a camera sensor.
 fn bruit(x: u32, y: u32, graine: u32) -> f32 {
     let mut h = x.wrapping_mul(374_761_393) ^ y.wrapping_mul(668_265_263) ^ graine.wrapping_mul(2_246_822_519);
     h = (h ^ (h >> 13)).wrapping_mul(1_274_126_177);
@@ -23,7 +23,7 @@ fn melange(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     ]
 }
 
-/// Coucher de soleil sur le lac, 2400 × 1600 px, JPEG de haute qualité (comme un téléphone).
+/// Sunset over the lake, 2400 × 1600 px, high-quality JPEG (like a phone).
 pub fn photo_lac() -> Vec<u8> {
     let (l, h) = (2400u32, 1600u32);
     let horizon = h as f32 * 0.58;
@@ -62,7 +62,7 @@ pub fn photo_lac() -> Vec<u8> {
             }
             c
         } else {
-            // Le lac reflète le ciel, avec des rides et une colonne de lumière sous le soleil.
+            // The lake reflects the sky, with ripples and a column of light under the sun.
             let miroir = horizon - (yf - horizon) * 0.9;
             let mut c = melange(
                 ciel(miroir.max(0.0)),
@@ -89,10 +89,10 @@ pub fn photo_lac() -> Vec<u8> {
     sortie
 }
 
-/// Une feuille de tilleul qui tombe en se balançant : 48 images, 400 × 300 px, 40 ms par image.
+/// A linden leaf falling and swaying: 48 frames, 400 × 300 px, 40 ms per frame.
 pub fn gif_feuille() -> Vec<u8> {
     let (l, h) = (400u16, 300u16);
-    // Palette : 8 bleus de ciel, 4 verts de feuille, 2 bruns pour la tige, blanc.
+    // Palette: 8 sky blues, 4 leaf greens, 2 browns for the stem, white.
     let mut palette = Vec::new();
     for i in 0..8 {
         let t = i as f32 / 7.0;
@@ -117,11 +117,11 @@ pub fn gif_feuille() -> Vec<u8> {
             let mut pixels = vec![0u8; l as usize * h as usize];
             for y in 0..h as u32 {
                 for x in 0..l as u32 {
-                    // Ciel en bandes nettes : un GIF compresse mal le bruit.
+                    // Sky in sharp bands: a GIF compresses noise poorly.
                     let mut indice = ((y as f32 / h as f32) * 7.99) as u8;
                     let (dx, dy) = (x as f32 - cx, y as f32 - cy);
                     let (u, v) = (dx * ca + dy * sa, -dx * sa + dy * ca);
-                    // Feuille en cœur : deux lobes et une pointe.
+                    // Heart-shaped leaf: two lobes and a tip.
                     let coeur = ((u / 34.0).powi(2) + ((v - (u.abs() * 0.55)) / 30.0).powi(2)) < 1.0 && v > -26.0;
                     if coeur {
                         let nervure = u.abs() < 1.6 || ((v - u.abs() * 0.8) % 12.0).abs() < 1.2;

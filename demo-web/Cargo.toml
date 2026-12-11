@@ -1,6 +1,6 @@
 [package]
 name = "demo-web"
-description = "Démo web : la simulation du réseau dans le navigateur, en Rust (Leptos + WebAssembly)."
+description = "Web demo: the network simulation in the browser, in Rust (Leptos + WebAssembly)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

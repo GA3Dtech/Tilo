@@ -1,5 +1,5 @@
-//! Démo web : le réseau simulé dans le navigateur, avec le vrai cœur Rust.
-//! Interface en Leptos, compilée en WebAssembly.
+//! Web demo: the simulated network in the browser, with the real Rust core.
+//! Leptos UI, compiled to WebAssembly.
 
 mod exemples;
 mod medias;
@@ -68,7 +68,7 @@ impl Etat {
         }
     }
 
-    /// Fait avancer le réseau de quelques minutes, pour que l'action se propage.
+    /// Advances the network by a few minutes so the action propagates.
     fn agir_et_propager<T>(&self, f: impl FnOnce(&mut Monde) -> noyau::Resultat<T>) -> Option<T> {
         self.agir(|m| {
             let r = f(m)?;
@@ -329,13 +329,13 @@ fn Visite() -> impl IntoView {
     }
 }
 
-// --- Carte de la région ---
+// --- Region map ---
 
-/// Position des appareils sur la carte (viewBox 900 × 520).
+/// Position of the devices on the map (viewBox 900 × 520).
 fn position(appareil: usize) -> (f64, f64) {
     match appareil {
         0 => (445.0, 292.0),  // Alice, Lausanne
-        1 => (342.0, 306.0),  // nœud perso d'Alice
+        1 => (342.0, 306.0),  // Alice's personal node
         2 => (540.0, 282.0),  // Bob, Lausanne
         3 => (525.0, 190.0),  // Carole, Lausanne-Chailly
         4 => (290.0, 215.0),  // David, Renens
@@ -343,8 +343,8 @@ fn position(appareil: usize) -> (f64, f64) {
         6 => (135.0, 318.0),  // Farid, Morges
         7 => (800.0, 372.0),  // Gaëlle, Vevey
         8 => (450.0, 72.0),   // Hugo, Yverdon
-        10 => (585.0, 118.0), // ordinateur lié
-        _ => (720.0, 115.0),  // relais communautaire
+        10 => (585.0, 118.0), // linked device
+        _ => (720.0, 115.0),  // community relay
     }
 }
 
@@ -559,7 +559,7 @@ fn Raccourcis() -> impl IntoView {
     }
 }
 
-// --- Téléphones ---
+// --- Phones ---
 
 #[derive(Clone, Copy, PartialEq)]
 enum Onglet {
@@ -590,9 +590,9 @@ impl Onglet {
 fn Telephone(personne: usize) -> impl IntoView {
     let etat = expect_context::<Etat>();
     let onglet = RwSignal::new(Onglet::Fil);
-    // Page d'une personne (vitrine et posts actuels), ouverte depuis la rue ou les contacts.
+    // A person's page (showcase and current posts), opened from the street or contacts.
     let page: RwSignal<Option<usize>> = RwSignal::new(None);
-    // Conversation ouverte dans l'onglet Messages.
+    // Conversation open in the Messages tab.
     let discussion: RwSignal<Option<usize>> = RwSignal::new(None);
     let tel = lire(|m| m.telephone(personne));
     let prenom = lire(|m| m.personnes[personne].prenom.clone());
@@ -601,8 +601,8 @@ fn Telephone(personne: usize) -> impl IntoView {
         etat.suivre();
         lire(|m| m.appareils[tel].en_ligne)
     };
-    // Mémo : les onglets ne sont recréés que si ce booléen change, pas à chaque tour
-    // de simulation (sinon leur état local, filtre ou saisie, serait perdu).
+    // Memo: the tabs are only recreated when this boolean changes, not on every
+    // simulation tick (otherwise their local state, filter or input, would be lost).
     let parti = Memo::new(move |_| {
         etat.suivre();
         lire(|m| m.personnes[personne].debranchee)
@@ -741,7 +741,7 @@ fn Telephone(personne: usize) -> impl IntoView {
     }
 }
 
-/// Filtre du fil : un nom et des hashtags.
+/// Feed filter: a name and hashtags.
 type Filtre = Option<(String, Vec<String>)>;
 
 #[component]
@@ -1187,7 +1187,7 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                                         on:change=move |ev| {
                                             let avant = cercles_choisis_hors();
                                             n.set(event_target_value(&ev).parse().unwrap_or(0));
-                                            // Premier groupe choisi : relais désactivé par défaut, à autoriser exprès.
+                                            // First group chosen: relay disabled by default, must be explicitly allowed.
                                             if !avant && cercles_choisis_hors() {
                                                 relayable.set(false);
                                             }
@@ -1682,7 +1682,7 @@ fn libelle_dossier(etat: &EtatDossier) -> String {
     }
 }
 
-// --- Infrastructure et journal ---
+// --- Infrastructure and log ---
 
 #[component]
 fn Infrastructure() -> impl IntoView {

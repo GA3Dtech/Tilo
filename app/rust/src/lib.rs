@@ -1,3 +1,3 @@
 pub mod api;
-// Fichier produit par `flutter_rust_bridge_codegen generate` (vide tant qu'il n'a pas tourné).
+// File produced by `flutter_rust_bridge_codegen generate` (empty until it has run).
 mod frb_generated;

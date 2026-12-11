@@ -6,7 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import '../src/rust/api/reseau.dart';
 import 'accueil.dart';
 
-/// Création du compte : vrai nom et position, réduite à une zone de 5 km côté Rust.
+/// Account creation: real name and location, reduced to a 5 km area on the Rust side.
 class CreationCompte extends StatefulWidget {
   const CreationCompte({super.key, required this.dossier});
 
@@ -45,7 +45,7 @@ class _CreationCompteState extends State<CreationCompte> {
     }
   }
 
-  /// Position approximative : une précision basse suffit pour une zone de 5 km.
+  /// Approximate location: low accuracy is enough for a 5 km area.
   Future<Position> _position() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw 'Activez la localisation pour définir votre zone.';
@@ -58,7 +58,7 @@ class _CreationCompteState extends State<CreationCompte> {
         permission == LocationPermission.deniedForever) {
       throw 'Sans localisation, impossible de définir votre zone.';
     }
-    // Dernière position connue si elle existe : instantané.
+    // Last known position if available: instant.
     final derniere = await Geolocator.getLastKnownPosition();
     if (derniere != null) return derniere;
     try {

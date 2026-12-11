@@ -1,20 +1,20 @@
-//! La fenêtre « Sur l'ordinateur » : l'appli dédoublée dans un navigateur, liée à un
-//! téléphone. Toutes les données viennent du téléphone par des ordres signés
-//! (`noyau::pilotage`) : rien n'est lu directement dans la simulation.
+//! The "On the computer" window: the app mirrored in a browser, linked to a
+//! phone. All data comes from the phone through signed commands
+//! (`noyau::pilotage`): nothing is read directly from the simulation.
 
 use super::*;
 use noyau::pilotage::{ContactPilote, ConversationPilote, PostPilote, VitrinePilote};
 use noyau::{CleAuteur, Commande, Droits, ReponsePilote};
 use simulation::ORDINATEUR;
 
-/// Envoie un ordre au téléphone lié ; `Err` contient la raison d'un refus.
+/// Sends a command to the linked phone; `Err` carries the reason for a refusal.
 fn piloter(commande: Commande) -> Result<ReponsePilote, String> {
     MONDE
         .with(|m| m.borrow_mut().piloter(commande))
         .map_err(|e| premiere_majuscule(e.to_string().trim_start_matches("opération refusée : ")))
 }
 
-/// Un faux QR code dessiné à partir du code de liaison (motif déterministe).
+/// A fake QR code drawn from the pairing code (deterministic pattern).
 fn motif_qr(code: &str) -> impl IntoView {
     let h = blake3_like(code);
     let n = 21usize;
@@ -48,7 +48,7 @@ fn motif_qr(code: &str) -> impl IntoView {
 }
 
 fn blake3_like(texte: &str) -> Vec<u8> {
-    // Simple mélange déterministe : l'apparence seulement, pas de sécurité ici.
+    // Simple deterministic mixing: appearance only, no security here.
     let mut etat: u64 = 0xcbf2_9ce4_8422_2325;
     (0..64)
         .map(|i| {
@@ -61,7 +61,7 @@ fn blake3_like(texte: &str) -> Vec<u8> {
         .collect()
 }
 
-/// Ce qu'on est en train de taper : gardé hors des vues, qui sont recréées à chaque tour.
+/// What is currently being typed: kept outside the views, which are recreated on every tick.
 #[derive(Clone, Copy)]
 struct Saisie {
     texte: RwSignal<String>,
@@ -230,7 +230,7 @@ fn Bureau(personne: usize, vue: RwSignal<Vue>, discussion: RwSignal<Option<CleAu
     }
 }
 
-/// Un ordre qui change quelque chose : exécuté, puis le réseau avance d'une minute.
+/// A command that changes something: executed, then the network advances by one minute.
 fn agir_pilote(etat: Etat, commande: Commande) -> bool {
     etat.agir_et_propager(move |m| m.piloter(commande).map(|_| ()))
         .is_some()

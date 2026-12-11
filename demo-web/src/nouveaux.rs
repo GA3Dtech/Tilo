@@ -1,11 +1,11 @@
-//! Onglets ajoutés en 0.4 : rue centrale (vitrines), messages directs, réseau
-//! (carte et liens), explorateur de sujets.
+//! Tabs added in 0.4: central street (showcases), direct messages, network
+//! (map and links), topic explorer.
 
 use super::*;
 use noyau::limites::VITRINE_DEVANTURE;
 use simulation::{VueNoeud, VueReseau};
 
-// --- Rue centrale et page d'une personne ---
+// --- Central street and a person's page ---
 
 #[component]
 pub fn Rue(personne: usize, page: RwSignal<Option<usize>>) -> impl IntoView {
@@ -96,7 +96,7 @@ pub fn Rue(personne: usize, page: RwSignal<Option<usize>>) -> impl IntoView {
     }
 }
 
-// --- Messages directs ---
+// --- Direct messages ---
 
 #[component]
 pub fn Messages(personne: usize, discussion: RwSignal<Option<usize>>) -> impl IntoView {
@@ -228,7 +228,7 @@ pub fn Messages(personne: usize, discussion: RwSignal<Option<usize>>) -> impl In
     }
 }
 
-// --- Réseau : carte et liens ---
+// --- Network: map and links ---
 
 #[derive(Clone, Copy, PartialEq)]
 enum VueCarte {
@@ -236,14 +236,14 @@ enum VueCarte {
     Liens,
 }
 
-/// Projection simple de la région (Morges–Vevey–Yverdon) sur 280 × 240.
+/// Simple projection of the region (Morges–Vevey–Yverdon) onto 280 × 240.
 fn projeter(lat: f64, lon: f64) -> (f64, f64) {
     let x = (lon - 6.44) / 0.46 * 280.0;
     let y = (46.83 - lat) / 0.40 * 240.0;
     (x, y)
 }
 
-/// Pixels par kilomètre, à cette échelle.
+/// Pixels per kilometre at this scale.
 const PX_PAR_KM: f64 = 240.0 / (0.40 * 111.0);
 
 fn rive() -> String {
@@ -439,7 +439,7 @@ pub fn Reseau(personne: usize) -> impl IntoView {
     }
 }
 
-// --- Explorateur de sujets ---
+// --- Topic explorer ---
 
 #[component]
 pub fn Explorer(personne: usize) -> impl IntoView {

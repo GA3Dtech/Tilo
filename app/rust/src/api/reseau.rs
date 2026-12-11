@@ -1,6 +1,6 @@
-//! Fonctions appelées depuis Flutter. flutter_rust_bridge génère le code Dart
-//! correspondant : chaque fonction publique devient une fonction Dart asynchrone,
-//! chaque struct publique une classe Dart.
+//! Functions called from Flutter. flutter_rust_bridge generates the matching Dart
+//! code: each public function becomes an async Dart function,
+//! each public struct a Dart class.
 
 use std::path::PathBuf;
 use std::sync::{LazyLock, OnceLock};
@@ -13,14 +13,14 @@ use noyau::{
     limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, Groupe, Lien, Post, Statut, TypeMedia,
 };
 
-/// Runtime tokio propre au pont : Iroh en a besoin, et les appels Flutter
-/// arrivent sur des threads de travail ordinaires.
+/// Tokio runtime owned by the bridge: Iroh needs one, and Flutter calls
+/// arrive on ordinary worker threads.
 static RUNTIME: LazyLock<tokio::runtime::Runtime> =
     LazyLock::new(|| tokio::runtime::Runtime::new().expect("démarrage du runtime tokio"));
-/// Le nœud vit aussi longtemps que l'appli : démarré une fois, jamais remplacé.
+/// The node lives as long as the app: started once, never replaced.
 static NOEUD: OnceLock<Noeud> = OnceLock::new();
 
-/// Intervalle de synchronisation automatique tant que l'appli est ouverte.
+/// Automatic sync interval while the app is open.
 const SYNCHRO_AUTO: Duration = Duration::from_secs(30);
 
 pub struct Profil {
@@ -33,7 +33,7 @@ pub struct ContactVue {
     pub nom: String,
     pub zone: String,
     pub cle_courte: String,
-    /// Clé complète (hexadécimal), pour `classer`.
+    /// Full key (hex), for `classer`.
     pub cle: String,
     pub groupe: Option<String>,
     pub niveau: u8,
@@ -41,7 +41,7 @@ pub struct ContactVue {
     pub distance_km: Option<f64>,
 }
 
-/// Un groupe jusqu'à un niveau : `Famille` niveau 1, etc.
+/// A group up to a level: `Famille` level 1, etc.
 pub struct CercleVue {
     pub groupe: String,
     pub niveau: u8,
@@ -56,7 +56,7 @@ pub struct MediaVue {
 
 pub struct PostVue {
     pub id: String,
-    /// Auteur du post d'origine (pour un relais, celui qui l'a écrit).
+    /// Author of the original post (for a relay, whoever wrote it).
     pub auteur: String,
     pub zone: String,
     pub texte: String,
@@ -65,31 +65,31 @@ pub struct PostVue {
     pub relayable: bool,
     pub local: bool,
     pub de_moi: bool,
-    /// « Contact direct · parrainé·e par … » ou « connu·e via … ».
+    /// "Direct contact · sponsored by …" or "known via …" (UI text).
     pub confiance: String,
-    /// Prénoms de ceux qui ont relayé, de l'origine vers vous.
+    /// First names of those who relayed it, from the origin to you.
     pub chaine: Vec<String>,
     pub commentaire: Option<String>,
     pub en_vitrine: bool,
     pub peut_relayer: bool,
-    /// Temps restant avant expiration (-1 si le post est en vitrine).
+    /// Time left before expiry (-1 if the post is in the showcase).
     pub expire_dans_ms: i64,
-    /// À qui il s'adresse : « Famille 1 · 5 km à la ronde · #rust ».
+    /// Audience, e.g. "Famille 1 · 5 km around · #rust" (UI text).
     pub audience: String,
     pub modifie: bool,
     pub suspendu: bool,
-    /// Pour mes posts : suspendu, en examen…
+    /// For my posts: suspended, under review, …
     pub etat: Option<String>,
 }
 
-/// Longueur maximale d'un post, pour le compteur de l'interface.
+/// Maximum post length, for the UI counter.
 #[flutter_rust_bridge::frb(sync)]
 pub fn limite_texte() -> u32 {
     limites::TEXTE_MAX_CARACTERES as u32
 }
 
-/// Ouvre le compte stocké dans `dossier` et démarre le nœud.
-/// Renvoie `None` si aucun compte n'existe encore (écran de création).
+/// Opens the account stored in `dossier` and starts the node.
+/// Returns `None` if no account exists yet (account creation screen).
 pub fn demarrer(dossier: String) -> Result<Option<Profil>> {
     let dossier = PathBuf::from(dossier);
     let stockage = ouvrir_stockage(&dossier)?;
@@ -99,7 +99,7 @@ pub fn demarrer(dossier: String) -> Result<Option<Profil>> {
     lancer(Compte::ouvrir(stockage)?, dossier).map(Some)
 }
 
-/// Crée le compte. La position sert seulement à calculer la zone de 5 km.
+/// Creates the account. The location is only used to compute the 5 km area.
 pub fn creer_compte(dossier: String, nom: String, latitude: f64, longitude: f64) -> Result<Profil> {
     if nom.split_whitespace().count() < 2 {
         return Err(anyhow!("indiquez votre prénom et votre nom"));
@@ -111,7 +111,7 @@ pub fn creer_compte(dossier: String, nom: String, latitude: f64, longitude: f64)
 
 fn lancer(compte: Compte, dossier: PathBuf) -> Result<Profil> {
     if NOEUD.get().is_some() {
-        // Rechargement à chaud de l'interface : le nœud tourne déjà.
+        // UI hot reload: the node is already running.
         return avec_noeud(|n| {
             let c = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
             Ok(Profil {
@@ -132,7 +132,7 @@ fn lancer(compte: Compte, dossier: PathBuf) -> Result<Profil> {
         anyhow::Ok(noeud)
     })?;
     NOEUD.set(noeud).map_err(|_| anyhow!("nœud déjà démarré"))?;
-    // Synchronisation automatique en arrière-plan.
+    // Automatic background sync.
     RUNTIME.spawn(async {
         let mut minuteur = tokio::time::interval(SYNCHRO_AUTO);
         loop {
@@ -143,7 +143,7 @@ fn lancer(compte: Compte, dossier: PathBuf) -> Result<Profil> {
     Ok(profil)
 }
 
-/// Votre invitation, à afficher en QR code.
+/// Your invitation, to display as a QR code.
 pub fn mon_invitation() -> Result<String> {
     avec_noeud(|n| n.invitation())
 }
@@ -191,7 +191,7 @@ fn groupe(nom: &str) -> Result<Groupe> {
         .ok_or_else(|| anyhow!("groupe inconnu : {nom}"))
 }
 
-/// Range un contact dans un groupe (ou aucun), au niveau 1 à 3.
+/// Files a contact into a group (or none), at level 1 to 3.
 pub fn classer(cle: String, groupe_nom: Option<String>, niveau: u8) -> Result<()> {
     avec_noeud(|n| {
         let cle = CleAuteur::depuis_hex(&cle).ok_or_else(|| anyhow!("clé invalide"))?;
@@ -203,8 +203,8 @@ pub fn classer(cle: String, groupe_nom: Option<String>, niveau: u8) -> Result<()
     })
 }
 
-/// Publie un post. `fichier` est l'image ou le GIF brut : il est allégé côté Rust.
-/// Sans cercle ni rayon : tous mes contacts. `sujets` : publié aussi sur ces sujets publics.
+/// Publishes a post. `fichier` is the raw image or GIF: it is shrunk on the Rust side.
+/// With no circle or radius: all my contacts. `sujets`: also published on these public topics.
 pub fn publier(
     texte: String,
     fichier: Option<Vec<u8>>,
@@ -232,7 +232,7 @@ pub fn publier(
     })
 }
 
-/// Modifie un de mes posts : la nouvelle version remplace l'ancienne partout.
+/// Edits one of my posts: the new version replaces the old one everywhere.
 pub fn modifier(id: String, texte: String) -> Result<PostVue> {
     avec_noeud(|n| {
         let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
@@ -241,17 +241,17 @@ pub fn modifier(id: String, texte: String) -> Result<PostVue> {
     })
 }
 
-/// Suspend (ou réactive) un de mes posts.
+/// Suspends (or reactivates) one of my posts.
 pub fn suspendre(id: String, oui: bool) -> Result<()> {
     avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.suspendre(&id, oui)?))
 }
 
-/// Supprime un de mes posts, partout.
+/// Deletes one of my posts, everywhere.
 pub fn supprimer(id: String) -> Result<()> {
     avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.retirer(&id)?))
 }
 
-/// L'interrupteur général : tout le profil en pause, ou de nouveau actif.
+/// The master switch: the whole profile paused, or active again.
 pub fn mettre_en_pause(oui: bool) -> Result<()> {
     avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.mettre_en_pause(oui)?))
 }
@@ -260,7 +260,7 @@ pub fn en_pause() -> Result<bool> {
     avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.en_pause()?))
 }
 
-/// Les posts les plus récents d'abord.
+/// Most recent posts first.
 pub fn fil(limite: u32) -> Result<Vec<PostVue>> {
     avec_noeud(|n| {
         let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
@@ -268,7 +268,7 @@ pub fn fil(limite: u32) -> Result<Vec<PostVue>> {
     })
 }
 
-/// Récupère tout de suite les posts des contacts. Renvoie le nombre de nouveaux posts.
+/// Fetches contacts' posts right now. Returns the number of new posts.
 pub fn synchroniser() -> Result<u32> {
     RUNTIME.block_on(synchroniser_interne())
 }
@@ -356,7 +356,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
     }
 }
 
-/// Relaie un post de votre fil vers vos contacts, avec un commentaire facultatif.
+/// Relays a post from your feed to your contacts, with an optional comment.
 pub fn relayer(id: String, commentaire: String) -> Result<PostVue> {
     avec_noeud(|n| {
         let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
@@ -366,12 +366,12 @@ pub fn relayer(id: String, commentaire: String) -> Result<PostVue> {
     })
 }
 
-/// Range un de vos posts dans votre vitrine (ou l'en retire). Renvoie `true` s'il y est désormais.
+/// Puts one of your posts in your showcase (or removes it). Returns `true` if it is now there.
 pub fn basculer_vitrine(id: String) -> Result<bool> {
     avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.basculer_vitrine(&id)?))
 }
 
-/// Masque l'auteur d'un post : ses posts ne s'affichent plus (il ne le sait pas).
+/// Hides a post's author: their posts no longer show (they are not told).
 pub fn masquer_auteur(id: String) -> Result<()> {
     avec_noeud(|n| {
         let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
@@ -388,7 +388,7 @@ fn trouver(compte: &Compte, id: &str) -> Result<Post> {
         .ok_or_else(|| anyhow!("post introuvable"))
 }
 
-// --- 0.4 : messages directs, sauvegarde, score ---
+// --- 0.4: direct messages, backup, score ---
 
 pub struct MessageVue {
     pub de_moi: bool,
@@ -397,7 +397,7 @@ pub struct MessageVue {
 }
 
 pub struct ConversationVue {
-    /// Clé complète (hexadécimal) du contact.
+    /// Full key (hex) of the contact.
     pub cle: String,
     pub nom: String,
     pub dernier: Option<String>,
@@ -415,7 +415,7 @@ fn cle_de(hex: &str) -> Result<CleAuteur> {
     CleAuteur::depuis_hex(hex).ok_or_else(|| anyhow!("clé invalide"))
 }
 
-/// Mes conversations (tous mes contacts, les plus récentes d'abord).
+/// My conversations (all my contacts, most recent first).
 pub fn conversations() -> Result<Vec<ConversationVue>> {
     avec_noeud(|n| {
         let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
@@ -432,7 +432,7 @@ pub fn conversations() -> Result<Vec<ConversationVue>> {
     })
 }
 
-/// Les messages échangés avec un contact ; les marque comme lus.
+/// Messages exchanged with a contact; marks them as read.
 pub fn conversation(cle: String) -> Result<Vec<MessageVue>> {
     avec_noeud(|n| {
         let cle = cle_de(&cle)?;
@@ -451,7 +451,7 @@ pub fn conversation(cle: String) -> Result<Vec<MessageVue>> {
     })
 }
 
-/// Écrit à un contact : le message part à sa prochaine synchronisation avec moi.
+/// Writes to a contact: the message goes out at their next sync with me.
 pub fn envoyer_message(cle: String, texte: String) -> Result<()> {
     avec_noeud(|n| {
         let cle = cle_de(&cle)?;
@@ -463,7 +463,7 @@ pub fn envoyer_message(cle: String, texte: String) -> Result<()> {
     })
 }
 
-/// Écrit une sauvegarde chiffrée par `phrase` dans le fichier `chemin`.
+/// Writes a backup encrypted with `phrase` to the file `chemin`.
 pub fn sauvegarder(chemin: String, phrase: String) -> Result<u32> {
     avec_noeud(|n| {
         let octets = n.compte.lock().map_err(|_| anyhow!("verrou"))?.sauvegarder(&phrase)?;
@@ -484,7 +484,7 @@ pub fn score() -> Result<ScoreVue> {
     })
 }
 
-/// Suivre « Autour de moi » dans un rayon (en km), ou arrêter.
+/// Follow "Around me" within a radius (in km), or stop.
 pub fn suivre_quartier(rayon_km: Option<u16>) -> Result<()> {
     avec_noeud(|n| {
         Ok(n.compte
@@ -494,7 +494,7 @@ pub fn suivre_quartier(rayon_km: Option<u16>) -> Result<()> {
     })
 }
 
-// --- Ordinateurs liés (l'appli dédoublée dans un navigateur) ---
+// --- Linked computers (the app mirrored in a browser) ---
 
 pub struct AppareilLieVue {
     pub cle: String,
@@ -504,13 +504,13 @@ pub struct AppareilLieVue {
     pub derniere_activite_ms: i64,
 }
 
-/// Le téléphone a scanné le QR code affiché par l'ordinateur. Renvoie l'empreinte à
-/// comparer avec celle affichée sur l'ordinateur avant de confirmer.
+/// The phone scanned the QR code shown by the computer. Returns the fingerprint to
+/// compare with the one shown on the computer before confirming.
 pub fn empreinte_liaison(code: String) -> Result<String> {
     Ok(noyau::DemandeLiaison::decoder(&code)?.empreinte())
 }
 
-/// Lie l'ordinateur (après comparaison des empreintes) pour 30 jours.
+/// Links the computer (after comparing fingerprints) for 30 days.
 pub fn lier_ordinateur(code: String, lecture_seule: bool) -> Result<AppareilLieVue> {
     let noeud = NOEUD.get().ok_or_else(|| anyhow!("nœud non démarré"))?;
     let droits = if lecture_seule {

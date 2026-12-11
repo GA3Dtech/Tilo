@@ -32,7 +32,7 @@ class Appli extends StatelessWidget {
   }
 }
 
-/// Ouvre le compte s'il existe, sinon propose de le créer.
+/// Opens the account if it exists, otherwise offers to create one.
 class Demarrage extends StatefulWidget {
   const Demarrage({super.key, required this.dossier});
 

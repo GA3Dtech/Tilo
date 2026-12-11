@@ -1,4 +1,4 @@
-//! Médias : exemples allégés (mis en cache) et images prêtes à afficher.
+//! Media: lightened samples (cached) and ready-to-display images.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -26,17 +26,17 @@ fn prepare(
     Ok(resultat)
 }
 
-/// Photo d'exemple : (poids du fichier d'origine, média allégé).
+/// Sample photo: (original file size, lightened media).
 pub fn photo() -> Resultat<(usize, Media)> {
     prepare(&PHOTO, exemples::photo_lac)
 }
 
-/// Animation d'exemple : (poids du fichier d'origine, média allégé).
+/// Sample animation: (original file size, lightened media).
 pub fn gif() -> Resultat<(usize, Media)> {
     prepare(&GIF, exemples::gif_feuille)
 }
 
-/// URL `data:` d'un média, mise en cache par identifiant.
+/// `data:` URL of a media item, cached by identifier.
 pub fn url(cle: &str, est_gif: bool, octets: impl FnOnce() -> Option<Vec<u8>>) -> Option<String> {
     if let Some(u) = URLS.with(|u| u.borrow().get(cle).cloned()) {
         return Some(u);
@@ -48,7 +48,7 @@ pub fn url(cle: &str, est_gif: bool, octets: impl FnOnce() -> Option<Vec<u8>>) -
     Some(url)
 }
 
-/// URL `data:` pour un média qui n'est pas encore publié (aperçu avant envoi).
+/// `data:` URL for a media item not yet published (preview before sending).
 pub fn url_directe(m: &Media) -> String {
     let mime = if m.type_media == noyau::TypeMedia::Gif {
         "image/gif"

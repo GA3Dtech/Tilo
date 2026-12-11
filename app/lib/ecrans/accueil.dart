@@ -7,7 +7,7 @@ import 'carte_post.dart';
 import 'contacts.dart';
 import 'rediger.dart';
 
-/// Fil d'actualité : les posts de vos contacts et les vôtres, du plus récent au plus ancien.
+/// News feed: your contacts' posts and your own, newest first.
 class Accueil extends StatefulWidget {
   const Accueil({super.key, required this.profil});
 
@@ -26,7 +26,7 @@ class _AccueilState extends State<Accueil> {
   void initState() {
     super.initState();
     _charger();
-    // Le nœud synchronise tout seul toutes les 30 s ; on relit simplement la base locale.
+    // The node syncs by itself every 30 s; we just re-read the local database.
     _rafraichissement =
         Timer.periodic(const Duration(seconds: 15), (_) => _charger());
   }

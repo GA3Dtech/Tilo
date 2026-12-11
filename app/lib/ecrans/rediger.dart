@@ -8,8 +8,8 @@ import '../src/rust/api/reseau.dart';
 const _groupes = ['Famille', 'Pro', 'Voisins', 'Connaissances'];
 const _rayons = [2, 5, 10, 20];
 
-/// Rédaction d'un post : 500 caractères, une image ou un petit GIF,
-/// et le choix de qui le voit (groupes et niveaux, rayon, sujets publics).
+/// Post composer: 500 characters, an image or a small GIF,
+/// and the choice of who sees it (groups and levels, radius, public topics).
 class Rediger extends StatefulWidget {
   const Rediger({super.key});
 
@@ -50,7 +50,7 @@ class _RedigerState extends State<Rediger> {
       .toList();
 
   Future<void> _choisirImage() async {
-    // Pas de redimensionnement ici : c'est le cœur Rust qui allège l'image ou le GIF.
+    // No resizing here: the Rust core shrinks the image or GIF.
     final choix = await ImagePicker()
         .pickImage(source: ImageSource.gallery, requestFullMetadata: false);
     if (choix == null) return;
