@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 
 /// Your invitation as a QR code, and adding contacts face to face.
@@ -33,13 +34,13 @@ class _ContactsState extends State<Contacts> {
       final contact = await ajouterContact(invitation: invitation);
       await _charger();
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('${contact.nom} ajouté(e)')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(tf('{0} ajouté(e)', [contact.nom]))));
       }
     } catch (e) {
       if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Invitation refusée : $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(tf('Invitation refusée : {0}', [e]))));
     }
   }
 
@@ -54,7 +55,7 @@ class _ContactsState extends State<Contacts> {
     final code = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Coller une invitation'),
+        title: Text(t('Coller une invitation')),
         content: TextField(
             controller: champ,
             maxLines: 4,
@@ -62,10 +63,10 @@ class _ContactsState extends State<Contacts> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler')),
+              child: Text(t('Annuler'))),
           FilledButton(
               onPressed: () => Navigator.pop(context, champ.text),
-              child: const Text('Ajouter')),
+              child: Text(t('Ajouter'))),
         ],
       ),
     );
@@ -75,15 +76,14 @@ class _ContactsState extends State<Contacts> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Contacts')),
+      appBar: AppBar(title: Text(t('Contacts'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Mon invitation',
+          Text(t('Mon invitation'),
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
-          const Text(
-              'Faites scanner ce code par un proche que vous rencontrez.'),
+          Text(t('Faites scanner ce code par un proche que vous rencontrez.')),
           const SizedBox(height: 12),
           Center(
             child: FutureBuilder<String>(
@@ -93,7 +93,7 @@ class _ContactsState extends State<Contacts> {
                   return TextButton(
                     onPressed: () =>
                         setState(() => _invitation = monInvitation()),
-                    child: Text('Erreur : ${etat.error}\nRéessayer'),
+                    child: Text(tf('Erreur : {0}\nRéessayer', [etat.error])),
                   );
                 }
                 if (!etat.hasData)
@@ -107,7 +107,7 @@ class _ContactsState extends State<Contacts> {
                       backgroundColor: Colors.white),
                   TextButton.icon(
                     icon: const Icon(Icons.copy),
-                    label: const Text('Copier mon invitation'),
+                    label: Text(t('Copier mon invitation')),
                     onPressed: () =>
                         Clipboard.setData(ClipboardData(text: etat.data!)),
                   ),
@@ -121,7 +121,7 @@ class _ContactsState extends State<Contacts> {
               Expanded(
                 child: FilledButton.icon(
                   icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Scanner'),
+                  label: Text(t('Scanner')),
                   onPressed: _scanner,
                 ),
               ),
@@ -129,14 +129,14 @@ class _ContactsState extends State<Contacts> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.content_paste),
-                  label: const Text('Coller'),
+                  label: Text(t('Coller')),
                   onPressed: _coller,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 24),
-          Text('Mes contacts (${_contacts.length})',
+          Text(tf('Mes contacts ({0})', [_contacts.length]),
               style: Theme.of(context).textTheme.titleMedium),
           for (final c in _contacts)
             ListTile(
@@ -144,24 +144,26 @@ class _ContactsState extends State<Contacts> {
                   child: Text(c.nom.characters.first.toUpperCase())),
               title: Text(c.nom),
               subtitle: Text([
-                if (c.distanceKm != null) 'à ${c.distanceKm!.round()} km',
-                if (c.enPause) 'profil en pause',
+                if (c.distanceKm != null)
+                  tf('à {0} km', [c.distanceKm!.round()]),
+                if (c.enPause) t('profil en pause'),
               ].join(' · ')),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButton<String?>(
                     value: c.groupe,
-                    hint: const Text('Groupe'),
-                    items: const [
-                      DropdownMenuItem(value: null, child: Text('—')),
-                      DropdownMenuItem(
-                          value: 'Famille', child: Text('Famille')),
-                      DropdownMenuItem(value: 'Pro', child: Text('Pro')),
-                      DropdownMenuItem(
-                          value: 'Voisins', child: Text('Voisins')),
-                      DropdownMenuItem(
-                          value: 'Connaissances', child: Text('Connaiss.')),
+                    hint: Text(t('Groupe')),
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('—')),
+                      // The French group name is the identifier sent to the core.
+                      for (final g in const [
+                        'Famille',
+                        'Pro',
+                        'Voisins',
+                        'Connaissances'
+                      ])
+                        DropdownMenuItem(value: g, child: Text(t(g))),
                     ],
                     onChanged: (g) async {
                       await classer(cle: c.cle, groupeNom: g, niveau: c.niveau);
@@ -204,7 +206,7 @@ class _ScannerState extends State<_Scanner> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scanner une invitation')),
+      appBar: AppBar(title: Text(t('Scanner une invitation'))),
       body: MobileScanner(
         onDetect: (capture) {
           final valeur = capture.barcodes.firstOrNull?.rawValue;

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 import 'accueil.dart';
 
@@ -21,6 +22,23 @@ class _CreationCompteState extends State<CreationCompte> {
   bool _enCours = false;
   String? _erreur;
 
+  @override
+  void initState() {
+    super.initState();
+    langueUi.addListener(_langueChangee);
+  }
+
+  @override
+  void dispose() {
+    langueUi.removeListener(_langueChangee);
+    _nom.dispose();
+    super.dispose();
+  }
+
+  void _langueChangee() {
+    if (mounted) setState(() {});
+  }
+
   Future<void> _creer() async {
     setState(() {
       _enCours = true;
@@ -34,6 +52,8 @@ class _CreationCompteState extends State<CreationCompte> {
         latitude: position.latitude,
         longitude: position.longitude,
       );
+      // The interface language chosen here becomes the account language.
+      await definirLangue(code: langueUi.value.code);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => Accueil(profil: profil)),
@@ -48,7 +68,7 @@ class _CreationCompteState extends State<CreationCompte> {
   /// Approximate location: low accuracy is enough for a 5 km area.
   Future<Position> _position() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw 'Activez la localisation pour définir votre zone.';
+      throw t('Activez la localisation pour définir votre zone.');
     }
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
@@ -56,7 +76,7 @@ class _CreationCompteState extends State<CreationCompte> {
     }
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
-      throw 'Sans localisation, impossible de définir votre zone.';
+      throw t('Sans localisation, impossible de définir votre zone.');
     }
     // Last known position if available: instant.
     final derniere = await Geolocator.getLastKnownPosition();
@@ -69,7 +89,8 @@ class _CreationCompteState extends State<CreationCompte> {
         ),
       );
     } on TimeoutException {
-      throw 'Position introuvable. Réessayez à l\'extérieur ou vérifiez la localisation.';
+      throw t(
+          'Position introuvable. Réessayez à l\'extérieur ou vérifiez la localisation.');
     }
   }
 
@@ -82,22 +103,37 @@ class _CreationCompteState extends State<CreationCompte> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 40),
-              Text('Bienvenue',
+              Align(
+                alignment: Alignment.centerRight,
+                child: DropdownButton<Langue>(
+                  value: langueUi.value,
+                  icon: const Icon(Icons.translate),
+                  underline: const SizedBox(),
+                  items: [
+                    for (final l in Langue.values)
+                      DropdownMenuItem(value: l, child: Text(l.nomNatif)),
+                  ],
+                  onChanged: (l) {
+                    if (l != null) choisirLangue(l);
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(t('Bienvenue'),
                   style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 12),
-              const Text(
-                'Ici, chacun utilise son vrai nom. Votre position sert seulement à '
-                'calculer une zone d\'environ 5 km : la position exacte n\'est jamais '
-                'enregistrée ni partagée.',
+              Text(
+                t('Ici, chacun utilise son vrai nom. Votre position sert seulement à '
+                    'calculer une zone d\'environ 5 km : la position exacte n\'est jamais '
+                    'enregistrée ni partagée.'),
               ),
               const SizedBox(height: 32),
               TextField(
                 controller: _nom,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Prénom et nom',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t('Prénom et nom'),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 24),
@@ -108,7 +144,7 @@ class _CreationCompteState extends State<CreationCompte> {
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Créer mon compte'),
+                    : Text(t('Créer mon compte')),
               ),
               if (_erreur != null) ...[
                 const SizedBox(height: 16),

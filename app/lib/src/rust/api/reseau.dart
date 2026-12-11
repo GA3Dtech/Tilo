@@ -6,17 +6,17 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `avec_noeud`, `cle_de`, `groupe`, `lancer`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
+// These functions are ignored because they are not marked as `pub`: `avec_noeud`, `cle_de`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
 
-/// Longueur maximale d'un post, pour le compteur de l'interface.
+/// Maximum post length, for the UI counter.
 int limiteTexte() => RustLib.instance.api.crateApiReseauLimiteTexte();
 
-/// Ouvre le compte stocké dans `dossier` et démarre le nœud.
-/// Renvoie `None` si aucun compte n'existe encore (écran de création).
+/// Opens the account stored in `dossier` and starts the node.
+/// Returns `None` if no account exists yet (account creation screen).
 Future<Profil?> demarrer({required String dossier}) =>
     RustLib.instance.api.crateApiReseauDemarrer(dossier: dossier);
 
-/// Crée le compte. La position sert seulement à calculer la zone de 5 km.
+/// Creates the account. The location is only used to compute the 5 km area.
 Future<Profil> creerCompte(
         {required String dossier,
         required String nom,
@@ -25,7 +25,7 @@ Future<Profil> creerCompte(
     RustLib.instance.api.crateApiReseauCreerCompte(
         dossier: dossier, nom: nom, latitude: latitude, longitude: longitude);
 
-/// Votre invitation, à afficher en QR code.
+/// Your invitation, to display as a QR code.
 Future<String> monInvitation() =>
     RustLib.instance.api.crateApiReseauMonInvitation();
 
@@ -35,96 +35,100 @@ Future<ContactVue> ajouterContact({required String invitation}) =>
 Future<List<ContactVue>> contacts() =>
     RustLib.instance.api.crateApiReseauContacts();
 
-/// Range un contact dans un groupe (ou aucun), au niveau 1 à 3.
+/// Files a contact into a group (or none), at level 1 to 3.
 Future<void> classer(
         {required String cle, String? groupeNom, required int niveau}) =>
     RustLib.instance.api
         .crateApiReseauClasser(cle: cle, groupeNom: groupeNom, niveau: niveau);
 
-/// Publie un post. `fichier` est l'image ou le GIF brut : il est allégé côté Rust.
-/// Sans cercle ni rayon : tous mes contacts. `sujets` : publié aussi sur ces sujets publics.
+/// Publishes a post. `fichier` is the raw image or GIF: it is shrunk on the Rust side.
+/// With no circle or radius: all my contacts. `sujets`: also published on these public topics.
+/// `langue` (code), when given, becomes the account language before publishing,
+/// so the post is tagged with it.
 Future<PostVue> publier(
         {required String texte,
         Uint8List? fichier,
         required bool relayable,
         required List<CercleVue> cercles,
         int? rayonKm,
-        required List<String> sujets}) =>
+        required List<String> sujets,
+        String? langue}) =>
     RustLib.instance.api.crateApiReseauPublier(
         texte: texte,
         fichier: fichier,
         relayable: relayable,
         cercles: cercles,
         rayonKm: rayonKm,
-        sujets: sujets);
+        sujets: sujets,
+        langue: langue);
 
-/// Modifie un de mes posts : la nouvelle version remplace l'ancienne partout.
+/// Edits one of my posts: the new version replaces the old one everywhere.
 Future<PostVue> modifier({required String id, required String texte}) =>
     RustLib.instance.api.crateApiReseauModifier(id: id, texte: texte);
 
-/// Suspend (ou réactive) un de mes posts.
+/// Suspends (or reactivates) one of my posts.
 Future<void> suspendre({required String id, required bool oui}) =>
     RustLib.instance.api.crateApiReseauSuspendre(id: id, oui: oui);
 
-/// Supprime un de mes posts, partout.
+/// Deletes one of my posts, everywhere.
 Future<void> supprimer({required String id}) =>
     RustLib.instance.api.crateApiReseauSupprimer(id: id);
 
-/// L'interrupteur général : tout le profil en pause, ou de nouveau actif.
+/// The master switch: the whole profile paused, or active again.
 Future<void> mettreEnPause({required bool oui}) =>
     RustLib.instance.api.crateApiReseauMettreEnPause(oui: oui);
 
 Future<bool> enPause() => RustLib.instance.api.crateApiReseauEnPause();
 
-/// Les posts les plus récents d'abord.
+/// Most recent posts first.
 Future<List<PostVue>> fil({required int limite}) =>
     RustLib.instance.api.crateApiReseauFil(limite: limite);
 
-/// Récupère tout de suite les posts des contacts. Renvoie le nombre de nouveaux posts.
+/// Fetches contacts' posts right now. Returns the number of new posts.
 Future<int> synchroniser() => RustLib.instance.api.crateApiReseauSynchroniser();
 
-/// Relaie un post de votre fil vers vos contacts, avec un commentaire facultatif.
+/// Relays a post from your feed to your contacts, with an optional comment.
 Future<PostVue> relayer({required String id, required String commentaire}) =>
     RustLib.instance.api
         .crateApiReseauRelayer(id: id, commentaire: commentaire);
 
-/// Range un de vos posts dans votre vitrine (ou l'en retire). Renvoie `true` s'il y est désormais.
+/// Puts one of your posts in your showcase (or removes it). Returns `true` if it is now there.
 Future<bool> basculerVitrine({required String id}) =>
     RustLib.instance.api.crateApiReseauBasculerVitrine(id: id);
 
-/// Masque l'auteur d'un post : ses posts ne s'affichent plus (il ne le sait pas).
+/// Hides a post's author: their posts no longer show (they are not told).
 Future<void> masquerAuteur({required String id}) =>
     RustLib.instance.api.crateApiReseauMasquerAuteur(id: id);
 
-/// Mes conversations (tous mes contacts, les plus récentes d'abord).
+/// My conversations (all my contacts, most recent first).
 Future<List<ConversationVue>> conversations() =>
     RustLib.instance.api.crateApiReseauConversations();
 
-/// Les messages échangés avec un contact ; les marque comme lus.
+/// Messages exchanged with a contact; marks them as read.
 Future<List<MessageVue>> conversation({required String cle}) =>
     RustLib.instance.api.crateApiReseauConversation(cle: cle);
 
-/// Écrit à un contact : le message part à sa prochaine synchronisation avec moi.
+/// Writes to a contact: the message goes out at their next sync with me.
 Future<void> envoyerMessage({required String cle, required String texte}) =>
     RustLib.instance.api.crateApiReseauEnvoyerMessage(cle: cle, texte: texte);
 
-/// Écrit une sauvegarde chiffrée par `phrase` dans le fichier `chemin`.
+/// Writes a backup encrypted with `phrase` to the file `chemin`.
 Future<int> sauvegarder({required String chemin, required String phrase}) =>
     RustLib.instance.api
         .crateApiReseauSauvegarder(chemin: chemin, phrase: phrase);
 
 Future<ScoreVue> score() => RustLib.instance.api.crateApiReseauScore();
 
-/// Suivre « Autour de moi » dans un rayon (en km), ou arrêter.
+/// Follow "Around me" within a radius (in km), or stop.
 Future<void> suivreQuartier({int? rayonKm}) =>
     RustLib.instance.api.crateApiReseauSuivreQuartier(rayonKm: rayonKm);
 
-/// Le téléphone a scanné le QR code affiché par l'ordinateur. Renvoie l'empreinte à
-/// comparer avec celle affichée sur l'ordinateur avant de confirmer.
+/// The phone scanned the QR code shown by the computer. Returns the fingerprint to
+/// compare with the one shown on the computer before confirming.
 Future<String> empreinteLiaison({required String code}) =>
     RustLib.instance.api.crateApiReseauEmpreinteLiaison(code: code);
 
-/// Lie l'ordinateur (après comparaison des empreintes) pour 30 jours.
+/// Links the computer (after comparing fingerprints) for 30 days.
 Future<AppareilLieVue> lierOrdinateur(
         {required String code, required bool lectureSeule}) =>
     RustLib.instance.api
@@ -135,6 +139,21 @@ Future<List<AppareilLieVue>> appareilsLies() =>
 
 Future<void> delierOrdinateur({required String cle}) =>
     RustLib.instance.api.crateApiReseauDelierOrdinateur(cle: cle);
+
+/// Account language (code: fr, it, de, gsw, en, es), also the default language of my posts.
+Future<String> langue() => RustLib.instance.api.crateApiReseauLangue();
+
+/// Sets the account language (code).
+Future<void> definirLangue({required String code}) =>
+    RustLib.instance.api.crateApiReseauDefinirLangue(code: code);
+
+/// Languages shown in the feed (codes); empty = all languages.
+Future<List<String>> filtreLangues() =>
+    RustLib.instance.api.crateApiReseauFiltreLangues();
+
+/// Sets the feed's language filter (codes); empty = all languages.
+Future<void> definirFiltreLangues({required List<String> codes}) =>
+    RustLib.instance.api.crateApiReseauDefinirFiltreLangues(codes: codes);
 
 class AppareilLieVue {
   final String cle;
@@ -171,7 +190,7 @@ class AppareilLieVue {
           derniereActiviteMs == other.derniereActiviteMs;
 }
 
-/// Un groupe jusqu'à un niveau : `Famille` niveau 1, etc.
+/// A group up to a level: `Famille` level 1, etc.
 class CercleVue {
   final String groupe;
   final int niveau;
@@ -198,7 +217,7 @@ class ContactVue {
   final String zone;
   final String cleCourte;
 
-  /// Clé complète (hexadécimal), pour `classer`.
+  /// Full key (hex), for `classer`.
   final String cle;
   final String? groupe;
   final int niveau;
@@ -243,7 +262,7 @@ class ContactVue {
 }
 
 class ConversationVue {
-  /// Clé complète (hexadécimal) du contact.
+  /// Full key (hex) of the contact.
   final String cle;
   final String nom;
   final String? dernier;
@@ -326,7 +345,7 @@ class MessageVue {
 class PostVue {
   final String id;
 
-  /// Auteur du post d'origine (pour un relais, celui qui l'a écrit).
+  /// Author of the original post (for a relay, whoever wrote it).
   final String auteur;
   final String zone;
   final String texte;
@@ -336,25 +355,28 @@ class PostVue {
   final bool local;
   final bool deMoi;
 
-  /// « Contact direct · parrainé·e par … » ou « connu·e via … ».
+  /// "Direct contact · sponsored by …" or "known via …" (UI text).
   final String confiance;
 
-  /// Prénoms de ceux qui ont relayé, de l'origine vers vous.
+  /// First names of those who relayed it, from the origin to you.
   final List<String> chaine;
   final String? commentaire;
   final bool enVitrine;
   final bool peutRelayer;
 
-  /// Temps restant avant expiration (-1 si le post est en vitrine).
+  /// Time left before expiry (-1 if the post is in the showcase).
   final PlatformInt64 expireDansMs;
 
-  /// À qui il s'adresse : « Famille 1 · 5 km à la ronde · #rust ».
+  /// Audience, e.g. "Famille 1 · 5 km around · #rust" (UI text).
   final String audience;
   final bool modifie;
   final bool suspendu;
 
-  /// Pour mes posts : suspendu, en examen…
+  /// For my posts: suspended, under review, …
   final String? etat;
+
+  /// Language of the original post (code: fr, it, de, gsw, en, es); `None` for older posts.
+  final String? langue;
 
   const PostVue({
     required this.id,
@@ -376,6 +398,7 @@ class PostVue {
     required this.modifie,
     required this.suspendu,
     this.etat,
+    this.langue,
   });
 
   @override
@@ -398,7 +421,8 @@ class PostVue {
       audience.hashCode ^
       modifie.hashCode ^
       suspendu.hashCode ^
-      etat.hashCode;
+      etat.hashCode ^
+      langue.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -423,7 +447,8 @@ class PostVue {
           audience == other.audience &&
           modifie == other.modifie &&
           suspendu == other.suspendu &&
-          etat == other.etat;
+          etat == other.etat &&
+          langue == other.langue;
 }
 
 class Profil {

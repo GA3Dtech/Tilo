@@ -3,12 +3,14 @@ import 'package:path_provider/path_provider.dart';
 
 import 'ecrans/accueil.dart';
 import 'ecrans/creation_compte.dart';
+import 'i18n.dart';
 import 'src/rust/api/reseau.dart';
 import 'src/rust/frb_generated.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
+  await initialiserLangue();
   final dossier = (await getApplicationSupportDirectory()).path;
   runApp(Appli(dossier: dossier));
 }
@@ -20,14 +22,19 @@ class Appli extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Tilo',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF4F7A3A),
-        useMaterial3: true,
+    // Rebuilt when the interface language changes. Material's own widgets keep
+    // their default (English) localizations: no flutter_localizations, which has no gsw.
+    return ValueListenableBuilder<Langue>(
+      valueListenable: langueUi,
+      builder: (context, langue, _) => MaterialApp(
+        title: 'Tilo',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorSchemeSeed: const Color(0xFF4F7A3A),
+          useMaterial3: true,
+        ),
+        home: Demarrage(dossier: dossier),
       ),
-      home: Demarrage(dossier: dossier),
     );
   }
 }
@@ -56,8 +63,8 @@ class _DemarrageState extends State<Demarrage> {
         }
         if (etat.hasError) {
           return Scaffold(
-              body:
-                  Center(child: Text('Erreur au démarrage :\n${etat.error}')));
+              body: Center(
+                  child: Text(tf('Erreur au démarrage :\n{0}', [etat.error]))));
         }
         final profil = etat.data;
         if (profil == null) {

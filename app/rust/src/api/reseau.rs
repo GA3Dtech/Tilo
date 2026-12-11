@@ -10,7 +10,8 @@ use anyhow::{anyhow, Result};
 use noeud::{ouvrir_stockage, Mode, Noeud};
 use noyau::limites::DUREE_VIE_MS;
 use noyau::{
-    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, Groupe, Lien, Post, Statut, TypeMedia,
+    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, Groupe, Langue, Lien, Post, Statut,
+    TypeMedia,
 };
 
 /// Tokio runtime owned by the bridge: Iroh needs one, and Flutter calls
@@ -80,6 +81,8 @@ pub struct PostVue {
     pub suspendu: bool,
     /// For my posts: suspended, under review, …
     pub etat: Option<String>,
+    /// Language of the original post (code: fr, it, de, gsw, en, es); `None` for older posts.
+    pub langue: Option<String>,
 }
 
 /// Maximum post length, for the UI counter.
@@ -205,6 +208,8 @@ pub fn classer(cle: String, groupe_nom: Option<String>, niveau: u8) -> Result<()
 
 /// Publishes a post. `fichier` is the raw image or GIF: it is shrunk on the Rust side.
 /// With no circle or radius: all my contacts. `sujets`: also published on these public topics.
+/// `langue` (code), when given, becomes the account language before publishing,
+/// so the post is tagged with it.
 pub fn publier(
     texte: String,
     fichier: Option<Vec<u8>>,
@@ -212,9 +217,14 @@ pub fn publier(
     cercles: Vec<CercleVue>,
     rayon_km: Option<u16>,
     sujets: Vec<String>,
+    langue: Option<String>,
 ) -> Result<PostVue> {
+    let langue = langue.as_deref().map(langue_de).transpose()?;
     avec_noeud(|n| {
         let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        if let Some(l) = langue {
+            compte.definir_langue(l)?;
+        }
         let mut liste = Vec::new();
         for c in cercles {
             liste.push(Cercle {
@@ -353,6 +363,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
             Some(Statut::Moderation) => Some("Signalé : en examen par vos parrains".into()),
             _ => None,
         },
+        langue: post.langue().map(|l| l.code().to_string()),
     }
 }
 
@@ -548,5 +559,53 @@ pub fn delier_ordinateur(cle: String) -> Result<()> {
     avec_noeud(|n| {
         let cle = cle_de(&cle)?;
         Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.delier_appareil(&cle)?)
+    })
+}
+
+// --- Languages ---
+
+fn langue_de(code: &str) -> Result<Langue> {
+    Langue::depuis_code(code).ok_or_else(|| anyhow!("langue inconnue : {code}"))
+}
+
+/// Account language (code: fr, it, de, gsw, en, es), also the default language of my posts.
+pub fn langue() -> Result<String> {
+    avec_noeud(|n| {
+        Ok(n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .langue()?
+            .code()
+            .to_string())
+    })
+}
+
+/// Sets the account language (code).
+pub fn definir_langue(code: String) -> Result<()> {
+    let l = langue_de(&code)?;
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.definir_langue(l)?))
+}
+
+/// Languages shown in the feed (codes); empty = all languages.
+pub fn filtre_langues() -> Result<Vec<String>> {
+    avec_noeud(|n| {
+        Ok(n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .filtre_langues()?
+            .into_iter()
+            .map(|l| l.code().to_string())
+            .collect())
+    })
+}
+
+/// Sets the feed's language filter (codes); empty = all languages.
+pub fn definir_filtre_langues(codes: Vec<String>) -> Result<()> {
+    let langues = codes.iter().map(|c| langue_de(c)).collect::<Result<Vec<_>>>()?;
+    avec_noeud(|n| {
+        Ok(n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .definir_filtre_langues(&langues)?)
     })
 }

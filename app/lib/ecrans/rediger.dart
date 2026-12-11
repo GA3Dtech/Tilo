@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 
 const _groupes = ['Famille', 'Pro', 'Voisins', 'Connaissances'];
@@ -28,15 +29,18 @@ class _RedigerState extends State<Rediger> {
   int? _rayon;
   bool _enCours = false;
 
+  /// Language of the post; defaults to the interface language.
+  Langue _langue = langueUi.value;
+
   bool get _cerclesChoisis => _niveaux.values.any((n) => n > 0);
 
   String get _resume {
     final parties = <String>[
       for (final e in _niveaux.entries)
-        if (e.value > 0) '${e.key} ${e.value}',
-      if (_rayon != null) '$_rayon km à la ronde',
+        if (e.value > 0) '${t(e.key)} ${e.value}',
+      if (_rayon != null) tf('{0} km à la ronde', [_rayon]),
     ];
-    if (parties.isEmpty) parties.add('Tous mes contacts');
+    if (parties.isEmpty) parties.add(t('Tous mes contacts'));
     for (final s in _listeSujets()) {
       parties.add('#$s');
     }
@@ -74,6 +78,7 @@ class _RedigerState extends State<Rediger> {
         ],
         rayonKm: _rayon,
         sujets: _cerclesChoisis ? [] : _listeSujets(),
+        langue: _langue.code,
       );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
@@ -91,7 +96,7 @@ class _RedigerState extends State<Rediger> {
         !_enCours && (_texte.text.trim().isNotEmpty || _fichier != null);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nouveau post'),
+        title: Text(t('Nouveau post')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -102,7 +107,7 @@ class _RedigerState extends State<Rediger> {
                       height: 18,
                       width: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Publier'),
+                  : Text(t('Publier')),
             ),
           ),
         ],
@@ -117,12 +122,28 @@ class _RedigerState extends State<Rediger> {
             minLines: 4,
             autofocus: true,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              hintText:
-                  'Quoi de neuf ? Les #hashtags aident à retrouver vos posts.',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              hintText: t(
+                  'Quoi de neuf ? Les #hashtags aident à retrouver vos posts.'),
+              border: const OutlineInputBorder(),
             ),
           ),
+          SizedBox(
+            width: 240,
+            child: DropdownButtonFormField<Langue>(
+              initialValue: _langue,
+              decoration: InputDecoration(
+                  labelText: t('Langue de la publication'),
+                  border: const OutlineInputBorder(),
+                  isDense: true),
+              items: [
+                for (final l in Langue.values)
+                  DropdownMenuItem(value: l, child: Text(l.nomNatif)),
+              ],
+              onChanged: (l) => setState(() => _langue = l ?? _langue),
+            ),
+          ),
+          const SizedBox(height: 12),
           if (_fichier != null)
             Stack(
               children: [
@@ -147,17 +168,19 @@ class _RedigerState extends State<Rediger> {
           else
             OutlinedButton.icon(
               icon: const Icon(Icons.image_outlined),
-              label: const Text('Ajouter une image ou un GIF'),
+              label: Text(t('Ajouter une image ou un GIF')),
               onPressed: _choisirImage,
             ),
           if (_nomFichier != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('$_nomFichier — sera allégé automatiquement',
+              child: Text(
+                  tf('{0} — sera allégé automatiquement', [_nomFichier]),
                   style: Theme.of(context).textTheme.bodySmall),
             ),
           const SizedBox(height: 16),
-          Text('Qui le voit ?', style: Theme.of(context).textTheme.titleMedium),
+          Text(t('Qui le voit ?'),
+              style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Wrap(
             spacing: 12,
@@ -169,14 +192,14 @@ class _RedigerState extends State<Rediger> {
                   child: DropdownButtonFormField<int>(
                     initialValue: _niveaux[g],
                     decoration: InputDecoration(
-                        labelText: g,
+                        labelText: t(g),
                         border: const OutlineInputBorder(),
                         isDense: true),
-                    items: const [
-                      DropdownMenuItem(value: 0, child: Text('—')),
-                      DropdownMenuItem(value: 1, child: Text('Niveau 1')),
-                      DropdownMenuItem(value: 2, child: Text('Jusqu\'au 2')),
-                      DropdownMenuItem(value: 3, child: Text('Jusqu\'au 3')),
+                    items: [
+                      const DropdownMenuItem(value: 0, child: Text('—')),
+                      DropdownMenuItem(value: 1, child: Text(t('Niveau 1'))),
+                      DropdownMenuItem(value: 2, child: Text(t('Jusqu\'au 2'))),
+                      DropdownMenuItem(value: 3, child: Text(t('Jusqu\'au 3'))),
                     ],
                     onChanged: (v) => setState(() => _niveaux[g] = v ?? 0),
                   ),
@@ -185,9 +208,9 @@ class _RedigerState extends State<Rediger> {
                 width: 160,
                 child: DropdownButtonFormField<int?>(
                   initialValue: _rayon,
-                  decoration: const InputDecoration(
-                      labelText: 'À la ronde',
-                      border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                      labelText: t('À la ronde'),
+                      border: const OutlineInputBorder(),
                       isDense: true),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('—')),
@@ -204,20 +227,21 @@ class _RedigerState extends State<Rediger> {
             controller: _sujets,
             enabled: !_cerclesChoisis,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Publier aussi sur un sujet public (ex. rust, jardin)',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText:
+                  t('Publier aussi sur un sujet public (ex. rust, jardin)'),
+              border: const OutlineInputBorder(),
               isDense: true,
             ),
           ),
           const SizedBox(height: 8),
-          Text('Destinataires : $_resume',
+          Text(tf('Destinataires : {0}', [_resume]),
               style: Theme.of(context).textTheme.bodySmall),
           SwitchListTile(
-            title: const Text('Autoriser le relais'),
+            title: Text(t('Autoriser le relais')),
             subtitle: Text(_cerclesChoisis
-                ? 'Réservé à des groupes : pas de relais'
-                : 'Vos contacts pourront le relayer plus loin'),
+                ? t('Réservé à des groupes : pas de relais')
+                : t('Vos contacts pourront le relayer plus loin')),
             value: _relayable && !_cerclesChoisis,
             onChanged:
                 _cerclesChoisis ? null : (v) => setState(() => _relayable = v),

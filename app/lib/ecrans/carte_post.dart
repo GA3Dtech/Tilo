@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 
 /// A feed post, with its trust chain and actions.
@@ -14,9 +15,9 @@ class CartePost extends StatelessWidget {
   String _quand() {
     final date = DateTime.fromMillisecondsSinceEpoch(post.horodatageMs.toInt());
     final ecart = DateTime.now().difference(date);
-    if (ecart.inMinutes < 1) return 'à l\'instant';
-    if (ecart.inHours < 1) return 'il y a ${ecart.inMinutes} min';
-    if (ecart.inDays < 1) return 'il y a ${ecart.inHours} h';
+    if (ecart.inMinutes < 1) return t('à l\'instant');
+    if (ecart.inHours < 1) return tf('il y a {0} min', [ecart.inMinutes]);
+    if (ecart.inDays < 1) return tf('il y a {0} h', [ecart.inHours]);
     return '${date.day}.${date.month}.${date.year}';
   }
 
@@ -24,8 +25,8 @@ class CartePost extends StatelessWidget {
     final ms = post.expireDansMs.toInt();
     if (ms < 0) return null;
     final jours = ms ~/ 86400000;
-    if (jours >= 1) return 'expire dans $jours j';
-    return 'expire dans ${ms ~/ 3600000} h';
+    if (jours >= 1) return tf('expire dans {0} j', [jours]);
+    return tf('expire dans {0} h', [ms ~/ 3600000]);
   }
 
   Future<void> _agir(BuildContext context, Future<void> Function() action,
@@ -45,15 +46,15 @@ class CartePost extends StatelessWidget {
     final texte = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Modifier le post'),
+        title: Text(t('Modifier le post')),
         content: TextField(controller: champ, maxLines: 6, maxLength: 500),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler')),
+              child: Text(t('Annuler'))),
           FilledButton(
               onPressed: () => Navigator.pop(context, champ.text),
-              child: const Text('Enregistrer')),
+              child: Text(t('Enregistrer'))),
         ],
       ),
     );
@@ -61,7 +62,7 @@ class CartePost extends StatelessWidget {
       await _agir(
           context,
           () => modifier(id: post.id, texte: texte).then((_) {}),
-          'Modifié : la nouvelle version remplace l\'ancienne partout');
+          t('Modifié : la nouvelle version remplace l\'ancienne partout'));
     }
   }
 
@@ -73,6 +74,7 @@ class CartePost extends StatelessWidget {
     final media = post.media;
     final estRelais = post.chaine.isNotEmpty;
     final expiration = _expiration();
+    final langue = Langue.depuisCode(post.langue);
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Padding(
@@ -81,17 +83,34 @@ class CartePost extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (estRelais)
-              Text('↻ Relayé par ${post.chaine.join(' → ')}', style: discret),
+              Text(tf('↻ Relayé par {0}', [post.chaine.join(' → ')]),
+                  style: discret),
             if (post.commentaire != null)
-              Text('« ${post.commentaire} »',
+              Text(tf('« {0} »', [post.commentaire]),
                   style: discret?.copyWith(fontStyle: FontStyle.italic)),
             Row(
               children: [
-                Text(post.deMoi && !estRelais ? 'Vous' : post.auteur,
+                Text(post.deMoi && !estRelais ? t('Vous') : post.auteur,
                     style: theme.textTheme.titleSmall),
                 const SizedBox(width: 8),
                 Text('· ${_quand()}', style: discret),
                 const Spacer(),
+                if (langue != null)
+                  Tooltip(
+                    message: tf('Langue : {0}', [langue.nomNatif]),
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: theme.colorScheme.outline),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(langue.badge,
+                          style: discret?.copyWith(
+                              fontSize: 10, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
                 if (post.local)
                   Icon(Icons.place_outlined,
                       size: 16, color: theme.colorScheme.primary),
@@ -99,7 +118,7 @@ class CartePost extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: Tooltip(
-                      message: 'L\'auteur n\'autorise pas le relais',
+                      message: t('L\'auteur n\'autorise pas le relais'),
                       child: Icon(Icons.lock_outline,
                           size: 16, color: theme.colorScheme.onSurfaceVariant),
                     ),
@@ -118,9 +137,9 @@ class CartePost extends StatelessWidget {
                       color: theme.colorScheme.primary,
                       fontWeight: FontWeight.w600)),
             if (post.deMoi && !estRelais)
-              Text('Pour : ${post.audience}', style: discret),
+              Text(tf('Pour : {0}', [post.audience]), style: discret),
             if (post.etat != null)
-              Text(post.etat!,
+              Text(t(post.etat!),
                   style: discret?.copyWith(
                       color: theme.colorScheme.error,
                       fontWeight: FontWeight.w700)),
@@ -144,7 +163,7 @@ class CartePost extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                   [
-                    if (post.modifie) 'Modifié',
+                    if (post.modifie) t('Modifié'),
                     if (expiration != null) expiration
                   ].join(' · '),
                   style: discret),
@@ -155,27 +174,28 @@ class CartePost extends StatelessWidget {
                 if (!post.deMoi)
                   TextButton.icon(
                     icon: const Icon(Icons.repeat, size: 18),
-                    label: const Text('Relayer'),
+                    label: Text(t('Relayer')),
                     onPressed: post.peutRelayer
                         ? () => _agir(
                             context,
                             () => relayer(id: post.id, commentaire: '')
                                 .then((_) {}),
-                            'Relayé vers vos contacts')
+                            t('Relayé vers vos contacts'))
                         : null,
                   ),
                 if (post.deMoi && !estRelais)
                   TextButton.icon(
                     icon: Icon(post.enVitrine ? Icons.star : Icons.star_border,
                         size: 18),
-                    label: Text(
-                        post.enVitrine ? 'Retirer de la vitrine' : 'Vitrine'),
+                    label: Text(post.enVitrine
+                        ? t('Retirer de la vitrine')
+                        : t('Vitrine')),
                     onPressed: () => _agir(
                       context,
                       () => basculerVitrine(id: post.id).then((_) {}),
                       post.enVitrine
-                          ? 'Retiré de la vitrine : il expirera'
-                          : 'En vitrine : il n\'expirera pas',
+                          ? t('Retiré de la vitrine : il expirera')
+                          : t('En vitrine : il n\'expirera pas'),
                     ),
                   ),
                 if (!post.deMoi)
@@ -183,29 +203,31 @@ class CartePost extends StatelessWidget {
                     onPressed: () => _agir(
                         context,
                         () => masquerAuteur(id: post.id),
-                        'Masqué : ses posts ne s\'affichent plus'),
-                    child: const Text('Masquer'),
+                        t('Masqué : ses posts ne s\'affichent plus')),
+                    child: Text(t('Masquer')),
                   ),
                 if (post.deMoi && !estRelais) ...[
                   TextButton(
                       onPressed: () => _modifier(context),
-                      child: const Text('Modifier')),
+                      child: Text(t('Modifier'))),
                   TextButton(
                     onPressed: () => _agir(
                       context,
                       () => suspendre(id: post.id, oui: !post.suspendu),
                       post.suspendu
-                          ? 'Réactivé'
-                          : 'Suspendu : il disparaît chez les autres',
+                          ? t('Réactivé')
+                          : t('Suspendu : il disparaît chez les autres'),
                     ),
-                    child: Text(post.suspendu ? 'Réactiver' : 'Suspendre'),
+                    child:
+                        Text(post.suspendu ? t('Réactiver') : t('Suspendre')),
                   ),
                 ],
                 if (post.deMoi)
                   TextButton(
                     onPressed: () => _agir(context,
-                        () => supprimer(id: post.id), 'Supprimé, partout'),
-                    child: Text(estRelais ? 'Retirer mon relais' : 'Supprimer'),
+                        () => supprimer(id: post.id), t('Supprimé, partout')),
+                    child: Text(
+                        estRelais ? t('Retirer mon relais') : t('Supprimer')),
                   ),
               ],
             ),
