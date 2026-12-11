@@ -1,0 +1,20 @@
+[package]
+name = "pont"
+description = "Pont entre le cœur Rust et l'interface Flutter (flutter_rust_bridge)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+# Les trois versions (crate Rust, outil de génération, paquet Dart) doivent être identiques.
+flutter_rust_bridge = "=2.13.0"
+noyau = { path = "../../noyau" }
+noeud = { path = "../../noeud" }
+anyhow = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

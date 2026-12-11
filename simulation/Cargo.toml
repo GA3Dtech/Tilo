@@ -1,0 +1,12 @@
+[package]
+name = "simulation"
+description = "Simulation du réseau : plusieurs appareils virtuels, réseau et temps simulés, avec le vrai cœur."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+noyau = { path = "../noyau", default-features = false }
+
+[dev-dependencies]
+gif = "0.13"

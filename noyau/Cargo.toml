@@ -1,0 +1,29 @@
+[package]
+name = "noyau"
+description = "Cœur du réseau social local et de confiance : identité, posts signés, médias légers, stockage local, synchronisation."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["sqlite"]
+# Stockage SQLite (mobile, nœud perso). Désactivé pour le navigateur (WebAssembly).
+sqlite = ["dep:rusqlite"]
+
+[dependencies]
+ed25519-dalek = { version = "2", features = ["rand_core", "serde"] }
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+postcard = { version = "1", features = ["use-std"] }
+blake3 = "1"
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
+gif = "0.13"
+data-encoding = "2"
+thiserror = "1"
+chacha20poly1305 = "0.10"
+argon2 = "0.5"
+
+# Dans le navigateur, l'aléa vient de crypto.getRandomValues().
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }

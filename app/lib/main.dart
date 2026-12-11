@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'ecrans/accueil.dart';
+import 'ecrans/creation_compte.dart';
+import 'src/rust/api/reseau.dart';
+import 'src/rust/frb_generated.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await RustLib.init();
+  final dossier = (await getApplicationSupportDirectory()).path;
+  runApp(Appli(dossier: dossier));
+}
+
+class Appli extends StatelessWidget {
+  const Appli({super.key, required this.dossier});
+
+  final String dossier;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Réseau local',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorSchemeSeed: const Color(0xFF4F7A3A),
+        useMaterial3: true,
+      ),
+      home: Demarrage(dossier: dossier),
+    );
+  }
+}
+
+/// Ouvre le compte s'il existe, sinon propose de le créer.
+class Demarrage extends StatefulWidget {
+  const Demarrage({super.key, required this.dossier});
+
+  final String dossier;
+
+  @override
+  State<Demarrage> createState() => _DemarrageState();
+}
+
+class _DemarrageState extends State<Demarrage> {
+  late final Future<Profil?> _profil = demarrer(dossier: widget.dossier);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Profil?>(
+      future: _profil,
+      builder: (context, etat) {
+        if (etat.connectionState != ConnectionState.done) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        if (etat.hasError) {
+          return Scaffold(body: Center(child: Text('Erreur au démarrage :\n${etat.error}')));
+        }
+        final profil = etat.data;
+        if (profil == null) {
+          return CreationCompte(dossier: widget.dossier);
+        }
+        return Accueil(profil: profil);
+      },
+    );
+  }
+}

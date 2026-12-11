@@ -1,0 +1,22 @@
+[package]
+name = "demo-web"
+description = "Démo web : la simulation du réseau dans le navigateur, en Rust (Leptos + WebAssembly)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+console_error_panic_hook = "0.1.7"
+data-encoding = "2.11.1"
+gif = "0.13"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+js-sys = "0.3.107"
+leptos = { version = "0.8", features = ["csr"] }
+noyau = { version = "0.1.0", path = "../noyau", default-features = false }
+simulation = { path = "../simulation" }
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4.80"
+web-sys = { version = "0.3.107", features = ["File", "FileList", "HtmlInputElement", "Blob", "Window", "Document", "Element", "HtmlElement", "ScrollIntoViewOptions", "ScrollBehavior", "ScrollLogicalPosition"] }

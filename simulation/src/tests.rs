@@ -1,0 +1,300 @@
+//! Le scénario de la visite guidée, vérifié de bout en bout.
+
+use super::qui::*;
+use super::*;
+
+fn textes(m: &Monde, p: usize) -> Vec<String> {
+    m.fil(p, None).iter().map(|v| v.texte.clone()).collect()
+}
+
+fn a(m: &Monde, p: usize, debut: &str) -> bool {
+    textes(m, p).iter().any(|t| t.starts_with(debut))
+}
+
+#[test]
+fn la_visite_complete() {
+    let mut m = Monde::nouveau();
+    for (i, e) in scenario::ETAPES.iter().enumerate() {
+        (e.action)(&mut m).unwrap_or_else(|err| panic!("étape {} « {} » : {err}", i + 1, e.titre));
+        verifier(&m, e.titre);
+    }
+}
+
+fn verifier(m: &Monde, titre: &str) {
+    match titre {
+        "Des rencontres, et plusieurs parrains" => assert_eq!(m.parrains(BOB).len(), 2, "Bob a deux parrains"),
+        "Ranger ses contacts par groupes" => {
+            assert!(a(m, HUGO, "Repas de famille"));
+            for p in [BOB, EMMA, FARID, GAELLE, DAVID] {
+                assert!(
+                    !a(m, p, "Repas de famille"),
+                    "seul Hugo reçoit le message de famille ({p})"
+                );
+            }
+        }
+        "Les proches font l'algorithme" => {
+            let v = m
+                .fil(EMMA, None)
+                .into_iter()
+                .find(|v| v.texte.starts_with("Mon fils cherche"))
+                .expect("Emma le reçoit par le relais de Bob");
+            assert_eq!(v.chaine, vec!["Bob Favre".to_string()]);
+            assert!(!a(m, HUGO, "Mon fils cherche"));
+        }
+        "À la ronde, en kilomètres" => {
+            assert!(a(m, BOB, "Je vends mon vélo") && a(m, EMMA, "Je vends mon vélo"));
+            for p in [DAVID, FARID, GAELLE, HUGO] {
+                assert!(!a(m, p, "Je vends mon vélo"), "hors du rayon de 5 km ({p})");
+            }
+            assert!(
+                m.journal.iter().any(|e| e.texte.contains("nœud perso")),
+                "le nœud perso a servi l'annonce"
+            );
+        }
+        "Le relais d'un voisin reste local" => {
+            assert!(a(m, CAROLE, "Je vends mon vélo"));
+            assert!(!a(m, FARID, "Je vends mon vélo"), "le relais reste dans le rayon");
+            let v = m
+                .fil(CAROLE, None)
+                .into_iter()
+                .find(|v| v.texte.starts_with("Je vends"))
+                .unwrap();
+            assert!(v.confiance.contains("via Bob"), "{}", v.confiance);
+        }
+        "Autour de moi" => {
+            let v = m
+                .fil(CAROLE, Some(&[FILTRE_AUTOUR.to_string()]))
+                .into_iter()
+                .find(|v| v.texte.starts_with("Perdu un chat"))
+                .expect("Carole reçoit l'annonce du quartier");
+            assert!(v.confiance.contains("Autour de moi"), "{}", v.confiance);
+            assert!(!a(m, FARID, "Perdu un chat"));
+        }
+        "Modifier, suspendre" => {
+            assert!(
+                a(m, CAROLE, "Je vends mon vélo de ville, 60 francs"),
+                "la modification suit le relais"
+            );
+            assert!(!a(m, CAROLE, "Je vends mon vélo de ville, 80"));
+            assert!(!a(m, HUGO, "Repas de famille"), "post suspendu");
+        }
+        "Restreindre, vraiment" => assert!(
+            !a(m, DAVID, "Qui vient courir"),
+            "restreint : la copie déjà reçue disparaît"
+        ),
+        "Tout mettre en pause d'un geste" => {
+            assert!(!a(m, ALICE, "Atelier céramique"), "profil en pause");
+            assert!(m
+                .contacts(ALICE)
+                .iter()
+                .any(|c| c.personne == Some(GAELLE) && c.en_pause));
+        }
+        "Les sujets : s'ouvrir, volontairement" => {
+            let v = m
+                .fil(FARID, None)
+                .into_iter()
+                .find(|v| v.texte.starts_with("Qui veut coder"))
+                .expect("Farid reçoit via #rust");
+            assert!(v.confiance.contains("en ligne"), "{}", v.confiance);
+            assert!(
+                m.contacts(FARID).iter().any(|c| c.personne == Some(HUGO) && !c.en_vrai),
+                "contact en ligne"
+            );
+        }
+        "Explorer les sujets" => {
+            let sujets = m.explorer(FARID);
+            assert_eq!(sujets[0].sujet, "potager", "{sujets:?}");
+            assert_eq!(sujets[0].auteurs, 2);
+            assert!(sujets[0].suivi);
+            assert_eq!(m.apercu_sujet(DAVID, "potager").len(), 2);
+            assert!(a(m, FARID, "Qui aurait des graines"));
+        }
+        "Les messages directs" => {
+            let fil = m.conversation(BOB, ALICE);
+            assert_eq!(fil.len(), 2);
+            assert!(fil[0].de_moi && fil[0].recu);
+            assert_eq!(m.conversations(BOB)[0].non_lus, 1);
+        }
+        "Mon réseau, et la famille sur la carte" => {
+            let r = m.reseau(HUGO);
+            let alice = r.noeuds.iter().find(|n| n.personne == Some(ALICE)).unwrap();
+            assert!(alice.exacte.is_some(), "Hugo voit Alice précisément");
+            let r = m.reseau(BOB);
+            let alice = r.noeuds.iter().find(|n| n.personne == Some(ALICE)).unwrap();
+            assert!(
+                alice.exacte.is_none() && alice.approx.is_some(),
+                "Bob, seulement la zone"
+            );
+        }
+        "Signaler, et les parrains tranchent" => {
+            assert!(a(m, EMMA, "Des tags sur l'abribus"), "le post modifié revient");
+            assert!(!a(m, EMMA, "Les jeunes de la gare"));
+            assert_eq!(m.dossiers[0].etat, EtatDossier::Modifie);
+            assert_eq!(m.score(DAVID).sanctions.len(), 1);
+        }
+        "Un post déjà jugé n'est pas rejugé" => {
+            assert!(!a(m, DAVID, "Les trottinettes"), "disparu pour David");
+            let v = m
+                .fil(EMMA, None)
+                .into_iter()
+                .find(|v| v.texte.starts_with("Les trottinettes"))
+                .expect("Emma le voit");
+            assert!(
+                v.signale_par_proche && !v.peut_relayer,
+                "Emma, proche de David, ne peut plus le relayer"
+            );
+        }
+        "La rue centrale, et le temps fait le ménage" => {
+            assert_eq!(
+                textes(m, BOB),
+                vec![
+                    "Confitures maison, abricots du Valais, 6 francs le pot. #confiture",
+                    "Je vends mon vélo de ville, 60 francs (prix baissé). #vélo"
+                ],
+                "seules les vitrines restent"
+            );
+            assert!(m.hebergements().is_empty(), "persistance de Carole expirée");
+            let rue = m.rue_centrale(CAROLE);
+            assert!(rue.iter().any(|v| v.personne == Some(ALICE) && !v.contact), "{rue:?}");
+            assert!(rue.iter().any(|v| v.personne == Some(EMMA) && v.contact));
+            assert_eq!(m.profil_de(BOB, ALICE).vitrine.len(), 1);
+        }
+        "Sauvegarder, au cas où" => {
+            assert!(m.contacts(EMMA).len() >= 4, "contacts restaurés");
+            assert!(a(m, EMMA, "Je vends mon vélo"), "les posts des proches reviennent");
+            assert!(a(m, EMMA, "Confitures maison"), "sa vitrine aussi");
+            assert!(a(m, BOB, "Confitures maison"), "Bob la reconnaît : même clé");
+        }
+        "L'appli sur l'ordinateur" => {
+            assert!(
+                a(m, BOB, "Écrit tranquillement depuis mon ordinateur"),
+                "publié via le téléphone d'Alice"
+            );
+            assert!(m
+                .conversation(BOB, ALICE)
+                .iter()
+                .any(|x| x.texte.starts_with("Merci pour samedi")));
+            assert_eq!(m.appareils_lies(ALICE).len(), 1);
+        }
+        "Partir, vraiment" => {
+            assert!(
+                m.fil(CAROLE, None).iter().all(|v| v.chaine.is_empty()),
+                "le relais de Bob a disparu"
+            );
+            assert!(m.fil(ALICE, None).iter().all(|v| !v.auteur.starts_with("Bob")));
+        }
+        "Une photo, mais légère" => assert!(a(m, EMMA, "Le lac ce soir")),
+        autre => panic!("étape sans vérification : {autre}"),
+    }
+}
+
+#[test]
+fn moderation_independante_et_en_cascade() {
+    let mut m = Monde::nouveau();
+    // Bob et David se parrainent mutuellement : Bob ne peut pas juger David.
+    for (x, y) in [(ALICE, DAVID), (BOB, DAVID), (EMMA, DAVID), (EMMA, ALICE)] {
+        m.rencontrer(x, y).unwrap();
+    }
+    m.parrainer(BOB, DAVID).unwrap();
+    m.parrainer(DAVID, BOB).unwrap();
+    m.parrainer(ALICE, DAVID).unwrap();
+    m.publier(DAVID, "Insulte", None, true, Audience::tous()).unwrap();
+    m.avancer(MINUTE);
+    let id = m.post_qui_commence(EMMA, "Insulte").unwrap();
+    m.signaler(EMMA, &id, "Insultant").unwrap();
+    assert_eq!(m.dossiers[0].parrains, vec![ALICE], "Bob exclu : conflit d'intérêts");
+    m.voter(ALICE, 1, Vote::Retirer).unwrap();
+    assert_eq!(m.score(DAVID).sanctions[0].1, -SANCTION_RETRAIT);
+    assert_eq!(
+        m.score(BOB).sanctions[0].1,
+        -SANCTION_PARRAIN,
+        "garant aussi responsable"
+    );
+    assert_eq!(m.score(ALICE).sanctions[0].1, -SANCTION_PARRAIN);
+}
+
+#[test]
+fn ordinateur_lie_et_telephone_qui_dort() {
+    let mut m = Monde::nouveau();
+    assert!(m.piloter(noyau::Commande::Etat).is_err(), "pas lié");
+    m.lier_ordinateur(BOB, noyau::Droits::Lecture).unwrap();
+    assert!(matches!(
+        m.piloter(noyau::Commande::Etat),
+        Ok(noyau::ReponsePilote::Etat(_))
+    ));
+    assert!(m.piloter(noyau::Commande::Pause(true)).is_err(), "lecture seule");
+    m.regler_en_ligne(Monde::telephone_de(BOB), false);
+    assert!(m.piloter(noyau::Commande::Etat).is_err(), "téléphone en veille");
+    m.regler_en_ligne(Monde::telephone_de(BOB), true);
+    let cle = m.appareils_lies(BOB)[0].cle_session;
+    m.delier(BOB, &cle).unwrap();
+    assert!(m.piloter(noyau::Commande::Etat).is_err(), "délié");
+    m.fermer_onglet();
+    assert!(m.ordinateur_lie_a().is_none());
+}
+
+#[test]
+fn vitrine_selon_le_score() {
+    let mut m = Monde::nouveau();
+    let mut ids = vec![];
+    for i in 0..7 {
+        m.publier(HUGO, &format!("Objet {i}"), None, true, Audience::tous())
+            .unwrap();
+        m.avancer(MINUTE);
+        ids.push(m.post_qui_commence(HUGO, &format!("Objet {i}")).unwrap());
+    }
+    // Score de Hugo : 10 (plafond du jour) → palier « Pousse » : 6 places.
+    for id in &ids[..6] {
+        m.basculer_vitrine(HUGO, id).unwrap();
+    }
+    assert!(
+        m.basculer_vitrine(HUGO, &ids[6]).is_err(),
+        "vitrine pleine pour une pousse"
+    );
+}
+
+#[test]
+fn le_monde_anime_demarre() {
+    let m = Monde::anime();
+    assert!(a(&m, BOB, "Je vends mon vélo"));
+    assert!(!m.fil(EMMA, None).is_empty());
+}
+
+#[test]
+fn filtre_par_interets() {
+    let mut m = Monde::nouveau();
+    m.rencontrer(ALICE, EMMA).unwrap();
+    m.publier(EMMA, "Semis de tomates #potager", None, true, Audience::tous())
+        .unwrap();
+    m.publier(EMMA, "Concert jeudi #musique", None, true, Audience::tous())
+        .unwrap();
+    m.avancer(MINUTE);
+    m.definir_groupe_interets(ALICE, "Jardin", &["potager".into(), "compost".into()])
+        .unwrap();
+    let tags = m.groupes_interets(ALICE)[0].1.clone();
+    let filtre = m.fil(ALICE, Some(&tags));
+    assert_eq!(filtre.len(), 1);
+    assert!(filtre[0].texte.contains("tomates"));
+}
+
+#[test]
+fn photo_allegee() {
+    let mut m = Monde::nouveau();
+    let mut gif = Vec::new();
+    {
+        let (l, h) = (2400u16, 1600u16);
+        let mut enc = ::gif::Encoder::new(&mut gif, l, h, &[0, 0, 0, 255, 255, 255]).unwrap();
+        let pixels: Vec<u8> = (0..l as u32 * h as u32)
+            .map(|i| ((i % l as u32) * 2 / l as u32) as u8)
+            .collect();
+        let mut frame = ::gif::Frame::default();
+        frame.width = l;
+        frame.height = h;
+        frame.buffer = std::borrow::Cow::Owned(pixels);
+        enc.write_frame(&frame).unwrap();
+    }
+    let publication = m.publier(ALICE, "Le lac", Some(&gif), true, Audience::tous()).unwrap();
+    let media = publication.media.unwrap();
+    assert!(media.octets <= noyau::limites::IMAGE_MAX_OCTETS);
+    assert!(media.largeur <= noyau::limites::IMAGE_MAX_COTE);
+}

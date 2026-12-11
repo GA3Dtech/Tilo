@@ -1,0 +1,1776 @@
+//! Démo web : le réseau simulé dans le navigateur, avec le vrai cœur Rust.
+//! Interface en Leptos, compilée en WebAssembly.
+
+mod exemples;
+mod medias;
+mod nouveaux;
+mod ordinateur;
+mod visite;
+
+use nouveaux::{Explorer, Messages, Reseau, Rue};
+
+use std::cell::RefCell;
+use std::sync::Arc;
+use std::time::Duration;
+
+use leptos::prelude::*;
+use leptos::task::spawn_local;
+use noyau::limites::RAYONS_KM;
+use noyau::{Audience, Cercle, Groupe, Media};
+use simulation::qui::*;
+use simulation::{
+    taille, EtatDossier, GenreEvenement, GenreTransfert, Monde, TypeAppareil, Vote, VuePost, HEURE, JOUR, MINUTE,
+};
+use wasm_bindgen::prelude::*;
+
+thread_local! {
+    static MONDE: RefCell<Monde> = RefCell::new(Monde::nouveau());
+}
+
+fn lire<R>(f: impl FnOnce(&Monde) -> R) -> R {
+    MONDE.with(|m| f(&m.borrow()))
+}
+
+#[derive(Clone, Copy)]
+struct Etat {
+    version: RwSignal<u64>,
+    lecture: RwSignal<bool>,
+    etape: RwSignal<usize>,
+    etapes_faites: RwSignal<usize>,
+    message: RwSignal<Option<(String, bool)>>,
+    occupe: RwSignal<Option<String>>,
+}
+
+impl Etat {
+    fn rafraichir(&self) {
+        self.version.update(|v| *v += 1);
+    }
+
+    fn suivre(&self) {
+        self.version.track();
+    }
+
+    fn informer(&self, texte: impl Into<String>, erreur: bool) {
+        self.message.set(Some((texte.into(), erreur)));
+        let message = self.message;
+        set_timeout(move || message.set(None), Duration::from_millis(4500));
+    }
+
+    fn agir<T>(&self, f: impl FnOnce(&mut Monde) -> noyau::Resultat<T>) -> Option<T> {
+        let resultat = MONDE.with(|m| f(&mut m.borrow_mut()));
+        self.rafraichir();
+        match resultat {
+            Ok(v) => Some(v),
+            Err(e) => {
+                self.informer(premiere_majuscule(&e.to_string()), true);
+                None
+            }
+        }
+    }
+
+    /// Fait avancer le réseau de quelques minutes, pour que l'action se propage.
+    fn agir_et_propager<T>(&self, f: impl FnOnce(&mut Monde) -> noyau::Resultat<T>) -> Option<T> {
+        self.agir(|m| {
+            let r = f(m)?;
+            m.avancer(MINUTE);
+            Ok(r)
+        })
+    }
+
+    fn agir_plus_tard(&self, attente: &str, f: impl FnOnce(&mut Monde) -> noyau::Resultat<()> + 'static) {
+        let etat = *self;
+        etat.occupe.set(Some(attente.to_string()));
+        set_timeout(
+            move || {
+                etat.agir(f);
+                etat.occupe.set(None);
+            },
+            Duration::from_millis(40),
+        );
+    }
+
+    fn reinitialiser(&self, monde: Monde) {
+        MONDE.with(|m| *m.borrow_mut() = monde);
+        self.etape.set(0);
+        self.etapes_faites.set(0);
+        self.lecture.set(false);
+        self.rafraichir();
+    }
+}
+
+fn premiere_majuscule(texte: &str) -> String {
+    let mut c = texte.chars();
+    match c.next() {
+        Some(p) => p.to_uppercase().collect::<String>() + c.as_str(),
+        None => String::new(),
+    }
+}
+
+#[wasm_bindgen(start)]
+pub fn demarrer() {
+    console_error_panic_hook::set_once();
+    let racine = document().get_element_by_id("simulation").expect("élément #simulation");
+    let racine: web_sys::HtmlElement = racine.dyn_into().expect("HtmlElement");
+    if let Some(attente) = document().get_element_by_id("chargement") {
+        attente.remove();
+    }
+    leptos::mount::mount_to(racine, App).forget();
+}
+
+const COULEURS: [&str; 8] = [
+    "#d9822b", "#3a78b5", "#a04c9a", "#3f8a55", "#c2477a", "#2f8f8f", "#8a6d1f", "#5b5fc7",
+];
+
+fn couleur(personne: usize) -> &'static str {
+    COULEURS.get(personne).copied().unwrap_or("#888")
+}
+
+fn prenom_de(nom: &str) -> String {
+    nom.split(' ').next().unwrap_or(nom).to_string()
+}
+
+// --- Dates ---
+
+fn date_lisible(ms: u64) -> String {
+    let local = ms / 1000 + 3600;
+    let jours = (local / 86_400) as i64;
+    let (h, min) = ((local % 86_400) / 3600, (local % 3600) / 60);
+    let (_, mois, jour) = civil(jours);
+    let semaine = ["jeu.", "ven.", "sam.", "dim.", "lun.", "mar.", "mer."][(jours.rem_euclid(7)) as usize];
+    let noms = [
+        "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.",
+    ];
+    format!("{semaine} {jour} {} · {h:02}:{min:02}", noms[(mois - 1) as usize])
+}
+
+fn civil(jours: i64) -> (i64, i64, i64) {
+    let z = jours + 719_468;
+    let ere = z.div_euclid(146_097);
+    let doe = z - ere * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let jour = doy - (153 * mp + 2) / 5 + 1;
+    let mois = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + ere * 400 + i64::from(mois <= 2), mois, jour)
+}
+
+fn duree_lisible(ms: u64) -> String {
+    if ms >= JOUR {
+        let j = ms / JOUR;
+        format!("{j} jour{}", if j > 1 { "s" } else { "" })
+    } else if ms >= HEURE {
+        format!("{} h", ms / HEURE)
+    } else {
+        format!("{} min", (ms / MINUTE).max(1))
+    }
+}
+
+fn il_y_a(maintenant: u64, quand: u64) -> String {
+    let ecart = maintenant.saturating_sub(quand);
+    if ecart < MINUTE {
+        "à l'instant".into()
+    } else {
+        format!("il y a {}", duree_lisible(ecart))
+    }
+}
+
+// --- Application ---
+
+#[component]
+fn App() -> impl IntoView {
+    let etat = Etat {
+        version: RwSignal::new(0),
+        lecture: RwSignal::new(false),
+        etape: RwSignal::new(0),
+        etapes_faites: RwSignal::new(0),
+        message: RwSignal::new(None),
+        occupe: RwSignal::new(None),
+    };
+    provide_context(etat);
+
+    let minuteur = set_interval_with_handle(
+        move || {
+            if etat.lecture.get_untracked() && etat.occupe.get_untracked().is_none() {
+                MONDE.with(|m| m.borrow_mut().avancer(15 * MINUTE));
+                etat.rafraichir();
+            }
+        },
+        Duration::from_millis(1500),
+    )
+    .ok();
+    on_cleanup(move || {
+        if let Some(m) = minuteur {
+            m.clear();
+        }
+    });
+
+    view! {
+        <Commandes />
+        <div class="scene">
+            <Visite />
+            <Carte />
+        </div>
+        <Raccourcis />
+        <div class="telephones" role="list">
+            {(0..NOMBRE).map(|p| view! { <Telephone personne=p /> }).collect_view()}
+        </div>
+        <ordinateur::Ordinateur />
+        <div class="bas">
+            <Infrastructure />
+            <Journal />
+        </div>
+        <Bandeau />
+    }
+}
+
+#[component]
+fn Commandes() -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let heure = move || {
+        etat.suivre();
+        date_lisible(lire(|m| m.heure()))
+    };
+    let avancer = move |duree: u64| {
+        etat.agir(|m| {
+            m.avancer(duree);
+            Ok(())
+        });
+    };
+    view! {
+        <div class="commandes">
+            <div class="horloge" aria-live="polite">
+                <span class="horloge-titre">"Heure simulée"</span>
+                <strong>{heure}</strong>
+            </div>
+            <div class="boutons-temps">
+                <button class="principal" on:click=move |_| etat.lecture.update(|l| *l = !*l)>
+                    {move || if etat.lecture.get() { "⏸ Pause" } else { "▶ Laisser filer le temps" }}
+                </button>
+                <button on:click=move |_| avancer(HEURE)>"+1 heure"</button>
+                <button on:click=move |_| avancer(JOUR)>"+1 jour"</button>
+                <button on:click=move |_| avancer(7 * JOUR)>"+1 semaine"</button>
+                <button class="discret" on:click=move |_| etat.reinitialiser(Monde::nouveau())>"Recommencer"</button>
+            </div>
+        </div>
+    }
+}
+
+#[component]
+fn Visite() -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let total = visite::ETAPES.len();
+    let etape = move || etat.etape.get().min(total);
+    let faire = move |_| {
+        let i = etat.etape.get_untracked();
+        if i >= total {
+            return;
+        }
+        let action = visite::ETAPES[i].action;
+        etat.lecture.set(false);
+        let attente = if visite::est_etape_photo(i) {
+            "Fabrication et allègement de la photo…"
+        } else {
+            "Un instant…"
+        };
+        etat.agir_plus_tard(attente, move |m| {
+            if visite::est_etape_photo(i) && m.photo_exemple.is_none() {
+                m.photo_exemple = medias::photo().ok();
+            }
+            action(m)
+        });
+        etat.etapes_faites.update(|f| *f = (*f).max(i + 1));
+        etat.etape.set(i + 1);
+    };
+    view! {
+        <section class="visite" aria-label="Visite guidée">
+            <div class="visite-tete">
+                <span class="pastille">
+                    {move || if etape() < total { format!("Étape {} sur {total}", etape() + 1) } else { "À vous de jouer".into() }}
+                </span>
+                <div class="progression" aria-hidden="true">
+                    {(0..total)
+                        .map(|i| view! { <span class:fait=move || { i < etat.etapes_faites.get() } class:ici=move || { i == etape() }></span> })
+                        .collect_view()}
+                </div>
+            </div>
+            {move || {
+                let i = etape();
+                if i < total {
+                    let e = &visite::ETAPES[i];
+                    view! {
+                        <h2>{e.titre}</h2>
+                        <p>{e.texte}</p>
+                        <div class="visite-actions">
+                            <button class="principal" on:click=faire disabled=move || etat.occupe.get().is_some()>
+                                {e.bouton}
+                            </button>
+                            <button class="discret" on:click=move |_| etat.etape.set(total)>"Passer la visite"</button>
+                        </div>
+                    }
+                        .into_any()
+                } else {
+                    view! {
+                        <h2>"Le réseau est à vous"</h2>
+                        <p>
+                            "Chaque téléphone fonctionne vraiment : publiez pour un groupe ou à la ronde, suivez un sujet, signalez, votez comme parrain, \
+                             mettez un profil en pause ou laissez filer le temps. Tout tourne dans votre navigateur, avec le même code Rust que l'appli."
+                        </p>
+                        <div class="visite-actions">
+                            <button class="principal" on:click=move |_| etat.reinitialiser(Monde::anime())>"Partir d'un réseau déjà animé"</button>
+                            <button class="discret" on:click=move |_| etat.reinitialiser(Monde::nouveau())>"Refaire la visite"</button>
+                        </div>
+                    }
+                        .into_any()
+                }
+            }}
+            {move || etat.occupe.get().map(|t| view! { <p class="occupe">{t}</p> })}
+        </section>
+    }
+}
+
+// --- Carte de la région ---
+
+/// Position des appareils sur la carte (viewBox 900 × 520).
+fn position(appareil: usize) -> (f64, f64) {
+    match appareil {
+        0 => (445.0, 292.0),  // Alice, Lausanne
+        1 => (342.0, 306.0),  // nœud perso d'Alice
+        2 => (540.0, 282.0),  // Bob, Lausanne
+        3 => (525.0, 190.0),  // Carole, Lausanne-Chailly
+        4 => (290.0, 215.0),  // David, Renens
+        5 => (650.0, 322.0),  // Emma, Pully
+        6 => (135.0, 318.0),  // Farid, Morges
+        7 => (800.0, 372.0),  // Gaëlle, Vevey
+        8 => (450.0, 72.0),   // Hugo, Yverdon
+        10 => (585.0, 118.0), // ordinateur lié
+        _ => (720.0, 115.0),  // relais communautaire
+    }
+}
+
+#[component]
+fn Carte() -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let liens = move || {
+        etat.suivre();
+        lire(|m| {
+            let mut lignes = Vec::new();
+            for a in 0..NOMBRE {
+                for b in (a + 1)..NOMBRE {
+                    if !m.personnes[a].debranchee && !m.personnes[b].debranchee && m.est_contact(a, b) {
+                        let ((x1, y1), (x2, y2)) = (position(m.telephone(a)), position(m.telephone(b)));
+                        let en_ligne = m.contacts(a).iter().any(|c| c.personne == Some(b) && !c.en_vrai);
+                        lignes.push(view! {
+                            <line class="lien" class:en-ligne=en_ligne x1=x1.to_string() y1=y1.to_string() x2=x2.to_string() y2=y2.to_string() />
+                        });
+                    }
+                }
+            }
+            lignes.collect_view()
+        })
+    };
+    let transferts = move || {
+        let version = etat.version.get();
+        lire(|m| {
+            m.transferts_du_tour()
+                .into_iter()
+                .map(|t| {
+                    let ((x1, y1), (x2, y2)) = (position(t.de), position(t.vers));
+                    let classe = match t.genre {
+                        GenreTransfert::Posts => "flux posts",
+                        GenreTransfert::Retraits => "flux retraits",
+                        GenreTransfert::Interne => "flux interne",
+                        GenreTransfert::Hebergement => "flux hebergement",
+                        GenreTransfert::Sujet => "flux sujet",
+                        GenreTransfert::Message => "flux message",
+                        GenreTransfert::Pilotage => "flux pilotage",
+                        GenreTransfert::Refus => "flux refus",
+                    };
+                    let chemin = format!("path('M {x1} {y1} L {x2} {y2}')");
+                    view! {
+                        <g class=classe data-v=version.to_string()>
+                            <line x1=x1.to_string() y1=y1.to_string() x2=x2.to_string() y2=y2.to_string() />
+                            <circle r="6" style=format!("offset-path:{chemin}") />
+                        </g>
+                    }
+                })
+                .collect_view()
+        })
+    };
+    let noeuds = move || {
+        etat.suivre();
+        lire(|m| {
+            (0..m.appareils.len())
+                .map(|i| {
+                    let app = &m.appareils[i];
+                    let (x, y) = position(i);
+                    let (posts, poids) = m.stockage(i);
+                    let pause = app.proprietaire.is_some_and(|p| app.type_appareil == TypeAppareil::Telephone && m.en_pause(p));
+                    let actif = app.en_ligne && !app.hors_service;
+                    let teinte = app.proprietaire.map(couleur).unwrap_or("#6b6b5e");
+                    let titre = match app.type_appareil {
+                        TypeAppareil::Telephone => app.proprietaire.map(|p| m.personnes[p].prenom.clone()).unwrap_or_default(),
+                        TypeAppareil::NoeudPerso => "Nœud perso".into(),
+                        TypeAppareil::Relais => "Relais communautaire".into(),
+                        TypeAppareil::Ordinateur => match app.proprietaire {
+                            Some(p) => format!("Ordinateur {}", simulation::de(&m.personnes[p].prenom)),
+                            None => "Ordinateur".into(),
+                        },
+                    };
+                    let detail = if app.hors_service {
+                        "a quitté le réseau".to_string()
+                    } else if !app.en_ligne {
+                        "en veille".to_string()
+                    } else if app.type_appareil == TypeAppareil::Ordinateur {
+                        if app.proprietaire.is_some() { "lié · ne stocke rien".to_string() } else { "pas encore lié".to_string() }
+                    } else if pause {
+                        "profil en pause".to_string()
+                    } else {
+                        format!("{posts} post{} · {}", if posts > 1 { "s" } else { "" }, taille(poids))
+                    };
+                    let aria = format!("{} : {}", app.nom, detail);
+                    let forme = match app.type_appareil {
+                        TypeAppareil::Telephone => view! {
+                            <rect x=(x - 11.0).to_string() y=(y - 18.0).to_string() width="22" height="36" rx="5" fill=teinte />
+                            <rect x=(x - 7.5).to_string() y=(y - 13.0).to_string() width="15" height="23" rx="2" class="ecran" />
+                        }
+                        .into_any(),
+                        TypeAppareil::NoeudPerso => view! {
+                            <rect x=(x - 20.0).to_string() y=(y - 12.0).to_string() width="40" height="24" rx="4" fill=teinte />
+                            <circle cx=(x - 10.0).to_string() cy=y.to_string() r="3" class="voyant" />
+                            <rect x=(x - 2.0).to_string() y=(y - 5.0).to_string() width="16" height="10" rx="2" class="ecran" />
+                        }
+                        .into_any(),
+                        TypeAppareil::Ordinateur => view! {
+                            <rect x=(x - 20.0).to_string() y=(y - 16.0).to_string() width="40" height="26" rx="3" fill=teinte />
+                            <rect x=(x - 16.0).to_string() y=(y - 12.0).to_string() width="32" height="18" rx="1" class="ecran" />
+                            <rect x=(x - 26.0).to_string() y=(y + 10.0).to_string() width="52" height="5" rx="2" fill=teinte />
+                        }
+                        .into_any(),
+                        TypeAppareil::Relais => view! {
+                            <rect x=(x - 26.0).to_string() y=(y - 15.0).to_string() width="52" height="30" rx="6" fill=teinte />
+                            <line x1=(x - 17.0).to_string() y1=(y - 5.0).to_string() x2=(x + 17.0).to_string() y2=(y - 5.0).to_string() class="fente" />
+                            <line x1=(x - 17.0).to_string() y1=(y + 5.0).to_string() x2=(x + 17.0).to_string() y2=(y + 5.0).to_string() class="fente" />
+                        }
+                        .into_any(),
+                    };
+                    let dy = if app.type_appareil == TypeAppareil::Telephone { 32.0 } else { 29.0 };
+                    view! {
+                        <g
+                            class="appareil"
+                            class:eteint=!actif
+                            class:pause=pause
+                            role="button"
+                            tabindex="0"
+                            aria-label=aria
+                            on:click=move |_| {
+                                etat.agir(|m| {
+                                    m.basculer_en_ligne(i);
+                                    Ok(())
+                                });
+                            }
+                        >
+                            {forme}
+                            <text x=x.to_string() y=(y + dy).to_string() class="nom" text-anchor="middle">{titre}</text>
+                            <text x=x.to_string() y=(y + dy + 14.0).to_string() class="detail" text-anchor="middle">{detail}</text>
+                        </g>
+                    }
+                })
+                .collect_view()
+        })
+    };
+    view! {
+        <section class="plan" aria-label="Carte du réseau">
+            <svg viewBox="0 0 900 520" role="img" aria-label="Les appareils de la région et leurs échanges, sans serveur central">
+                <g class="fond" aria-hidden="true">
+                    <path class="lac" d="M0 398 C 120 392, 200 404, 300 400 S 470 392, 560 400 S 720 410, 820 418 S 880 425, 900 430 L 900 520 L 0 520 Z" />
+                    <text x="560" y="470" class="nom-lac" text-anchor="middle">"Lac Léman"</text>
+                    <text x="450" y="30" class="ville">"Yverdon · 29 km"</text>
+                    <text x="290" y="168" class="ville" text-anchor="middle">"Renens"</text>
+                    <text x="135" y="272" class="ville" text-anchor="middle">"Morges"</text>
+                    <text x="470" y="370" class="ville" text-anchor="middle">"Lausanne"</text>
+                    <text x="650" y="384" class="ville" text-anchor="middle">"Pully"</text>
+                    <text x="800" y="438" class="ville" text-anchor="middle">"Vevey"</text>
+                    <g transform="translate(175 130)">
+                        <rect x="-5" y="2" width="10" height="26" rx="3" class="tronc" />
+                        <circle cx="0" cy="-8" r="22" class="feuillage" />
+                        <circle cx="-14" cy="6" r="13" class="feuillage clair" />
+                        <circle cx="15" cy="5" r="14" class="feuillage clair" />
+                        <circle cx="-6" cy="-16" r="3" class="fleur" />
+                        <circle cx="8" cy="-4" r="3" class="fleur" />
+                    </g>
+                    <text x="175" y="176" class="legende-place" text-anchor="middle">"Aucun serveur central"</text>
+                </g>
+                {liens}
+                {transferts}
+                {noeuds}
+            </svg>
+            <p class="legende">
+                <span><i class="cle posts"></i>"nouveaux posts"</span>
+                <span><i class="cle retraits"></i>"copies effacées"</span>
+                <span><i class="cle sujet"></i>"via un sujet ou le quartier"</span>
+                <span><i class="cle message"></i>"message direct"</span>
+                <span><i class="cle pilotage"></i>"ordre de l'ordinateur"</span>
+                <span><i class="cle interne"></i>"vers le nœud perso"</span>
+                <span><i class="cle hebergement"></i>"copie sur le relais"</span>
+                <span>"Pointillés : contacts. Touchez un appareil pour le mettre en veille."</span>
+            </p>
+        </section>
+    }
+}
+
+#[component]
+fn Raccourcis() -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    view! {
+        <nav class="raccourcis" aria-label="Aller à un téléphone">
+            {(0..NOMBRE)
+                .map(|p| {
+                    let prenom = lire(|m| m.personnes[p].prenom.clone());
+                    let ville = lire(|m| m.personnes[p].ville.clone());
+                    let alertes = move || {
+                        etat.suivre();
+                        lire(|m| {
+                            m.dossiers_a_juger(p).iter().filter(|d| d.etat == EtatDossier::EnExamen && !d.a_vote).count() + m.propositions_pour(p).len()
+                        })
+                    };
+                    view! {
+                        <button
+                            style=format!("--perso:{}", couleur(p))
+                            on:click=move |_| {
+                                if let Some(el) = document().get_element_by_id(&format!("tel-{p}")) {
+                                    let options = web_sys::ScrollIntoViewOptions::new();
+                                    options.set_behavior(web_sys::ScrollBehavior::Smooth);
+                                    options.set_block(web_sys::ScrollLogicalPosition::Nearest);
+                                    options.set_inline(web_sys::ScrollLogicalPosition::Start);
+                                    el.scroll_into_view_with_scroll_into_view_options(&options);
+                                }
+                            }
+                        >
+                            <span class="pastille-perso"></span>
+                            {prenom}
+                            <small>{ville}</small>
+                            {move || (alertes() > 0).then(|| view! { <b class="alerte">{alertes()}</b> })}
+                        </button>
+                    }
+                })
+                .collect_view()}
+        </nav>
+    }
+}
+
+// --- Téléphones ---
+
+#[derive(Clone, Copy, PartialEq)]
+enum Onglet {
+    Fil,
+    Rue,
+    Messages,
+    Reseau,
+    Explorer,
+    Publier,
+    Contacts,
+    Profil,
+}
+
+impl Onglet {
+    const TOUS: [(Onglet, &'static str, &'static str); 8] = [
+        (Onglet::Fil, "☰", "Fil"),
+        (Onglet::Rue, "⌂", "Rue"),
+        (Onglet::Messages, "✉", "Messages"),
+        (Onglet::Reseau, "⌖", "Réseau"),
+        (Onglet::Explorer, "#", "Explorer"),
+        (Onglet::Publier, "✎", "Publier"),
+        (Onglet::Contacts, "☺", "Contacts"),
+        (Onglet::Profil, "⚙", "Profil"),
+    ];
+}
+
+#[component]
+fn Telephone(personne: usize) -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let onglet = RwSignal::new(Onglet::Fil);
+    // Page d'une personne (vitrine et posts actuels), ouverte depuis la rue ou les contacts.
+    let page: RwSignal<Option<usize>> = RwSignal::new(None);
+    // Conversation ouverte dans l'onglet Messages.
+    let discussion: RwSignal<Option<usize>> = RwSignal::new(None);
+    let tel = lire(|m| m.telephone(personne));
+    let prenom = lire(|m| m.personnes[personne].prenom.clone());
+    let nom = lire(|m| m.personnes[personne].nom.clone());
+    let en_ligne = move || {
+        etat.suivre();
+        lire(|m| m.appareils[tel].en_ligne)
+    };
+    // Mémo : les onglets ne sont recréés que si ce booléen change, pas à chaque tour
+    // de simulation (sinon leur état local, filtre ou saisie, serait perdu).
+    let parti = Memo::new(move |_| {
+        etat.suivre();
+        lire(|m| m.personnes[personne].debranchee)
+    });
+    let pause = move || {
+        etat.suivre();
+        lire(|m| !m.personnes[personne].debranchee && m.en_pause(personne))
+    };
+    let sous_titre = move || {
+        etat.suivre();
+        lire(|m| {
+            let parrains: Vec<String> = m.parrains(personne).iter().map(|n| prenom_de(n)).collect();
+            let ville = &m.personnes[personne].ville;
+            if parrains.is_empty() {
+                format!("{ville} · pas encore parrainé·e")
+            } else {
+                format!("{ville} · parrainé·e par {}", parrains.join(", "))
+            }
+        })
+    };
+    let heure_courte = move || {
+        etat.suivre();
+        let d = date_lisible(lire(|m| m.heure()));
+        d.rsplit(' ').next().unwrap_or("").to_string()
+    };
+    let alertes = move || {
+        etat.suivre();
+        lire(|m| {
+            m.dossiers_a_juger(personne)
+                .iter()
+                .filter(|d| d.etat == EtatDossier::EnExamen && !d.a_vote)
+                .count()
+        })
+    };
+    let alertes_contacts = move || {
+        etat.suivre();
+        lire(|m| m.propositions_pour(personne).len())
+    };
+    let non_lus = move || {
+        etat.suivre();
+        lire(|m| {
+            if m.personnes[personne].debranchee {
+                0
+            } else {
+                m.non_lus(personne)
+            }
+        })
+    };
+    let pastille = move |o: Onglet| match o {
+        Onglet::Profil => alertes(),
+        Onglet::Contacts => alertes_contacts(),
+        Onglet::Messages => non_lus(),
+        _ => 0,
+    };
+    view! {
+        <article
+            class="telephone"
+            id=format!("tel-{personne}")
+            role="listitem"
+            style=format!("--perso:{}", couleur(personne))
+            class:dort=move || !en_ligne()
+        >
+            <div class="barre-etat">
+                <span>{heure_courte}</span>
+                <span class="encoche"></span>
+                <span>{move || if en_ligne() { "● en ligne" } else { "○ veille" }}</span>
+            </div>
+            <header class="tel-tete">
+                <span class="avatar">{prenom.chars().next().unwrap_or('?').to_string()}</span>
+                <div class="tel-nom">
+                    <strong>{nom}</strong>
+                    <small>{sous_titre}</small>
+                </div>
+                <button
+                    class="veille"
+                    title="Mettre en veille ou réveiller ce téléphone"
+                    disabled=move || parti.get()
+                    on:click=move |_| {
+                        etat.agir(|m| {
+                            m.basculer_en_ligne(tel);
+                            Ok(())
+                        });
+                    }
+                >
+                    {move || if en_ligne() { "Veille" } else { "Réveiller" }}
+                </button>
+            </header>
+            {move || pause().then(|| view! { <p class="bandeau-pause">"Profil en pause : personne ne voit vos posts"</p> })}
+            <nav class="onglets" aria-label="Onglets">
+                {Onglet::TOUS
+                    .into_iter()
+                    .map(|(o, icone, nom)| {
+                        view! {
+                            <button
+                                class:actif=move || onglet.get() == o
+                                aria-label=nom
+                                on:click=move |_| {
+                                    if o == Onglet::Rue {
+                                        page.set(None);
+                                    }
+                                    onglet.set(o)
+                                }
+                            >
+                                <span class="icone" aria-hidden="true">{icone}</span>
+                                <span class="libelle">{nom}</span>
+                                {move || (pastille(o) > 0).then(|| view! { <b class="alerte">{pastille(o)}</b> })}
+                            </button>
+                        }
+                    })
+                    .collect_view()}
+            </nav>
+            <div class="tel-corps">
+                {move || {
+                    if parti.get() {
+                        return view! {
+                            <div class="vide">
+                                <strong>"Compte débranché"</strong>
+                                <p>"Il ne reste rien de ce compte dans le réseau : ni posts, ni copies, ni profil."</p>
+                            </div>
+                        }
+                        .into_any();
+                    }
+                    match onglet.get() {
+                        Onglet::Fil => view! { <Fil personne=personne /> }.into_any(),
+                        Onglet::Rue => view! { <Rue personne=personne page=page /> }.into_any(),
+                        Onglet::Messages => view! { <Messages personne=personne discussion=discussion /> }.into_any(),
+                        Onglet::Reseau => view! { <Reseau personne=personne /> }.into_any(),
+                        Onglet::Explorer => view! { <Explorer personne=personne /> }.into_any(),
+                        Onglet::Publier => view! { <Publier personne=personne onglet=onglet /> }.into_any(),
+                        Onglet::Contacts => view! { <Contacts personne=personne onglet=onglet page=page discussion=discussion /> }.into_any(),
+                        Onglet::Profil => view! { <Profil personne=personne /> }.into_any(),
+                    }
+                }}
+            </div>
+        </article>
+    }
+}
+
+/// Filtre du fil : un nom et des hashtags.
+type Filtre = Option<(String, Vec<String>)>;
+
+#[component]
+fn Fil(personne: usize) -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let filtre: RwSignal<Filtre> = RwSignal::new(None);
+    let edition: RwSignal<Option<(String, String)>> = RwSignal::new(None);
+    let signalement: RwSignal<Option<String>> = RwSignal::new(None);
+    let puces = move || {
+        etat.suivre();
+        let (groupes, sujets) = lire(|m| (m.groupes_interets(personne), m.sujets_suivis(personne)));
+        let mut puces: Vec<(String, Vec<String>)> =
+            vec![("📍 Autour de moi".into(), vec![simulation::FILTRE_AUTOUR.into()])];
+        puces.extend(groupes);
+        for s in sujets {
+            puces.push((format!("#{s}"), vec![s]));
+        }
+        puces
+    };
+    view! {
+        <div class="fil">
+            {move || {
+                let puces = puces();
+                (!puces.is_empty())
+                    .then(|| {
+                        view! {
+                            <div class="puces">
+                                <button class:actif=move || filtre.with(|f| f.is_none()) on:click=move |_| filtre.set(None)>"Tout"</button>
+                                {puces
+                                    .into_iter()
+                                    .map(|(nom, tags)| {
+                                        let n2 = nom.clone();
+                                        view! {
+                                            <button
+                                                class:actif=move || filtre.with(|f| f.as_ref().is_some_and(|(x, _)| *x == n2))
+                                                on:click=move |_| filtre.set(Some((nom.clone(), tags.clone())))
+                                            >
+                                                {nom.clone()}
+                                            </button>
+                                        }
+                                    })
+                                    .collect_view()}
+                            </div>
+                        }
+                    })
+            }}
+            {move || {
+                etat.suivre();
+                let tags = filtre.get().map(|(_, t)| t);
+                let (posts, maintenant) = lire(|m| (m.fil(personne, tags.as_deref()), m.heure()));
+                if posts.is_empty() {
+                    return view! {
+                        <div class="vide">
+                            <strong>"Rien pour l'instant"</strong>
+                            <p>"Le fil ne montre que vos posts, ceux de vos contacts, les sujets que vous suivez et, si vous le suivez, votre quartier. Du plus récent au plus ancien : pas d'algorithme, pas de publicité."</p>
+                        </div>
+                    }
+                    .into_any();
+                }
+                posts.into_iter().map(|v| carte(personne, v, maintenant, edition, signalement)).collect_view().into_any()
+            }}
+        </div>
+    }
+}
+
+fn carte(
+    personne: usize,
+    v: VuePost,
+    maintenant: u64,
+    edition: RwSignal<Option<(String, String)>>,
+    signalement: RwSignal<Option<String>>,
+) -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let image = v.media.as_ref().and_then(|m| {
+        let cle = v.id_origine.clone();
+        medias::url(&cle, m.est_gif, || lire(|monde| monde.media(personne, &cle)))
+    });
+    let teinte = v.auteur_personne.map(couleur).unwrap_or("#777");
+    let chaine = (!v.chaine.is_empty()).then(|| {
+        let prenoms: Vec<String> = v.chaine.iter().map(|n| prenom_de(n)).collect();
+        format!("Relayé par {}", prenoms.join(" → "))
+    });
+    let expiration = v.expire_dans.map(|ms| format!("expire dans {}", duree_lisible(ms)));
+    let id = v.id.clone();
+    let est_relais_a_moi = v.de_moi && !v.chaine.is_empty();
+    let original_a_moi = v.de_moi && v.chaine.is_empty();
+    let media_info = v.media.as_ref().map(|m| {
+        format!(
+            "{} · {}×{} · {}",
+            if m.est_gif { "GIF" } else { "Photo" },
+            m.largeur,
+            m.hauteur,
+            taille(m.octets)
+        )
+    });
+    let (id_edit, id_sig) = (id.clone(), id.clone());
+    let texte_initial = v.texte.clone();
+    let en_edition = move || edition.with(|e| e.as_ref().is_some_and(|(i, _)| *i == id_edit));
+    let en_signalement = move || signalement.with(|s| s.as_deref() == Some(id_sig.as_str()));
+    let (id1, id2, id3, id4, id5, id6) = (id.clone(), id.clone(), id.clone(), id.clone(), id.clone(), id.clone());
+    let raison = v.raison_pas_relais.clone().unwrap_or_default();
+    let auteur_personne = v.auteur_personne;
+    view! {
+        <div
+            class="carte"
+            class:indirect=!v.lien_direct
+            class:sujet=v.via_sujet
+            class:retenu=v.suspendu || v.en_moderation
+            style=format!("--auteur:{teinte}")
+        >
+            {chaine.map(|c| view! { <p class="chaine">"↻ " {c}</p> })}
+            {v.commentaire.clone().map(|c| view! { <p class="commentaire">"« " {c} " »"</p> })}
+            <div class="carte-tete">
+                <span class="point"></span>
+                <strong>{if original_a_moi { "Vous".to_string() } else { v.auteur.clone() }}</strong>
+                <span class="quand">{il_y_a(maintenant, v.horodatage)}</span>
+            </div>
+            {(!original_a_moi).then(|| view! { <p class="confiance">{v.confiance.clone()}</p> })}
+            {original_a_moi.then(|| view! { <p class="pour">"Pour : " {v.audience.clone()}</p> })}
+            {v.etat.clone().map(|e| view! { <p class="etat-post">{e}</p> })}
+            {v.signale_par_proche.then(|| view! { <p class="avertissement">"Signalé par un de vos proches (déjà jugé acceptable par les parrains)"</p> })}
+            {move || {
+                if en_edition() {
+                    let i = id1.clone();
+                    view! {
+                        <div class="edition">
+                            <textarea
+                                rows="4"
+                                maxlength="500"
+                                prop:value=move || edition.with(|e| e.as_ref().map(|(_, t)| t.clone()).unwrap_or_default())
+                                on:input=move |ev| edition.update(|e| if let Some((_, t)) = e { *t = event_target_value(&ev) })
+                            ></textarea>
+                            <div class="actions">
+                                <button
+                                    class="principal"
+                                    on:click=move |_| {
+                                        let texte = edition.with_untracked(|e| e.as_ref().map(|(_, t)| t.clone()).unwrap_or_default());
+                                        let id = i.clone();
+                                        if etat.agir_et_propager(move |m| m.modifier(personne, &id, &texte)).is_some() {
+                                            edition.set(None);
+                                        }
+                                    }
+                                >
+                                    "Enregistrer"
+                                </button>
+                                <button class="discret" on:click=move |_| edition.set(None)>"Annuler"</button>
+                            </div>
+                        </div>
+                    }
+                    .into_any()
+                } else {
+                    (!texte_initial.is_empty()).then(|| view! { <p class="texte">{texte_initial.clone()}</p> }).into_any()
+                }
+            }}
+            {image.map(|src| view! { <img src=src alt="" loading="lazy" /> })}
+            {media_info.map(|i| view! { <p class="media-info">{i}</p> })}
+            <div class="badges">
+                {v.sujets.iter().map(|s| view! { <span class="badge sujet">{format!("#{s} · public")}</span> }).collect_view()}
+                {v.modifie.then(|| view! { <span class="badge">"Modifié"</span> })}
+                {(!v.relayable).then(|| view! { <span class="badge cadenas">"🔒 Non relayable"</span> })}
+                {v.en_vitrine.then(|| view! { <span class="badge vitrine">"★ En vitrine"</span> })}
+                {v.juge_acceptable.then(|| view! { <span class="badge juge">"Jugé acceptable"</span> })}
+                {expiration.map(|e| view! { <span class="badge discret">{e}</span> })}
+                <span class="badge discret">{taille(v.poids)}</span>
+            </div>
+            <div class="actions">
+                {(!v.de_moi)
+                    .then(|| {
+                        view! {
+                            <button
+                                disabled=!v.peut_relayer
+                                title=if v.peut_relayer { "Relayer vers vos contacts".to_string() } else { raison.clone() }
+                                on:click=move |_| {
+                                    let id = id2.clone();
+                                    etat.agir_et_propager(move |m| m.relayer(personne, &id, ""));
+                                }
+                            >
+                                "↻ Relayer"
+                            </button>
+                            <button class="discret" on:click=move |_| signalement.set(Some(id3.clone()))>"Signaler"</button>
+                        }
+                    })}
+                {(v.via_sujet && auteur_personne.is_some())
+                    .then(|| {
+                        let a = auteur_personne.unwrap_or(0);
+                        view! {
+                            <button on:click=move |_| { etat.agir(move |m| m.proposer_contact(personne, a)); }>"Proposer un contact"</button>
+                        }
+                    })}
+                {auteur_personne
+                    .filter(|&a| a != personne && !v.de_moi && !v.via_sujet)
+                    .map(|a| {
+                        view! {
+                            <button class="discret" title="Ne plus voir ses posts (il ou elle ne le saura pas)" on:click=move |_| { etat.agir(move |m| m.masquer(personne, a, true)); }>
+                                "Masquer"
+                            </button>
+                        }
+                    })}
+                {original_a_moi
+                    .then(|| {
+                        let (dedans, suspendu, moderation) = (v.en_vitrine, v.suspendu, v.en_moderation);
+                        let texte = v.texte.clone();
+                        let (i_vitrine, i_susp, i_suppr) = (id4.clone(), id5.clone(), id6.clone());
+                        let i_edit = id.clone();
+                        view! {
+                            <button on:click=move |_| edition.set(Some((i_edit.clone(), texte.clone())))>"Modifier"</button>
+                            {(!moderation)
+                                .then(|| {
+                                    view! {
+                                        <button on:click=move |_| {
+                                            let id = i_susp.clone();
+                                            etat.agir_et_propager(move |m| m.suspendre(personne, &id, !suspendu));
+                                        }>{if suspendu { "Réactiver" } else { "Suspendre" }}</button>
+                                    }
+                                })}
+                            {(!suspendu && !moderation)
+                                .then(|| {
+                                    view! {
+                                        <button on:click=move |_| {
+                                            let id = i_vitrine.clone();
+                                            etat.agir_et_propager(move |m| m.basculer_vitrine(personne, &id).map(|_| ()));
+                                        }>{if dedans { "Sortir de la vitrine" } else { "★ Vitrine" }}</button>
+                                    }
+                                })}
+                            <button class="discret" on:click=move |_| {
+                                let id = i_suppr.clone();
+                                etat.agir_et_propager(move |m| m.retirer(personne, &id));
+                            }>"Supprimer"</button>
+                        }
+                    })}
+                {est_relais_a_moi
+                    .then(|| {
+                        let i = id.clone();
+                        view! {
+                            <button class="discret" on:click=move |_| {
+                                let id = i.clone();
+                                etat.agir_et_propager(move |m| m.retirer(personne, &id));
+                            }>"Retirer mon relais"</button>
+                        }
+                    })}
+            </div>
+            {move || {
+                en_signalement()
+                    .then(|| {
+                        let id = id.clone();
+                        view! {
+                            <div class="signalement">
+                                <p>"Pourquoi signaler ce post ? Il sera suspendu partout et jugé par les parrains de son auteur."</p>
+                                {["Propos blessants", "Arnaque ou spam", "Faux ou trompeur", "Autre problème"]
+                                    .into_iter()
+                                    .map(|motif| {
+                                        let id = id.clone();
+                                        view! {
+                                            <button on:click=move |_| {
+                                                let id = id.clone();
+                                                if etat.agir_et_propager(move |m| m.signaler(personne, &id, motif)).is_some() {
+                                                    signalement.set(None);
+                                                }
+                                            }>{motif}</button>
+                                        }
+                                    })
+                                    .collect_view()}
+                                <button class="discret" on:click=move |_| signalement.set(None)>"Annuler"</button>
+                            </div>
+                        }
+                    })
+            }}
+        </div>
+    }
+}
+
+#[component]
+fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let texte = RwSignal::new(String::new());
+    let relayable = RwSignal::new(true);
+    let niveaux: [RwSignal<u8>; 4] = std::array::from_fn(|_| RwSignal::new(0u8));
+    let rayon = RwSignal::new(0u16);
+    let sujets = RwSignal::new(String::new());
+    let media: RwSignal<Option<(usize, Arc<Media>)>> = RwSignal::new(None);
+    let attente = RwSignal::new(None::<String>);
+    let limite = noyau::limites::TEXTE_MAX_CARACTERES;
+    let compte = move || texte.with(|t| t.chars().count());
+
+    let audience = move || {
+        let cercles: Vec<Cercle> = Groupe::TOUS
+            .iter()
+            .zip(niveaux.iter())
+            .filter_map(|(g, n)| {
+                let n = n.get();
+                (n > 0).then_some(Cercle { groupe: *g, niveau: n })
+            })
+            .collect();
+        let r = rayon.get();
+        let liste: Vec<String> = sujets
+            .get()
+            .split([',', ' '])
+            .map(noyau::normaliser_sujet)
+            .filter(|s| !s.is_empty())
+            .collect();
+        Audience {
+            cercles,
+            rayon_km: (r > 0).then_some(r),
+            sujets: liste,
+        }
+    };
+    let cercles_choisis = move || niveaux.iter().any(|n| n.get() > 0);
+    let cercles_choisis_hors = move || niveaux.iter().any(|n| n.get_untracked() > 0);
+    let suggestions = move || {
+        let deja = sujets.get();
+        noyau::hashtags(&texte.get())
+            .into_iter()
+            .filter(|h| !deja.contains(h.as_str()))
+            .collect::<Vec<_>>()
+    };
+
+    let charger_exemple = move |gif: bool| {
+        attente.set(Some(if gif {
+            "Fabrication et allègement du GIF…".into()
+        } else {
+            "Fabrication et allègement de la photo…".into()
+        }));
+        set_timeout(
+            move || {
+                match if gif { medias::gif() } else { medias::photo() } {
+                    Ok((poids, m)) => media.set(Some((poids, Arc::new(m)))),
+                    Err(e) => etat.informer(e.to_string(), true),
+                }
+                attente.set(None);
+            },
+            Duration::from_millis(40),
+        );
+    };
+
+    let choisir_fichier = move |ev: leptos::ev::Event| {
+        let entree: web_sys::HtmlInputElement = event_target(&ev);
+        let Some(fichier) = entree.files().and_then(|f| f.get(0)) else {
+            return;
+        };
+        attente.set(Some(format!("Allègement de « {} »…", fichier.name())));
+        spawn_local(async move {
+            let octets = match wasm_bindgen_futures::JsFuture::from(fichier.array_buffer()).await {
+                Ok(t) => js_sys::Uint8Array::new(&t).to_vec(),
+                Err(_) => {
+                    etat.informer("Impossible de lire ce fichier", true);
+                    attente.set(None);
+                    return;
+                }
+            };
+            set_timeout(
+                move || {
+                    match noyau::media::preparer(&octets) {
+                        Ok(m) => media.set(Some((octets.len(), Arc::new(m)))),
+                        Err(e) => etat.informer(premiere_majuscule(&e.to_string()), true),
+                    }
+                    attente.set(None);
+                },
+                Duration::from_millis(30),
+            );
+        });
+    };
+
+    let publier = move |_| {
+        let contenu = texte.get_untracked();
+        let m = media.get_untracked();
+        let aud = audience();
+        let rel = relayable.get_untracked();
+        let fait = etat.agir_et_propager(move |monde| {
+            let (poids, med) = match m {
+                Some((p, a)) => (Some(p), Some((*a).clone())),
+                None => (None, None),
+            };
+            monde.publier_media(personne, &contenu, med, poids, rel, aud)
+        });
+        if let Some(publication) = fait {
+            match (publication.poids_fichier, publication.media.as_ref()) {
+                (Some(avant), Some(apres)) => etat.informer(
+                    format!(
+                        "Publié. {} : {} → {}",
+                        if apres.est_gif {
+                            "GIF allégé"
+                        } else {
+                            "Photo allégée"
+                        },
+                        taille(avant),
+                        taille(apres.octets)
+                    ),
+                    false,
+                ),
+                _ => etat.informer(format!("Publié ({}).", taille(publication.poids_post)), false),
+            }
+            texte.set(String::new());
+            media.set(None);
+            sujets.set(String::new());
+            onglet.set(Onglet::Fil);
+        }
+    };
+
+    view! {
+        <div class="publier">
+            <label class="sr" for=format!("texte-{personne}")>"Votre message"</label>
+            <textarea
+                id=format!("texte-{personne}")
+                rows="4"
+                maxlength=limite.to_string()
+                placeholder="Quoi de neuf ? Les #hashtags aident à retrouver vos posts."
+                prop:value=move || texte.get()
+                on:input=move |ev| texte.set(event_target_value(&ev))
+            ></textarea>
+            <p class="compteur" class:presque=move || { compte() > limite - 50 }>{move || format!("{} / {limite}", compte())}</p>
+            {move || {
+                media.get().map(|(avant, m)| {
+                    let info = format!("{} → {} · {}×{}", taille(avant), taille(m.donnees.len()), m.largeur, m.hauteur);
+                    view! {
+                        <div class="apercu">
+                            <img src=medias::url_directe(&m) alt="Aperçu" />
+                            <p>"Allégé : " {info}</p>
+                            <button class="discret" on:click=move |_| media.set(None)>"Retirer"</button>
+                        </div>
+                    }
+                })
+            }}
+            {move || attente.get().map(|t| view! { <p class="occupe">{t}</p> })}
+            <div class="choix-media">
+                <button on:click=move |_| charger_exemple(false)>"Photo d'exemple"</button>
+                <button on:click=move |_| charger_exemple(true)>"GIF d'exemple"</button>
+                <label class="bouton">
+                    "Votre image…"
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" on:change=choisir_fichier />
+                </label>
+            </div>
+            <fieldset class="audience">
+                <legend>"Qui le voit ?"</legend>
+                <div class="grille-groupes">
+                    {Groupe::TOUS
+                        .iter()
+                        .zip(niveaux)
+                        .map(|(g, n)| {
+                            view! {
+                                <label>
+                                    <span>{g.nom()}</span>
+                                    <select
+                                        on:change=move |ev| {
+                                            let avant = cercles_choisis_hors();
+                                            n.set(event_target_value(&ev).parse().unwrap_or(0));
+                                            // Premier groupe choisi : relais désactivé par défaut, à autoriser exprès.
+                                            if !avant && cercles_choisis_hors() {
+                                                relayable.set(false);
+                                            }
+                                        }
+                                        prop:value=move || n.get().to_string()
+                                    >
+                                        <option value="0">"—"</option>
+                                        <option value="1">"niveau 1"</option>
+                                        <option value="2">"jusqu'au 2"</option>
+                                        <option value="3">"jusqu'au 3"</option>
+                                    </select>
+                                </label>
+                            }
+                        })
+                        .collect_view()}
+                    <label>
+                        <span>"À la ronde"</span>
+                        <select on:change=move |ev| rayon.set(event_target_value(&ev).parse().unwrap_or(0)) prop:value=move || rayon.get().to_string()>
+                            <option value="0">"—"</option>
+                            {RAYONS_KM.iter().map(|r| view! { <option value=r.to_string()>{format!("{r} km")}</option> }).collect_view()}
+                        </select>
+                    </label>
+                </div>
+                <label class="sujets">
+                    <span>"Publier aussi sur un sujet (public)"</span>
+                    <input
+                        type="text"
+                        placeholder="ex. rust, jardin"
+                        prop:disabled=cercles_choisis
+                        prop:value=move || sujets.get()
+                        on:input=move |ev| sujets.set(event_target_value(&ev))
+                    />
+                </label>
+                {move || {
+                    let s = suggestions();
+                    (!s.is_empty() && !cercles_choisis())
+                        .then(|| {
+                            view! {
+                                <div class="suggestions">
+                                    {s.into_iter()
+                                        .map(|h| {
+                                            let h2 = h.clone();
+                                            view! {
+                                                <button class="discret" on:click=move |_| sujets.update(|x| { if !x.is_empty() { x.push_str(", "); } x.push_str(&h2); })>
+                                                    {format!("+ #{h}")}
+                                                </button>
+                                            }
+                                        })
+                                        .collect_view()}
+                                </div>
+                            }
+                        })
+                }}
+                <p class="resume">"Destinataires : " <strong>{move || audience().decrire()}</strong></p>
+            </fieldset>
+            <label class="interrupteur">
+                <input type="checkbox" prop:checked=move || relayable.get() on:change=move |ev| relayable.set(event_target_checked(&ev)) />
+                <span>
+                    {move || match (cercles_choisis(), relayable.get()) {
+                        (true, true) => "Relais autorisé : vos proches pourront le faire circuler au-delà du groupe",
+                        (true, false) => "Autoriser le relais (pour l'instant, il reste dans le groupe)",
+                        _ => "Autoriser le relais",
+                    }}
+                </span>
+            </label>
+            {move || {
+                etat.suivre();
+                let a = audience();
+                let public = a.publie_au_quartier() || !a.sujets.is_empty();
+                let sans_parrain = lire(|m| m.parrains(personne).is_empty());
+                if public && sans_parrain {
+                    Some(view! { <p class="etat-post">"Vous n'êtes pas encore parrainé·e : seuls vos contacts verront ce post. Il ne partira ni dans « Autour de moi » ni sur un sujet tant que personne ne s'est porté garant de vous."</p> }.into_any())
+                } else if a.publie_au_quartier() {
+                    Some(view! { <p class="note">"📍 Publié aussi dans « Autour de moi » : les voisins parrainés inscrits dans ce rayon le verront, même sans vous connaître."</p> }.into_any())
+                } else {
+                    None
+                }
+            }}
+            <button
+                class="principal large"
+                disabled=move || (texte.with(|t| t.trim().is_empty()) && media.with(|m| m.is_none())) || attente.get().is_some()
+                on:click=publier
+            >
+                "Publier"
+            </button>
+        </div>
+    }
+}
+
+fn groupe_depuis(code: &str) -> Option<Groupe> {
+    Groupe::TOUS.iter().copied().find(|g| g.nom() == code)
+}
+
+#[component]
+fn Contacts(
+    personne: usize,
+    onglet: RwSignal<Onglet>,
+    page: RwSignal<Option<usize>>,
+    discussion: RwSignal<Option<usize>>,
+) -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    view! {
+        <div class="contacts">
+            {move || {
+                etat.suivre();
+                let (contacts, a_rencontrer, propositions, moi) = lire(|m| {
+                    let contacts = m.contacts(personne);
+                    let a_rencontrer: Vec<(usize, String)> = (0..NOMBRE)
+                        .filter(|&p| p != personne && !m.personnes[p].debranchee && !contacts.iter().any(|c| c.personne == Some(p) && c.en_vrai))
+                        .map(|p| (p, m.personnes[p].prenom.clone()))
+                        .collect();
+                    let propositions: Vec<(usize, String)> = m.propositions_pour(personne).into_iter().map(|p| (p, m.personnes[p].nom.clone())).collect();
+                    (contacts, a_rencontrer, propositions, m.personnes[personne].nom.clone())
+                });
+                view! {
+                    {(!propositions.is_empty()).then(|| view! {
+                        <h3>"Propositions de contact"</h3>
+                        {propositions.into_iter().map(|(p, nom)| view! {
+                            <div class="proposition">
+                                <p>{format!("{nom} vous a croisé·e sur un sujet et propose de faire connaissance.")}</p>
+                                <button class="principal" on:click=move |_| { etat.agir(move |m| m.repondre_proposition(personne, p, true)); }>"Accepter"</button>
+                                <button class="discret" on:click=move |_| { etat.agir(move |m| m.repondre_proposition(personne, p, false)); }>"Décliner"</button>
+                            </div>
+                        }).collect_view()}
+                    })}
+                    <h3>{format!("Contacts ({})", contacts.len())}</h3>
+                    {contacts.is_empty().then(|| view! { <p class="note">"On n'ajoute que des gens rencontrés en vrai, ou acceptés depuis un sujet."</p> })}
+                    <ul>
+                        {contacts
+                            .into_iter()
+                            .map(|c| {
+                                let cible = c.personne;
+                                let prenoms: Vec<String> = c.parrains.iter().map(|n| prenom_de(n)).collect();
+                                let parrains = if prenoms.is_empty() { "pas encore parrainé·e".to_string() } else { format!("parrainé·e par {}", prenoms.join(", ")) };
+                                let distance = c.distance_km.map(|d| format!(" · {:.0} km", d)).unwrap_or_default();
+                                let deja_garant = c.parrains.iter().any(|p| *p == moi);
+                                let (masque, restreint, en_vrai, groupe, niveau) = (c.masque, c.restreint, c.en_vrai, c.groupe, c.niveau);
+                                let etiquettes = [
+                                    (!en_vrai).then_some("connu·e en ligne"),
+                                    c.en_pause.then_some("profil en pause"),
+                                    masque.then_some("masqué·e"),
+                                    restreint.then_some("restreint·e"),
+                                ]
+                                .into_iter()
+                                .flatten()
+                                .collect::<Vec<_>>()
+                                .join(" · ");
+                                view! {
+                                    <li>
+                                        <span class="point" style=format!("background:{}", cible.map(couleur).unwrap_or("#888"))></span>
+                                        <div>
+                                            <strong>{c.nom.clone()}</strong>
+                                            <small>{format!("{}{distance} · {parrains}", c.ville)}</small>
+                                            {(!etiquettes.is_empty()).then(|| view! { <small class="protege">{etiquettes}</small> })}
+                                        </div>
+                                        {cible.map(|cible| {
+                                            view! {
+                                                <div class="classement">
+                                                    <select
+                                                        aria-label="Groupe"
+                                                        prop:value=groupe.map(|g| g.nom()).unwrap_or("").to_string()
+                                                        on:change=move |ev| {
+                                                            let g = groupe_depuis(&event_target_value(&ev));
+                                                            etat.agir_et_propager(move |m| m.classer(personne, cible, g, niveau));
+                                                        }
+                                                    >
+                                                        <option value="">"Sans groupe"</option>
+                                                        {Groupe::TOUS.iter().map(|g| view! { <option value=g.nom()>{g.nom()}</option> }).collect_view()}
+                                                    </select>
+                                                    <select
+                                                        aria-label="Niveau"
+                                                        prop:value=niveau.to_string()
+                                                        on:change=move |ev| {
+                                                            let n: u8 = event_target_value(&ev).parse().unwrap_or(3);
+                                                            etat.agir_et_propager(move |m| m.classer(personne, cible, groupe, n));
+                                                        }
+                                                    >
+                                                        <option value="1">"Niveau 1 · proche"</option>
+                                                        <option value="2">"Niveau 2"</option>
+                                                        <option value="3">"Niveau 3 · éloigné"</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mini-actions">
+                                                    <button on:click=move |_| { page.set(Some(cible)); onglet.set(Onglet::Rue); }>"Sa vitrine"</button>
+                                                    <button on:click=move |_| { discussion.set(Some(cible)); etat.agir(move |m| { m.marquer_lu(personne, cible); Ok(()) }); onglet.set(Onglet::Messages); }>"Écrire"</button>
+                                                    {(en_vrai && !deja_garant).then(|| view! {
+                                                        <button title="Se porter garant de cette personne" on:click=move |_| { etat.agir(move |m| m.parrainer(personne, cible)); }>"Parrainer"</button>
+                                                    })}
+                                                    <button
+                                                        class="discret"
+                                                        title="Restreindre : plus rien ne lui est envoyé, et ce qu'il ou elle a déjà disparaît"
+                                                        on:click=move |_| { etat.agir_et_propager(move |m| m.restreindre(personne, cible, !restreint)); }
+                                                    >
+                                                        {if restreint { "Ne plus restreindre" } else { "Restreindre" }}
+                                                    </button>
+                                                    {masque.then(|| view! {
+                                                        <button class="discret" on:click=move |_| { etat.agir_et_propager(move |m| m.masquer(personne, cible, false)); }>"Démasquer"</button>
+                                                    })}
+                                                </div>
+                                            }
+                                        })}
+                                    </li>
+                                }
+                            })
+                            .collect_view()}
+                    </ul>
+                    {(!a_rencontrer.is_empty()).then(|| view! {
+                        <h3>"Rencontrer en vrai"</h3>
+                        <p class="note">"Scanner mutuellement vos QR codes, en face à face :"</p>
+                        <div class="rencontres">
+                            {a_rencontrer
+                                .into_iter()
+                                .map(|(p, n)| view! {
+                                    <button style=format!("--perso:{}", couleur(p)) on:click=move |_| { etat.agir_et_propager(move |m| m.rencontrer(personne, p)); }>
+                                        {format!("Rencontrer {n}")}
+                                    </button>
+                                })
+                                .collect_view()}
+                        </div>
+                    })}
+                }
+            }}
+        </div>
+    }
+}
+
+#[component]
+fn Profil(personne: usize) -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let nouveau_sujet = RwSignal::new(String::new());
+    let nom_groupe = RwSignal::new(String::new());
+    let tags_groupe = RwSignal::new(String::new());
+    let propositions_vote = RwSignal::new(String::from("Reformule sans viser personne"));
+    let phrase = RwSignal::new(String::new());
+    let scan = RwSignal::new(false);
+    let fichier: RwSignal<Option<String>> = RwSignal::new(None);
+    view! {
+        <div class="profil">
+            {move || {
+                etat.suivre();
+                let (score, sauvegarde) = lire(|m| (m.score(personne), m.sauvegarde_de(personne)));
+                let (lies, code_ordi) = lire(|m| (m.appareils_lies(personne), m.code_ordinateur()));
+                let (pause, parrains, a_juger, mes_dossiers, sujets, groupes) = lire(|m| {
+                    (
+                        m.en_pause(personne),
+                        m.parrains(personne),
+                        m.dossiers_a_juger(personne),
+                        m.mes_dossiers(personne),
+                        m.sujets_suivis(personne),
+                        m.groupes_interets(personne),
+                    )
+                });
+                view! {
+                    <div class="interrupteur-general" class:pause=pause>
+                        <div>
+                            <strong>{if pause { "Profil en pause" } else { "Profil actif" }}</strong>
+                            <small>{if pause { "Personne ne voit vos posts ni votre profil." } else { "Un geste suffit pour tout masquer, et tout revient ensuite." }}</small>
+                        </div>
+                        <button
+                            role="switch"
+                            aria-checked=(!pause).to_string()
+                            class="bascule"
+                            on:click=move |_| { etat.agir_et_propager(move |m| m.mettre_en_pause(personne, !pause)); }
+                        >
+                            <span></span>
+                        </button>
+                    </div>
+
+                    <div class="score" class:bloque=score.bloque_jours.is_some() class:negatif={score.points < 0}>
+                        <div class="score-tete">
+                            <strong>{format!("{} points", score.points)}</strong>
+                            <span class="palier">{score.palier.clone()}</span>
+                        </div>
+                        <small>{format!(
+                            "Vitrine : {} / {} places · l'activité rapporte au plus 10 points par jour",
+                            score.en_vitrine, score.capacite_vitrine
+                        )}</small>
+                        {score.bloque_jours.map(|j| view! {
+                            <p class="etat-post">{format!("Compte bloqué encore {j} jour{} : ni publication, ni relais, ni message.", if j > 1 { "s" } else { "" })}</p>
+                        })}
+                        {(!score.sanctions.is_empty()).then(|| view! {
+                            <ul class="sanctions">
+                                {score.sanctions.iter().map(|(motif, pts)| view! { <li>{format!("{pts} · {motif}")}</li> }).collect_view()}
+                            </ul>
+                        })}
+                    </div>
+
+                    <h3>"Mes parrains"</h3>
+                    <p class="note">
+                        {if parrains.is_empty() { "Personne ne s'est encore porté garant de vous.".to_string() } else { parrains.iter().map(|p| prenom_de(p)).collect::<Vec<_>>().join(", ") }}
+                    </p>
+
+                    <h3>"À juger comme parrain"</h3>
+                    {a_juger.is_empty().then(|| view! { <p class="note">"Aucun signalement concernant vos filleuls."</p> })}
+                    {a_juger
+                        .into_iter()
+                        .map(|d| {
+                            let n = d.numero;
+                            let ouvert = d.etat == EtatDossier::EnExamen && !d.a_vote;
+                            let etat_texte = libelle_dossier(&d.etat);
+                            view! {
+                                <div class="dossier">
+                                    <p><strong>{format!("Post {} :", simulation::de(&d.auteur))}</strong> " « " {d.texte.clone()} " »"</p>
+                                    <small>{format!("Signalé par {} · motif : {} · {}/{} votes", d.signaleurs.join(", "), d.motif, d.votes, d.parrains)}</small>
+                                    {if ouvert {
+                                        view! {
+                                            <div class="votes">
+                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Maintenir)); }>"Maintenir"</button>
+                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Retirer)); }>"Retirer"</button>
+                                                <input type="text" prop:value=move || propositions_vote.get() on:input=move |ev| propositions_vote.set(event_target_value(&ev)) />
+                                                <button on:click=move |_| {
+                                                    let p = propositions_vote.get_untracked();
+                                                    etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Modifier(p)));
+                                                }>"Demander une modification"</button>
+                                            </div>
+                                        }
+                                        .into_any()
+                                    } else {
+                                        view! { <p class="etat-dossier">{etat_texte}</p> }.into_any()
+                                    }}
+                                </div>
+                            }
+                        })
+                        .collect_view()}
+
+                    {(!mes_dossiers.is_empty()).then(|| view! {
+                        <h3>"Mes posts signalés"</h3>
+                        {mes_dossiers.into_iter().map(|d| view! {
+                            <div class="dossier">
+                                <p>"« " {d.texte.clone()} " »"</p>
+                                <p class="etat-dossier">{libelle_dossier(&d.etat)}</p>
+                            </div>
+                        }).collect_view()}
+                    })}
+
+                    <h3>"Sujets suivis"</h3>
+                    <p class="note">"Les posts publiés sur ces sujets vous arrivent, même de gens que vous ne connaissez pas (tous parrainés)."</p>
+                    <div class="puces">
+                        {sujets
+                            .into_iter()
+                            .map(|s| {
+                                let s2 = s.clone();
+                                view! {
+                                    <button class="puce-sujet" title="Ne plus suivre" on:click=move |_| {
+                                        let s = s2.clone();
+                                        etat.agir_et_propager(move |m| m.suivre(personne, &s, false));
+                                    }>{format!("#{s} ×")}</button>
+                                }
+                            })
+                            .collect_view()}
+                    </div>
+                    <form class="ligne" on:submit=move |ev| {
+                        ev.prevent_default();
+                        let s = nouveau_sujet.get_untracked();
+                        if etat.agir_et_propager(move |m| m.suivre(personne, &s, true)).is_some() {
+                            nouveau_sujet.set(String::new());
+                        }
+                    }>
+                        <input type="text" placeholder="ex. rust, céramique" prop:value=move || nouveau_sujet.get() on:input=move |ev| nouveau_sujet.set(event_target_value(&ev)) />
+                        <button type="submit">"Suivre"</button>
+                    </form>
+
+                    <h3>"Groupes d'intérêts"</h3>
+                    <p class="note">"Regroupez des hashtags pour filtrer votre fil (ex. Jardin : potager, compost)."</p>
+                    <ul class="groupes">
+                        {groupes
+                            .into_iter()
+                            .map(|(nom, tags)| {
+                                let n2 = nom.clone();
+                                view! {
+                                    <li>
+                                        <strong>{nom.clone()}</strong>
+                                        <small>{tags.iter().map(|t| format!("#{t}")).collect::<Vec<_>>().join(" ")}</small>
+                                        <button class="discret" on:click=move |_| {
+                                            let n = n2.clone();
+                                            etat.agir(move |m| m.definir_groupe_interets(personne, &n, &[]));
+                                        }>"Supprimer"</button>
+                                    </li>
+                                }
+                            })
+                            .collect_view()}
+                    </ul>
+                    <form class="ligne" on:submit=move |ev| {
+                        ev.prevent_default();
+                        let nom = nom_groupe.get_untracked();
+                        let tags: Vec<String> = tags_groupe.get_untracked().split([',', ' ']).map(noyau::normaliser_sujet).filter(|t| !t.is_empty()).collect();
+                        if nom.trim().is_empty() || tags.is_empty() {
+                            etat.informer("Donnez un nom et au moins un hashtag", true);
+                            return;
+                        }
+                        if etat.agir(move |m| m.definir_groupe_interets(personne, nom.trim(), &tags)).is_some() {
+                            nom_groupe.set(String::new());
+                            tags_groupe.set(String::new());
+                        }
+                    }>
+                        <input type="text" placeholder="Nom" prop:value=move || nom_groupe.get() on:input=move |ev| nom_groupe.set(event_target_value(&ev)) />
+                        <input type="text" placeholder="hashtags" prop:value=move || tags_groupe.get() on:input=move |ev| tags_groupe.set(event_target_value(&ev)) />
+                        <button type="submit">"Créer"</button>
+                    </form>
+
+                    <h3>"Ordinateurs liés"</h3>
+                    <p class="note">"Utiliser l'appli depuis le navigateur d'un ordinateur. Vos données restent ici ; ce téléphone doit rester en ligne."</p>
+                    <ul class="lies">
+                        {lies
+                            .into_iter()
+                            .map(|a| {
+                                let cle = a.cle_session;
+                                let droits = if a.droits == noyau::Droits::Lecture { "lecture seule" } else { "accès complet" };
+                                view! {
+                                    <li>
+                                        <div>
+                                            <strong>{a.nom_appareil.clone()}</strong>
+                                            <small>{format!("{droits} · actif {}", il_y_a(lire(|m| m.heure()), a.derniere_activite))}</small>
+                                        </div>
+                                        <button class="discret" on:click=move |_| { etat.agir(move |m| m.delier(personne, &cle)); }>"Délier"</button>
+                                    </li>
+                                }
+                            })
+                            .collect_view()}
+                    </ul>
+                    {move || {
+                        if !scan.get() {
+                            return view! {
+                                <button on:click=move |_| {
+                                    if lire(|m| m.ordinateur_lie_a().is_none()) {
+                                        scan.set(true)
+                                    } else {
+                                        etat.informer("L'ordinateur de la démo est déjà lié : fermez d'abord son onglet.", true)
+                                    }
+                                }>"Scanner le code d'un ordinateur"</button>
+                            }
+                            .into_any();
+                        }
+                        view! {
+                            <div class="scan">
+                                <p>"Code scanné. Vérifiez que l'ordinateur affiche les mêmes chiffres :"</p>
+                                <p class="empreinte">{code_ordi.1.clone()}</p>
+                                <div class="votes">
+                                    <button class="principal" on:click=move |_| { if etat.agir(move |m| m.lier_ordinateur(personne, noyau::Droits::Complet)).is_some() { scan.set(false); } }>"Lier, accès complet"</button>
+                                    <button on:click=move |_| { if etat.agir(move |m| m.lier_ordinateur(personne, noyau::Droits::Lecture)).is_some() { scan.set(false); } }>"Lecture seule"</button>
+                                    <button class="discret" on:click=move |_| scan.set(false)>"Annuler"</button>
+                                </div>
+                            </div>
+                        }
+                        .into_any()
+                    }}
+
+                    <h3>"Sauvegarde"</h3>
+                    <p class="note">
+                        {match sauvegarde {
+                            Some(h) => format!("Dernière sauvegarde : {}. Identité, contacts, vitrine et messages, chiffrés par votre phrase. Vous en êtes responsable.", date_lisible(h)),
+                            None => "Aucune sauvegarde. Sans elle (ni nœud perso), perdre son téléphone fait perdre ses contacts.".to_string(),
+                        }}
+                    </p>
+                    <form class="ligne" on:submit=move |ev| {
+                        ev.prevent_default();
+                        let ph = phrase.get_untracked();
+                        if let Some(octets) = etat.agir(move |m| m.sauvegarder(personne, &ph)) {
+                            fichier.set(Some(format!("data:application/octet-stream;base64,{}", medias::base64(&octets))));
+                            etat.informer("Sauvegarde chiffrée enregistrée sur la clé USB (simulée).", false);
+                        }
+                    }>
+                        <input type="password" placeholder="Phrase secrète (8 caractères ou plus)" aria-label="Phrase secrète" autocomplete="off" prop:value=move || phrase.get() on:input=move |ev| phrase.set(event_target_value(&ev)) />
+                        <button type="submit">"Sauvegarder"</button>
+                    </form>
+                    {move || fichier.get().map(|url| view! {
+                        <a class="bouton" href=url download=format!("tilleul-{}.sauvegarde", prenom_de(&lire(|m| m.personnes[personne].prenom.clone())).to_lowercase())>"Télécharger le fichier chiffré"</a>
+                    })}
+                    {sauvegarde.is_some().then(|| view! {
+                        <button class="discret" on:click=move |_| {
+                            let ph = phrase.get_untracked();
+                            if etat.agir(move |m| m.restaurer(personne, &ph)).is_some() {
+                                etat.informer("Nouveau téléphone restauré depuis la sauvegarde.", false);
+                            }
+                        }>"J'ai perdu mon téléphone : restaurer (même phrase)"</button>
+                    })}
+
+                    <button class="danger" on:click=move |_| { etat.agir(move |m| m.debrancher(personne)); }>"Débrancher mon compte, définitivement"</button>
+                }
+            }}
+        </div>
+    }
+}
+
+fn libelle_dossier(etat: &EtatDossier) -> String {
+    match etat {
+        EtatDossier::EnExamen => "En examen : vote en cours".into(),
+        EtatDossier::Maintenu => "Jugé acceptable : le post est revenu".into(),
+        EtatDossier::Retire => "Retiré par décision des parrains".into(),
+        EtatDossier::ModificationDemandee(p) => format!("Modification demandée : « {p} »"),
+        EtatDossier::Modifie => "Modifié par l'auteur : le post est revenu".into(),
+    }
+}
+
+// --- Infrastructure et journal ---
+
+#[component]
+fn Infrastructure() -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    view! {
+        <section class="infra" aria-label="Nœud perso et relais">
+            {move || {
+                etat.suivre();
+                lire(|m| {
+                    let noeud = &m.appareils[NOEUD_ALICE];
+                    let relais = &m.appareils[RELAIS];
+                    let (np, npoids) = m.stockage(NOEUD_ALICE);
+                    let hebergements = m.hebergements();
+                    let noeud_etat = if noeud.hors_service { "éteint" } else if noeud.en_ligne { "en ligne" } else { "débranché" };
+                    view! {
+                        <div class="boitier">
+                            <h3>"Nœud perso d'Alice"</h3>
+                            <p class="note">"Un Raspberry Pi à la maison (3 à 5 W), copie fidèle du téléphone d'Alice. Il sert ses posts quand son téléphone dort."</p>
+                            <p><strong>{noeud_etat}</strong> {format!(" · {np} post(s) · {}", taille(npoids))}</p>
+                            <button disabled=noeud.hors_service on:click=move |_| { etat.agir(|m| { m.basculer_en_ligne(NOEUD_ALICE); Ok(()) }); }>
+                                {if noeud.en_ligne { "Débrancher le nœud" } else { "Rebrancher le nœud" }}
+                            </button>
+                        </div>
+                        <div class="boitier">
+                            <h3>"Relais communautaire"</h3>
+                            <p class="note">"Tenu par une association. Il offre 7 jours de persistance aux nouveaux membres, puis efface tout. Dans la vraie appli, il ne garde que du chiffré."</p>
+                            {if hebergements.is_empty() {
+                                view! { <p>"Aucun hébergement en cours."</p> }.into_any()
+                            } else {
+                                hebergements.into_iter().map(|(qui, reste)| view! { <p>{format!("Héberge {qui} encore {}", duree_lisible(reste))}</p> }).collect_view().into_any()
+                            }}
+                            <button on:click=move |_| { etat.agir(|m| { m.basculer_en_ligne(RELAIS); Ok(()) }); }>
+                                {if relais.en_ligne { "Couper le relais" } else { "Rallumer le relais" }}
+                            </button>
+                        </div>
+                    }
+                })
+            }}
+        </section>
+    }
+}
+
+#[component]
+fn Journal() -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    view! {
+        <section class="journal" aria-label="Journal des événements">
+            <h3>"Ce qui se passe"</h3>
+            <ol aria-live="polite">
+                {move || {
+                    etat.suivre();
+                    lire(|m| {
+                        m.journal
+                            .iter()
+                            .rev()
+                            .take(60)
+                            .map(|e| {
+                                let classe = match e.genre {
+                                    GenreEvenement::Rencontre => "rencontre",
+                                    GenreEvenement::Publication => "publication",
+                                    GenreEvenement::Reception => "reception",
+                                    GenreEvenement::Appareil => "appareil",
+                                    GenreEvenement::Expiration => "expiration",
+                                    GenreEvenement::Protection => "protection",
+                                    GenreEvenement::Moderation => "moderation",
+                                    GenreEvenement::Sujet => "sujet",
+                                    GenreEvenement::Message => "message",
+                                    GenreEvenement::Information => "information",
+                                };
+                                view! {
+                                    <li class=classe>
+                                        <time>{date_lisible(e.heure)}</time>
+                                        <span>{e.texte.clone()}</span>
+                                    </li>
+                                }
+                            })
+                            .collect_view()
+                    })
+                }}
+            </ol>
+        </section>
+    }
+}
+
+#[component]
+fn Bandeau() -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    view! {
+        {move || etat.message.get().map(|(texte, erreur)| view! { <div class="bandeau" class:erreur=erreur role="status">{texte}</div> })}
+    }
+}
