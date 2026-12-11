@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -33,15 +33,19 @@ class _ContactsState extends State<Contacts> {
       final contact = await ajouterContact(invitation: invitation);
       await _charger();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${contact.nom} ajouté(e)')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${contact.nom} ajouté(e)')));
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Invitation refusée : $e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Invitation refusée : $e')));
     }
   }
 
   Future<void> _scanner() async {
-    final code = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const _Scanner()));
+    final code = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const _Scanner()));
     if (code != null) await _ajouter(code);
   }
 
@@ -51,10 +55,17 @@ class _ContactsState extends State<Contacts> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Coller une invitation'),
-        content: TextField(controller: champ, maxLines: 4, decoration: const InputDecoration(hintText: 'inv1…')),
+        content: TextField(
+            controller: champ,
+            maxLines: 4,
+            decoration: const InputDecoration(hintText: 'inv1…')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(context, champ.text), child: const Text('Ajouter')),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annuler')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, champ.text),
+              child: const Text('Ajouter')),
         ],
       ),
     );
@@ -68,9 +79,11 @@ class _ContactsState extends State<Contacts> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Mon invitation', style: Theme.of(context).textTheme.titleMedium),
+          Text('Mon invitation',
+              style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
-          const Text('Faites scanner ce code par un proche que vous rencontrez.'),
+          const Text(
+              'Faites scanner ce code par un proche que vous rencontrez.'),
           const SizedBox(height: 12),
           Center(
             child: FutureBuilder<String>(
@@ -78,17 +91,25 @@ class _ContactsState extends State<Contacts> {
               builder: (context, etat) {
                 if (etat.hasError) {
                   return TextButton(
-                    onPressed: () => setState(() => _invitation = monInvitation()),
+                    onPressed: () =>
+                        setState(() => _invitation = monInvitation()),
                     child: Text('Erreur : ${etat.error}\nRéessayer'),
                   );
                 }
-                if (!etat.hasData) return const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()));
+                if (!etat.hasData)
+                  return const SizedBox(
+                      height: 220,
+                      child: Center(child: CircularProgressIndicator()));
                 return Column(children: [
-                  QrImageView(data: etat.data!, size: 240, backgroundColor: Colors.white),
+                  QrImageView(
+                      data: etat.data!,
+                      size: 240,
+                      backgroundColor: Colors.white),
                   TextButton.icon(
                     icon: const Icon(Icons.copy),
                     label: const Text('Copier mon invitation'),
-                    onPressed: () => Clipboard.setData(ClipboardData(text: etat.data!)),
+                    onPressed: () =>
+                        Clipboard.setData(ClipboardData(text: etat.data!)),
                   ),
                 ]);
               },
@@ -115,10 +136,12 @@ class _ContactsState extends State<Contacts> {
             ],
           ),
           const SizedBox(height: 24),
-          Text('Mes contacts (${_contacts.length})', style: Theme.of(context).textTheme.titleMedium),
+          Text('Mes contacts (${_contacts.length})',
+              style: Theme.of(context).textTheme.titleMedium),
           for (final c in _contacts)
             ListTile(
-              leading: CircleAvatar(child: Text(c.nom.characters.first.toUpperCase())),
+              leading: CircleAvatar(
+                  child: Text(c.nom.characters.first.toUpperCase())),
               title: Text(c.nom),
               subtitle: Text([
                 if (c.distanceKm != null) 'à ${c.distanceKm!.round()} km',
@@ -132,10 +155,13 @@ class _ContactsState extends State<Contacts> {
                     hint: const Text('Groupe'),
                     items: const [
                       DropdownMenuItem(value: null, child: Text('—')),
-                      DropdownMenuItem(value: 'Famille', child: Text('Famille')),
+                      DropdownMenuItem(
+                          value: 'Famille', child: Text('Famille')),
                       DropdownMenuItem(value: 'Pro', child: Text('Pro')),
-                      DropdownMenuItem(value: 'Voisins', child: Text('Voisins')),
-                      DropdownMenuItem(value: 'Connaissances', child: Text('Connaiss.')),
+                      DropdownMenuItem(
+                          value: 'Voisins', child: Text('Voisins')),
+                      DropdownMenuItem(
+                          value: 'Connaissances', child: Text('Connaiss.')),
                     ],
                     onChanged: (g) async {
                       await classer(cle: c.cle, groupeNom: g, niveau: c.niveau);
@@ -151,7 +177,8 @@ class _ContactsState extends State<Contacts> {
                       DropdownMenuItem(value: 3, child: Text('3')),
                     ],
                     onChanged: (n) async {
-                      await classer(cle: c.cle, groupeNom: c.groupe, niveau: n ?? 3);
+                      await classer(
+                          cle: c.cle, groupeNom: c.groupe, niveau: n ?? 3);
                       _charger();
                     },
                   ),

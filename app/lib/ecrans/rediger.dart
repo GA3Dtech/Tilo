@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../src/rust/api/reseau.dart';
@@ -51,7 +51,8 @@ class _RedigerState extends State<Rediger> {
 
   Future<void> _choisirImage() async {
     // Pas de redimensionnement ici : c'est le cœur Rust qui allège l'image ou le GIF.
-    final choix = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
+    final choix = await ImagePicker()
+        .pickImage(source: ImageSource.gallery, requestFullMetadata: false);
     if (choix == null) return;
     final octets = await choix.readAsBytes();
     setState(() {
@@ -76,7 +77,9 @@ class _RedigerState extends State<Rediger> {
       );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
     } finally {
       if (mounted) setState(() => _enCours = false);
     }
@@ -84,7 +87,8 @@ class _RedigerState extends State<Rediger> {
 
   @override
   Widget build(BuildContext context) {
-    final peutPublier = !_enCours && (_texte.text.trim().isNotEmpty || _fichier != null);
+    final peutPublier =
+        !_enCours && (_texte.text.trim().isNotEmpty || _fichier != null);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nouveau post'),
@@ -94,7 +98,10 @@ class _RedigerState extends State<Rediger> {
             child: FilledButton(
               onPressed: peutPublier ? _publier : null,
               child: _enCours
-                  ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
                   : const Text('Publier'),
             ),
           ),
@@ -111,7 +118,8 @@ class _RedigerState extends State<Rediger> {
             autofocus: true,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              hintText: 'Quoi de neuf ? Les #hashtags aident à retrouver vos posts.',
+              hintText:
+                  'Quoi de neuf ? Les #hashtags aident à retrouver vos posts.',
               border: OutlineInputBorder(),
             ),
           ),
@@ -120,7 +128,8 @@ class _RedigerState extends State<Rediger> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.memory(_fichier!, height: 200, width: double.infinity, fit: BoxFit.cover),
+                  child: Image.memory(_fichier!,
+                      height: 200, width: double.infinity, fit: BoxFit.cover),
                 ),
                 Positioned(
                   right: 4,
@@ -144,7 +153,8 @@ class _RedigerState extends State<Rediger> {
           if (_nomFichier != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('$_nomFichier — sera allégé automatiquement', style: Theme.of(context).textTheme.bodySmall),
+              child: Text('$_nomFichier — sera allégé automatiquement',
+                  style: Theme.of(context).textTheme.bodySmall),
             ),
           const SizedBox(height: 16),
           Text('Qui le voit ?', style: Theme.of(context).textTheme.titleMedium),
@@ -157,8 +167,11 @@ class _RedigerState extends State<Rediger> {
                 SizedBox(
                   width: 160,
                   child: DropdownButtonFormField<int>(
-                    value: _niveaux[g],
-                    decoration: InputDecoration(labelText: g, border: const OutlineInputBorder(), isDense: true),
+                    initialValue: _niveaux[g],
+                    decoration: InputDecoration(
+                        labelText: g,
+                        border: const OutlineInputBorder(),
+                        isDense: true),
                     items: const [
                       DropdownMenuItem(value: 0, child: Text('—')),
                       DropdownMenuItem(value: 1, child: Text('Niveau 1')),
@@ -171,11 +184,15 @@ class _RedigerState extends State<Rediger> {
               SizedBox(
                 width: 160,
                 child: DropdownButtonFormField<int?>(
-                  value: _rayon,
-                  decoration: const InputDecoration(labelText: 'À la ronde', border: OutlineInputBorder(), isDense: true),
+                  initialValue: _rayon,
+                  decoration: const InputDecoration(
+                      labelText: 'À la ronde',
+                      border: OutlineInputBorder(),
+                      isDense: true),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('—')),
-                    for (final r in _rayons) DropdownMenuItem(value: r, child: Text('$r km')),
+                    for (final r in _rayons)
+                      DropdownMenuItem(value: r, child: Text('$r km')),
                   ],
                   onChanged: (v) => setState(() => _rayon = v),
                 ),
@@ -194,12 +211,16 @@ class _RedigerState extends State<Rediger> {
             ),
           ),
           const SizedBox(height: 8),
-          Text('Destinataires : $_resume', style: Theme.of(context).textTheme.bodySmall),
+          Text('Destinataires : $_resume',
+              style: Theme.of(context).textTheme.bodySmall),
           SwitchListTile(
             title: const Text('Autoriser le relais'),
-            subtitle: Text(_cerclesChoisis ? 'Réservé à des groupes : pas de relais' : 'Vos contacts pourront le relayer plus loin'),
+            subtitle: Text(_cerclesChoisis
+                ? 'Réservé à des groupes : pas de relais'
+                : 'Vos contacts pourront le relayer plus loin'),
             value: _relayable && !_cerclesChoisis,
-            onChanged: _cerclesChoisis ? null : (v) => setState(() => _relayable = v),
+            onChanged:
+                _cerclesChoisis ? null : (v) => setState(() => _relayable = v),
           ),
         ],
       ),

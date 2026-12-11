@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../src/rust/api/reseau.dart';
 import 'carte_post.dart';
@@ -27,7 +27,8 @@ class _AccueilState extends State<Accueil> {
     super.initState();
     _charger();
     // Le nœud synchronise tout seul toutes les 30 s ; on relit simplement la base locale.
-    _rafraichissement = Timer.periodic(const Duration(seconds: 15), (_) => _charger());
+    _rafraichissement =
+        Timer.periodic(const Duration(seconds: 15), (_) => _charger());
   }
 
   @override
@@ -52,7 +53,9 @@ class _AccueilState extends State<Accueil> {
     await _charger();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(actif ? 'Profil réactivé : vos posts réapparaissent' : 'Profil en pause : personne ne voit plus vos posts'),
+        content: Text(actif
+            ? 'Profil réactivé : vos posts réapparaissent'
+            : 'Profil en pause : personne ne voit plus vos posts'),
       ));
     }
   }
@@ -62,10 +65,13 @@ class _AccueilState extends State<Accueil> {
       final nouveaux = await synchroniser();
       await _charger();
       if (mounted && nouveaux > 0) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$nouveaux nouveau(x) post(s)')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('$nouveaux nouveau(x) post(s)')));
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Synchro : $e')));
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Synchro : $e')));
     }
   }
 
@@ -82,7 +88,8 @@ class _AccueilState extends State<Accueil> {
           IconButton(
             tooltip: 'Contacts et invitation',
             icon: const Icon(Icons.people_outline),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Contacts())),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const Contacts())),
           ),
         ],
       ),
@@ -101,14 +108,16 @@ class _AccueilState extends State<Accueil> {
               ])
             : ListView.builder(
                 itemCount: _posts.length,
-                itemBuilder: (_, i) => CartePost(post: _posts[i], aChange: _charger),
+                itemBuilder: (_, i) =>
+                    CartePost(post: _posts[i], aChange: _charger),
               ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.edit_outlined),
         label: const Text('Publier'),
         onPressed: () async {
-          final publie = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const Rediger()));
+          final publie = await Navigator.of(context)
+              .push<bool>(MaterialPageRoute(builder: (_) => const Rediger()));
           if (publie == true) _charger();
         },
       ),

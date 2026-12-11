@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'ecrans/accueil.dart';
@@ -51,10 +51,13 @@ class _DemarrageState extends State<Demarrage> {
       future: _profil,
       builder: (context, etat) {
         if (etat.connectionState != ConnectionState.done) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+              body: Center(child: CircularProgressIndicator()));
         }
         if (etat.hasError) {
-          return Scaffold(body: Center(child: Text('Erreur au démarrage :\n${etat.error}')));
+          return Scaffold(
+              body:
+                  Center(child: Text('Erreur au démarrage :\n${etat.error}')));
         }
         final profil = etat.data;
         if (profil == null) {

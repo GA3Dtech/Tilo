@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../src/rust/api/reseau.dart';
@@ -54,7 +54,8 @@ class _CreationCompteState extends State<CreationCompte> {
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
-    if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
       throw 'Sans localisation, impossible de définir votre zone.';
     }
     // Dernière position connue si elle existe : instantané.
@@ -82,7 +83,8 @@ class _CreationCompteState extends State<CreationCompte> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 40),
-              Text('Bienvenue', style: Theme.of(context).textTheme.headlineMedium),
+              Text('Bienvenue',
+                  style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 12),
               const Text(
                 'Ici, chacun utilise son vrai nom. Votre position sert seulement à '
@@ -102,12 +104,17 @@ class _CreationCompteState extends State<CreationCompte> {
               FilledButton(
                 onPressed: _enCours ? null : _creer,
                 child: _enCours
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2))
                     : const Text('Créer mon compte'),
               ),
               if (_erreur != null) ...[
                 const SizedBox(height: 16),
-                Text(_erreur!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                Text(_erreur!,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error)),
               ],
             ],
           ),

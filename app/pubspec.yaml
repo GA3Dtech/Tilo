@@ -16,7 +16,11 @@ dependencies:
   geolocator: ^13.0.1
   qr_flutter: ^4.1.0
   mobile_scanner: ^6.0.2
+  pont:
+    path: rust_builder
+  flutter_rust_bridge: 2.13.0
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
