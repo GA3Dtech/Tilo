@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tilleul — démo du réseau local</title>
+<title>Tilo — démo du réseau local</title>
 <meta name="claude:search" content="Démo interactive d'un réseau social local et sans serveur central : huit téléphones virtuels entre Morges et Yverdon, un nœud perso et un relais communautaire échangent des posts sur une carte du Léman. Visite guidée en vingt étapes, dont l'appli dédoublée sur ordinateur, liée au téléphone par QR code, : groupes et niveaux, relais par les proches, quartier, rue centrale des vitrines, messages directs, carte du réseau, explorateur de sujets, score d'expérience, sauvegarde chiffrée, signalement jugé par les parrains. Simulation pair à pair façon maquette d'appli, en vert tilleul.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE : chaleureux, concret, une place de village plutôt qu'un produit tech.
-   IDEA : la place sous le tilleul, où l'on se rencontre et où les nouvelles circulent de main en main.
-   PICTURE : le schéma du réseau dessiné comme une place, le tilleul au centre, les appareils autour.
-   COLOUR and TYPE : vert tilleul profond, jaune de fleur de tilleul en accent, enduit clair ; Fraunces pour les titres, Instrument Sans pour le reste.
-   LAYOUT : bandeau d'accroche, puis la simulation (visite + place), les téléphones en rangée défilante, journal et principes. */
+/* VOICE: warm, concrete, a village square rather than a tech product.
+   IDEA: the square under the linden tree, where people meet and news passes from hand to hand.
+   PICTURE: the network diagram drawn as a square, the linden tree at the centre, the devices around it.
+   COLOUR and TYPE: deep linden green, linden-blossom yellow as accent, light plaster; Fraunces for headings, Instrument Sans for the rest.
+   LAYOUT: tagline banner, then the simulation (tour + square), phones in a scrolling row, log and principles. */
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f1e8,#11160d);--surface:light-dark(#fffdf7,#1a2114);--surface2:light-dark(#ebe6d6,#232c1b);
 --ink:light-dark(#1f2618,#eef0e4);--doux:light-dark(#5b6450,#a9b29a);--trait:light-dark(#d6d0bd,#36402c);
@@ -54,7 +54,7 @@ button.danger{background:transparent;color:var(--rouge);border-color:color-mix(i
     <div>
       <div class="marque">
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 23C5 17 3 11 6 6s9-3 7 3c-2-6 4-8 7-3s1 11-7 17z" fill="#9cc66a"/><path d="M13 23V9" stroke="#e9c440" stroke-width="1.6" fill="none"/></svg>
-        Tilleul · démo du prototype
+        Tilo · démo du prototype
       </div>
       <h1>Le réseau social de ceux qui <em>se croisent vraiment</em></h1>
       <p>Pas de serveur central, pas de publicité, pas d'algorithme. Des gens sous leur vrai nom, qui se rencontrent en vrai et se portent garants les uns des autres, et des données qui restent sur leurs propres appareils. Essayez-le ci-dessous avec huit voisins entre Morges et Yverdon : tout tourne dans votre navigateur, avec le vrai code Rust de l'appli.</p>
@@ -255,7 +255,7 @@ select,.audience input,.profil input{font:14px "Instrument Sans",sans-serif;min-
 .journal li.moderation span::before{content:"⚖ ";color:var(--rouge)}
 .journal li.sujet span::before{content:"# ";color:#d1497b;font-weight:700}
 .journal li.message span::before{content:"✉ ";color:var(--bleu)}
-/* 0.4 : onglets à icônes, rue, messages, réseau, explorer, score */
+/* 0.4: icon tabs, street, messages, network, explore, score */
 .telephone{flex-basis:340px}
 .onglets button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:5px 0 4px;min-height:44px}
 .onglets .icone{font-size:16px;line-height:1}
@@ -321,7 +321,7 @@ select,.audience input,.profil input{font:14px "Instrument Sans",sans-serif;min-
 .score small{color:var(--doux);font-size:12px}
 .sanctions{margin:6px 0 0;padding-left:16px;font-size:12px;color:var(--rouge)}
 a.bouton{display:inline-flex;align-items:center;margin:6px 0;text-decoration:none}
-/* L'appli sur l'ordinateur */
+/* The app on the computer */
 .flux.pilotage line,.flux.pilotage circle{stroke:#4a8a7a;fill:#4a8a7a}
 .cle.pilotage{background:#4a8a7a}
 .lies{list-style:none;padding:0;margin:0 0 8px;display:flex;flex-direction:column;gap:6px}
@@ -378,7 +378,42 @@ a.bouton{display:inline-flex;align-items:center;margin:6px 0;text-decoration:non
 .bandeau.erreur{background:var(--rouge);color:#fff}
 </style>
 <main class="demo">
-  <div id="simulation">
+  <style>
+/* 0.5: languages and advanced publications */
+.choix-langue{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.choix-langue select{min-height:36px;border-radius:10px;padding:4px 8px;border:1px solid var(--trait);background:var(--surface);color:var(--ink);font:inherit}
+.puces.langues{align-items:center}
+.puces-titre{font-size:14px;margin-right:2px}
+.badge.langue{font-weight:700;letter-spacing:.03em}
+.genre{display:flex;flex-direction:column;gap:2px;margin:4px 0 6px}
+.genre-nom{font-size:12px;font-weight:700;color:var(--doux);text-transform:uppercase;letter-spacing:.04em}
+.genre-titre{font:700 17px Fraunces,Georgia,serif;line-height:1.25}
+.texte.article{white-space:pre-line}
+.lien-bouton{background:none;border:0;padding:0;color:var(--vert);font-weight:600;cursor:pointer;margin:-4px 0 8px;min-height:0}
+.reponses{border-top:1px dashed var(--trait);margin:6px 0;padding-top:6px}
+.reponse{border-left:3px solid var(--auteur);padding:2px 0 2px 8px;margin:6px 0;font-size:13.5px}
+.reponse p{margin:2px 0 0}
+.reponse .quand{margin-left:6px}
+.repondre{display:flex;gap:6px;margin-top:6px}
+.repondre input{flex:1;min-width:0;min-height:34px;border-radius:10px;border:1px solid var(--trait);padding:4px 8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px}
+.votation{display:grid;gap:6px;margin:6px 0}
+.votation .option{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;position:relative}
+.votation .option button{text-align:left;min-height:36px}
+.votation .option.choisie .option-nom{font-weight:700}
+.votation .barre{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--vert) var(--part),var(--surface2) var(--part))}
+.votation .voix{font-size:12.5px;color:var(--doux);grid-row:1;grid-column:2}
+.types{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.types button{min-height:34px;padding:6px 10px;font-size:13px}
+.types button.actif{background:var(--perso);color:#fff;border-color:var(--perso)}
+.types button.verrouille:not(.actif){opacity:.6}
+.droit.bloque{color:var(--rouge)}
+.publier input.titre{width:100%;min-height:38px;border-radius:10px;border:1px solid var(--trait);padding:6px 10px;margin-bottom:6px;background:var(--surface);color:var(--ink);font:600 15px inherit}
+.options-votation{display:grid;gap:6px;margin:6px 0}
+.options-votation input,.options-votation select,.langue-post select{min-height:34px;border-radius:10px;border:1px solid var(--trait);padding:4px 8px;background:var(--surface);color:var(--ink);font:inherit}
+.options-votation label,.langue-post{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;margin:6px 0}
+.cache{display:none!important}
+</style>
+<div id="simulation">
     <p id="chargement" class="chargement">Chargement de la simulation (le cœur Rust compilé en WebAssembly)…</p>
   </div>
   <noscript><p>Cette démo a besoin de JavaScript et de WebAssembly.</p></noscript>

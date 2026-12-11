@@ -2,11 +2,13 @@
 //! Leptos UI, compiled to WebAssembly.
 
 mod exemples;
+mod i18n;
 mod medias;
 mod nouveaux;
 mod ordinateur;
 mod visite;
 
+use i18n::{t, t_dyn, tf};
 use nouveaux::{Explorer, Messages, Reseau, Rue};
 
 use std::cell::RefCell;
@@ -16,10 +18,11 @@ use std::time::Duration;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use noyau::limites::RAYONS_KM;
-use noyau::{Audience, Cercle, Groupe, Media};
+use noyau::{Audience, Cercle, DroitAvance, GenreAvance, Groupe, Langue, Media, Palier};
 use simulation::qui::*;
 use simulation::{
-    taille, EtatDossier, GenreEvenement, GenreTransfert, Monde, TypeAppareil, Vote, VuePost, HEURE, JOUR, MINUTE,
+    taille, EtatDossier, GenreEvenement, GenreTransfert, Monde, TypeAppareil, Vote, VueGenre, VuePost, VueVotation, HEURE,
+    JOUR, MINUTE,
 };
 use wasm_bindgen::prelude::*;
 
@@ -62,7 +65,7 @@ impl Etat {
         match resultat {
             Ok(v) => Some(v),
             Err(e) => {
-                self.informer(premiere_majuscule(&e.to_string()), true);
+                self.informer(premiere_majuscule(&t_dyn(&e.to_string())), true);
                 None
             }
         }
@@ -188,6 +191,9 @@ fn App() -> impl IntoView {
         occupe: RwSignal::new(None),
     };
     provide_context(etat);
+    let langue = RwSignal::new(i18n::langue_initiale());
+    provide_context(langue);
+    i18n::definir_langue(langue.get_untracked());
 
     let minuteur = set_interval_with_handle(
         move || {
@@ -205,6 +211,15 @@ fn App() -> impl IntoView {
         }
     });
 
+    // Changing language re-renders everything below (the world and the tour step are kept).
+    move || {
+        i18n::definir_langue(langue.get());
+        view! { <Interface /> }
+    }
+}
+
+#[component]
+fn Interface() -> impl IntoView {
     view! {
         <Commandes />
         <div class="scene">
@@ -251,8 +266,58 @@ fn Commandes() -> impl IntoView {
                 <button on:click=move |_| avancer(JOUR)>"+1 jour"</button>
                 <button on:click=move |_| avancer(7 * JOUR)>"+1 semaine"</button>
                 <button class="discret" on:click=move |_| etat.reinitialiser(Monde::nouveau())>"Recommencer"</button>
+                <ChoixLangue />
             </div>
         </div>
+    }
+}
+
+/// Interface language picker (the six languages of Tilo).
+#[component]
+fn ChoixLangue() -> impl IntoView {
+    let langue = expect_context::<RwSignal<Langue>>();
+    view! {
+        <label class="choix-langue">
+            <span class="sr">{t("Langue de l'interface")}</span>
+            <span aria-hidden="true">"🌐"</span>
+            <select
+                on:change=move |ev| {
+                    if let Some(l) = Langue::depuis_code(&event_target_value(&ev)) {
+                        langue.set(l);
+                    }
+                }
+                prop:value=move || langue.get().code()
+            >
+                {Langue::TOUTES
+                    .into_iter()
+                    .map(|l| view! { <option value=l.code() selected=l == i18n::langue()>{l.nom_natif()}</option> })
+                    .collect_view()}
+            </select>
+        </label>
+    }
+}
+
+/// Short label of a language, for badges.
+fn etiquette_langue(l: Langue) -> &'static str {
+    match l {
+        Langue::Francais => "FR",
+        Langue::Italien => "IT",
+        Langue::Allemand => "DE",
+        Langue::SuisseAllemand => "CH-DE",
+        Langue::Anglais => "EN",
+        Langue::Espagnol => "ES",
+    }
+}
+
+fn nom_palier(p: Palier) -> &'static str {
+    t(p.nom())
+}
+
+fn nom_genre(g: GenreAvance) -> &'static str {
+    match g {
+        GenreAvance::Discussion => t("Discussion"),
+        GenreAvance::Article => t("Article"),
+        GenreAvance::Votation => t("Votation"),
     }
 }
 
@@ -761,8 +826,43 @@ fn Fil(personne: usize) -> impl IntoView {
         }
         puces
     };
+    let langues_fil = move || {
+        etat.suivre();
+        lire(|m| m.filtre_langues(personne))
+    };
+    let basculer_langue = move |l: Option<Langue>| {
+        etat.agir(move |m| {
+            let mut liste = m.filtre_langues(personne);
+            match l {
+                None => liste.clear(),
+                Some(l) if liste.contains(&l) => liste.retain(|x| *x != l),
+                Some(l) => liste.push(l),
+            }
+            m.definir_filtre_langues(personne, &liste)
+        });
+    };
     view! {
         <div class="fil">
+            <div class="puces langues" role="group" aria-label=t("Langues du fil")>
+                <span class="puces-titre">"🌐"</span>
+                <button class:actif=move || langues_fil().is_empty() on:click=move |_| basculer_langue(None)>
+                    {t("Toutes les langues")}
+                </button>
+                {Langue::TOUTES
+                    .into_iter()
+                    .map(|l| {
+                        view! {
+                            <button
+                                class:actif=move || langues_fil().contains(&l)
+                                title=l.nom_natif()
+                                on:click=move |_| basculer_langue(Some(l))
+                            >
+                                {etiquette_langue(l)}
+                            </button>
+                        }
+                    })
+                    .collect_view()}
+            </div>
             {move || {
                 let puces = puces();
                 (!puces.is_empty())
@@ -844,6 +944,17 @@ fn carte(
     let (id1, id2, id3, id4, id5, id6) = (id.clone(), id.clone(), id.clone(), id.clone(), id.clone(), id.clone());
     let raison = v.raison_pas_relais.clone().unwrap_or_default();
     let auteur_personne = v.auteur_personne;
+    let est_votation = matches!(v.genre, VueGenre::Votation(_));
+    let entete_genre = match &v.genre {
+        VueGenre::Post => None,
+        VueGenre::Discussion { titre, .. } => Some(("💬", t("Discussion"), titre.clone())),
+        VueGenre::Article { titre } => Some(("📰", t("Article"), titre.clone())),
+        VueGenre::Votation(_) => Some(("🗳", t("Votation"), String::new())),
+        VueGenre::Reponse => Some(("↳", t("Réponse dans une discussion"), String::new())),
+    };
+    let long = matches!(v.genre, VueGenre::Article { .. }) && v.texte.chars().count() > 280;
+    let deplie = RwSignal::new(false);
+    let corps_genre = corps_genre(personne, &v, maintenant);
     view! {
         <div
             class="carte"
@@ -863,6 +974,14 @@ fn carte(
             {original_a_moi.then(|| view! { <p class="pour">"Pour : " {v.audience.clone()}</p> })}
             {v.etat.clone().map(|e| view! { <p class="etat-post">{e}</p> })}
             {v.signale_par_proche.then(|| view! { <p class="avertissement">"Signalé par un de vos proches (déjà jugé acceptable par les parrains)"</p> })}
+            {entete_genre.map(|(icone, genre, titre)| {
+                view! {
+                    <p class="genre">
+                        <span class="genre-nom">{icone} " " {genre}</span>
+                        {(!titre.is_empty()).then(|| view! { <strong class="genre-titre">{titre}</strong> })}
+                    </p>
+                }
+            })}
             {move || {
                 if en_edition() {
                     let i = id1.clone();
@@ -893,12 +1012,34 @@ fn carte(
                     }
                     .into_any()
                 } else {
-                    (!texte_initial.is_empty()).then(|| view! { <p class="texte">{texte_initial.clone()}</p> }).into_any()
+                    let texte = texte_initial.clone();
+                    let affiche = if long && !deplie.get() {
+                        texte.chars().take(280).collect::<String>() + "…"
+                    } else {
+                        texte
+                    };
+                    (!texte_initial.is_empty())
+                        .then(|| {
+                            view! {
+                                <p class="texte" class:article=long>{affiche}</p>
+                                {long
+                                    .then(|| {
+                                        view! {
+                                            <button class="lien-bouton" on:click=move |_| deplie.update(|d| *d = !*d)>
+                                                {move || if deplie.get() { t("Réduire") } else { t("Lire la suite") }}
+                                            </button>
+                                        }
+                                    })}
+                            }
+                        })
+                        .into_any()
                 }
             }}
             {image.map(|src| view! { <img src=src alt="" loading="lazy" /> })}
             {media_info.map(|i| view! { <p class="media-info">{i}</p> })}
+            {corps_genre}
             <div class="badges">
+                {v.langue.map(|l| view! { <span class="badge langue" title=l.nom_natif()>{etiquette_langue(l)}</span> })}
                 {v.sujets.iter().map(|s| view! { <span class="badge sujet">{format!("#{s} · public")}</span> }).collect_view()}
                 {v.modifie.then(|| view! { <span class="badge">"Modifié"</span> })}
                 {(!v.relayable).then(|| view! { <span class="badge cadenas">"🔒 Non relayable"</span> })}
@@ -947,7 +1088,10 @@ fn carte(
                         let (i_vitrine, i_susp, i_suppr) = (id4.clone(), id5.clone(), id6.clone());
                         let i_edit = id.clone();
                         view! {
-                            <button on:click=move |_| edition.set(Some((i_edit.clone(), texte.clone())))>"Modifier"</button>
+                            {(!est_votation)
+                                .then(|| {
+                                    view! { <button on:click=move |_| edition.set(Some((i_edit.clone(), texte.clone())))>"Modifier"</button> }
+                                })}
                             {(!moderation)
                                 .then(|| {
                                     view! {
@@ -1013,6 +1157,125 @@ fn carte(
     }
 }
 
+/// What a discussion or a votation adds below the text: replies, ballot, results.
+fn corps_genre(personne: usize, v: &VuePost, maintenant: u64) -> Option<AnyView> {
+    let etat = expect_context::<Etat>();
+    let id = v.id.clone();
+    match v.genre.clone() {
+        VueGenre::Discussion { reponses, .. } => {
+            let reponse = RwSignal::new(String::new());
+            let nombre = reponses.len();
+            Some(
+                view! {
+                    <div class="reponses">
+                        <p class="note">{i18n::pluriel(nombre, "{0} réponse", "{0} réponses")}</p>
+                        {reponses
+                            .into_iter()
+                            .map(|r| {
+                                let teinte = r.auteur_personne.map(couleur).unwrap_or("#777");
+                                view! {
+                                    <div class="reponse" style=format!("--auteur:{teinte}")>
+                                        <strong>{if r.de_moi { t("Vous").to_string() } else { prenom_de(&r.auteur) }}</strong>
+                                        <span class="quand">{il_y_a(maintenant, r.horodatage)}</span>
+                                        <p>{r.texte}</p>
+                                    </div>
+                                }
+                            })
+                            .collect_view()}
+                        <div class="repondre">
+                            <input
+                                type="text"
+                                maxlength="500"
+                                placeholder=t("Votre réponse…")
+                                prop:value=move || reponse.get()
+                                on:input=move |ev| reponse.set(event_target_value(&ev))
+                            />
+                            <button
+                                disabled=move || reponse.with(|r| r.trim().is_empty())
+                                on:click=move |_| {
+                                    let texte = reponse.get_untracked();
+                                    let id = id.clone();
+                                    if etat.agir_et_propager(move |m| m.repondre_discussion(personne, &id, &texte)).is_some() {
+                                        reponse.set(String::new());
+                                    }
+                                }
+                            >
+                                {t("Répondre")}
+                            </button>
+                        </div>
+                    </div>
+                }
+                .into_any(),
+            )
+        }
+        VueGenre::Votation(r) => Some(vue_votation(personne, id, r)),
+        _ => None,
+    }
+}
+
+fn vue_votation(personne: usize, id: String, r: VueVotation) -> AnyView {
+    let etat = expect_context::<Etat>();
+    let total: usize = r.voix.iter().sum();
+    let peut_voter = !r.cloturee && r.mon_choix.is_none();
+    let fin = if r.cloturee {
+        tf("Votation close · {0}", &[&i18n::pluriel(r.votants, "{0} votant", "{0} votants")])
+    } else {
+        tf(
+            "Ouverte jusqu'au {0} · {1}",
+            &[&date_lisible(r.cloture), &i18n::pluriel(r.votants, "{0} votant", "{0} votants")],
+        )
+    };
+    view! {
+        <div class="votation">
+            {r.options
+                .iter()
+                .enumerate()
+                .map(|(i, option)| {
+                    let id = id.clone();
+                    let choisi = r.mon_choix == Some(i as u8);
+                    let voix = r.voix.get(i).copied();
+                    let part = voix.map(|v| if total > 0 { v * 100 / total } else { 0 });
+                    view! {
+                        <div class="option" class:choisie=choisi>
+                            {if peut_voter {
+                                view! {
+                                    <button on:click=move |_| {
+                                        let id = id.clone();
+                                        etat.agir_et_propager(move |m| m.voter_votation(personne, &id, i as u8));
+                                    }>{option.clone()}</button>
+                                }
+                                .into_any()
+                            } else {
+                                view! {
+                                    <span class="option-nom">{if choisi { "✓ " } else { "" }} {option.clone()}</span>
+                                }
+                                .into_any()
+                            }}
+                            {part.map(|p| {
+                                view! {
+                                    <span class="barre" style=format!("--part:{p}%")></span>
+                                    <span class="voix">{format!("{} · {p} %", voix.unwrap_or(0))}</span>
+                                }
+                            })}
+                        </div>
+                    }
+                })
+                .collect_view()}
+            <p class="note">{fin}</p>
+            {(!r.cloturee)
+                .then(|| view! { <p class="note">{t("Les résultats s'affichent à la clôture : chacun vote sans suivre la foule.")}</p> })}
+        </div>
+    }
+    .into_any()
+}
+
+/// Kind of publication chosen in the composer.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Genre {
+    Post,
+    Avance(GenreAvance),
+}
+
 #[component]
 fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
     let etat = expect_context::<Etat>();
@@ -1023,8 +1286,21 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
     let sujets = RwSignal::new(String::new());
     let media: RwSignal<Option<(usize, Arc<Media>)>> = RwSignal::new(None);
     let attente = RwSignal::new(None::<String>);
-    let limite = noyau::limites::TEXTE_MAX_CARACTERES;
+    let genre = RwSignal::new(Genre::Post);
+    let titre = RwSignal::new(String::new());
+    let options: [RwSignal<String>; 5] = std::array::from_fn(|_| RwSignal::new(String::new()));
+    let duree = RwSignal::new(7u64);
+    let langue_post = RwSignal::new(lire(|m| m.langue(personne)));
+    let limite = move || match genre.get() {
+        Genre::Avance(GenreAvance::Article) => noyau::limites::ARTICLE_MAX_CARACTERES,
+        Genre::Avance(GenreAvance::Votation) => noyau::limites::VOTATION_QUESTION_MAX_CARACTERES,
+        _ => noyau::limites::TEXTE_MAX_CARACTERES,
+    };
     let compte = move || texte.with(|t| t.chars().count());
+    let droits = move || {
+        etat.suivre();
+        lire(|m| m.droits_avances(personne))
+    };
 
     let audience = move || {
         let cercles: Vec<Cercle> = Groupe::TOUS
@@ -1104,12 +1380,50 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
         });
     };
 
+    let publier_avance = move |g: GenreAvance| {
+        let contenu = texte.get_untracked();
+        let t_titre = titre.get_untracked();
+        let opts: Vec<String> = options
+            .iter()
+            .map(|o| o.get_untracked().trim().to_string())
+            .filter(|o| !o.is_empty())
+            .collect();
+        let jours = duree.get_untracked();
+        let aud = audience();
+        let l = langue_post.get_untracked();
+        let fait = etat.agir_et_propager(move |m| {
+            m.definir_langue(personne, l)?;
+            match g {
+                GenreAvance::Discussion => m.publier_discussion(personne, &t_titre, &contenu, aud),
+                GenreAvance::Article => m.publier_article(personne, &t_titre, &contenu, aud),
+                GenreAvance::Votation => {
+                    let refs: Vec<&str> = opts.iter().map(|s| s.as_str()).collect();
+                    m.publier_votation(personne, &contenu, &refs, jours, aud)
+                }
+            }
+        });
+        if fait.is_some() {
+            etat.informer(tf("Publié : {0}.", &[&nom_genre(g)]), false);
+            texte.set(String::new());
+            titre.set(String::new());
+            options.iter().for_each(|o| o.set(String::new()));
+            genre.set(Genre::Post);
+            onglet.set(Onglet::Fil);
+        }
+    };
+
     let publier = move |_| {
+        if let Genre::Avance(g) = genre.get_untracked() {
+            publier_avance(g);
+            return;
+        }
         let contenu = texte.get_untracked();
         let m = media.get_untracked();
         let aud = audience();
         let rel = relayable.get_untracked();
+        let l = langue_post.get_untracked();
         let fait = etat.agir_et_propager(move |monde| {
+            monde.definir_langue(personne, l)?;
             let (poids, med) = match m {
                 Some((p, a)) => (Some(p), Some((*a).clone())),
                 None => (None, None),
@@ -1140,18 +1454,123 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
         }
     };
 
+    let avance = move || matches!(genre.get(), Genre::Avance(_));
+    let avec_titre = move || matches!(genre.get(), Genre::Avance(GenreAvance::Discussion | GenreAvance::Article));
+    let est_votation = move || genre.get() == Genre::Avance(GenreAvance::Votation);
     view! {
         <div class="publier">
+            <div class="types" role="radiogroup" aria-label=t("Type de publication")>
+                <button class:actif=move || genre.get() == Genre::Post on:click=move |_| genre.set(Genre::Post)>
+                    "✎ " {t("Post")}
+                </button>
+                {GenreAvance::TOUS
+                    .into_iter()
+                    .map(|g| {
+                        let droit = move || droits().into_iter().find(|d| d.genre == g);
+                        let ouvert = move || droit().is_some_and(|d| d.restants() > 0);
+                        let icone = match g {
+                            GenreAvance::Discussion => "💬",
+                            GenreAvance::Article => "📰",
+                            GenreAvance::Votation => "🗳",
+                        };
+                        view! {
+                            <button
+                                class:actif=move || genre.get() == Genre::Avance(g)
+                                class:verrouille=move || !ouvert()
+                                title=move || droit().map(|d| explication_droit(&d)).unwrap_or_default()
+                                on:click=move |_| genre.set(Genre::Avance(g))
+                            >
+                                {move || if ouvert() { icone } else { "🔒" }} " " {nom_genre(g)}
+                            </button>
+                        }
+                    })
+                    .collect_view()}
+            </div>
+            {move || {
+                let Genre::Avance(g) = genre.get() else { return None };
+                let d = droits().into_iter().find(|d| d.genre == g)?;
+                Some(view! { <p class="note droit" class:bloque=d.restants() == 0>{explication_droit(&d)}</p> })
+            }}
+            {move || {
+                avec_titre()
+                    .then(|| {
+                        view! {
+                            <input
+                                class="titre"
+                                type="text"
+                                maxlength=noyau::limites::TITRE_MAX_CARACTERES.to_string()
+                                placeholder=t("Titre")
+                                prop:value=move || titre.get()
+                                on:input=move |ev| titre.set(event_target_value(&ev))
+                            />
+                        }
+                    })
+            }}
             <label class="sr" for=format!("texte-{personne}")>"Votre message"</label>
             <textarea
                 id=format!("texte-{personne}")
-                rows="4"
-                maxlength=limite.to_string()
-                placeholder="Quoi de neuf ? Les #hashtags aident à retrouver vos posts."
+                rows=move || if genre.get() == Genre::Avance(GenreAvance::Article) { "10" } else { "4" }
+                maxlength=move || limite().to_string()
+                placeholder=move || match genre.get() {
+                    Genre::Avance(GenreAvance::Discussion) => t("Lancez la discussion : votre question ou votre idée."),
+                    Genre::Avance(GenreAvance::Article) => t("Votre article…"),
+                    Genre::Avance(GenreAvance::Votation) => t("Votre question au groupe choisi"),
+                    Genre::Post => "Quoi de neuf ? Les #hashtags aident à retrouver vos posts.",
+                }
                 prop:value=move || texte.get()
                 on:input=move |ev| texte.set(event_target_value(&ev))
             ></textarea>
-            <p class="compteur" class:presque=move || { compte() > limite - 50 }>{move || format!("{} / {limite}", compte())}</p>
+            <p class="compteur" class:presque=move || { compte() + 50 > limite() }>{move || format!("{} / {}", compte(), limite())}</p>
+            {move || {
+                est_votation()
+                    .then(|| {
+                        view! {
+                            <div class="options-votation">
+                                {options
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(i, o)| {
+                                        let o = *o;
+                                        view! {
+                                            <input
+                                                type="text"
+                                                maxlength=noyau::limites::VOTATION_OPTION_MAX_CARACTERES.to_string()
+                                                placeholder=tf("Réponse possible {0}", &[&(i + 1)])
+                                                prop:value=move || o.get()
+                                                on:input=move |ev| o.set(event_target_value(&ev))
+                                            />
+                                        }
+                                    })
+                                    .collect_view()}
+                                <label>
+                                    <span>{t("Durée")}</span>
+                                    <select on:change=move |ev| duree.set(event_target_value(&ev).parse().unwrap_or(7)) prop:value=move || duree.get().to_string()>
+                                        {[1u64, 3, 7, 14]
+                                            .into_iter()
+                                            .map(|j| view! { <option value=j.to_string()>{i18n::pluriel(j as usize, "{0} jour", "{0} jours")}</option> })
+                                            .collect_view()}
+                                    </select>
+                                </label>
+                            </div>
+                        }
+                    })
+            }}
+            <label class="langue-post">
+                <span>{t("Langue de la publication")}</span>
+                <select
+                    on:change=move |ev| {
+                        if let Some(l) = Langue::depuis_code(&event_target_value(&ev)) {
+                            langue_post.set(l);
+                        }
+                    }
+                    prop:value=move || langue_post.get().code()
+                >
+                    {Langue::TOUTES
+                        .into_iter()
+                        .map(|l| view! { <option value=l.code() selected=move || langue_post.get() == l>{l.nom_natif()}</option> })
+                        .collect_view()}
+                </select>
+            </label>
             {move || {
                 media.get().map(|(avant, m)| {
                     let info = format!("{} → {} · {}×{}", taille(avant), taille(m.donnees.len()), m.largeur, m.hauteur);
@@ -1165,7 +1584,7 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                 })
             }}
             {move || attente.get().map(|t| view! { <p class="occupe">{t}</p> })}
-            <div class="choix-media">
+            <div class="choix-media" class:cache=avance>
                 <button on:click=move |_| charger_exemple(false)>"Photo d'exemple"</button>
                 <button on:click=move |_| charger_exemple(true)>"GIF d'exemple"</button>
                 <label class="bouton">
@@ -1243,7 +1662,7 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                 }}
                 <p class="resume">"Destinataires : " <strong>{move || audience().decrire()}</strong></p>
             </fieldset>
-            <label class="interrupteur">
+            <label class="interrupteur" class:cache=avance>
                 <input type="checkbox" prop:checked=move || relayable.get() on:change=move |ev| relayable.set(event_target_checked(&ev)) />
                 <span>
                     {move || match (cercles_choisis(), relayable.get()) {
@@ -1271,9 +1690,31 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
                 disabled=move || (texte.with(|t| t.trim().is_empty()) && media.with(|m| m.is_none())) || attente.get().is_some()
                 on:click=publier
             >
-                "Publier"
+                {move || match genre.get() {
+                    Genre::Post => "Publier",
+                    Genre::Avance(GenreAvance::Discussion) => t("Ouvrir la discussion"),
+                    Genre::Avance(GenreAvance::Article) => t("Publier l'article"),
+                    Genre::Avance(GenreAvance::Votation) => t("Lancer la votation"),
+                }}
             </button>
         </div>
+    }
+}
+
+/// "2 left this week" or "Unlocked at the Linden tier: 35 points to go".
+fn explication_droit(d: &DroitAvance) -> String {
+    if d.quota == 0 {
+        tf(
+            "Débloqué au palier « {0} » : encore {1} points. On peut plus quand on fait bien.",
+            &[&nom_palier(d.palier_requis), &d.points_manquants],
+        )
+    } else if d.restants() == 0 {
+        tf("Quota atteint : {0} par semaine à votre palier.", &[&d.quota])
+    } else {
+        tf(
+            "Encore {0} sur {1} cette semaine. À utiliser avec réflexion.",
+            &[&d.restants(), &d.quota],
+        )
     }
 }
 

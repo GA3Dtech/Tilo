@@ -378,7 +378,42 @@ a.bouton{display:inline-flex;align-items:center;margin:6px 0;text-decoration:non
 .bandeau.erreur{background:var(--rouge);color:#fff}
 </style>
 <main class="demo">
-  <div id="simulation">
+  <style>
+/* 0.5: languages and advanced publications */
+.choix-langue{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.choix-langue select{min-height:36px;border-radius:10px;padding:4px 8px;border:1px solid var(--trait);background:var(--surface);color:var(--ink);font:inherit}
+.puces.langues{align-items:center}
+.puces-titre{font-size:14px;margin-right:2px}
+.badge.langue{font-weight:700;letter-spacing:.03em}
+.genre{display:flex;flex-direction:column;gap:2px;margin:4px 0 6px}
+.genre-nom{font-size:12px;font-weight:700;color:var(--doux);text-transform:uppercase;letter-spacing:.04em}
+.genre-titre{font:700 17px Fraunces,Georgia,serif;line-height:1.25}
+.texte.article{white-space:pre-line}
+.lien-bouton{background:none;border:0;padding:0;color:var(--vert);font-weight:600;cursor:pointer;margin:-4px 0 8px;min-height:0}
+.reponses{border-top:1px dashed var(--trait);margin:6px 0;padding-top:6px}
+.reponse{border-left:3px solid var(--auteur);padding:2px 0 2px 8px;margin:6px 0;font-size:13.5px}
+.reponse p{margin:2px 0 0}
+.reponse .quand{margin-left:6px}
+.repondre{display:flex;gap:6px;margin-top:6px}
+.repondre input{flex:1;min-width:0;min-height:34px;border-radius:10px;border:1px solid var(--trait);padding:4px 8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px}
+.votation{display:grid;gap:6px;margin:6px 0}
+.votation .option{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;position:relative}
+.votation .option button{text-align:left;min-height:36px}
+.votation .option.choisie .option-nom{font-weight:700}
+.votation .barre{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--vert) var(--part),var(--surface2) var(--part))}
+.votation .voix{font-size:12.5px;color:var(--doux);grid-row:1;grid-column:2}
+.types{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.types button{min-height:34px;padding:6px 10px;font-size:13px}
+.types button.actif{background:var(--perso);color:#fff;border-color:var(--perso)}
+.types button.verrouille:not(.actif){opacity:.6}
+.droit.bloque{color:var(--rouge)}
+.publier input.titre{width:100%;min-height:38px;border-radius:10px;border:1px solid var(--trait);padding:6px 10px;margin-bottom:6px;background:var(--surface);color:var(--ink);font:600 15px inherit}
+.options-votation{display:grid;gap:6px;margin:6px 0}
+.options-votation input,.options-votation select,.langue-post select{min-height:34px;border-radius:10px;border:1px solid var(--trait);padding:4px 8px;background:var(--surface);color:var(--ink);font:inherit}
+.options-votation label,.langue-post{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;margin:6px 0}
+.cache{display:none!important}
+</style>
+<div id="simulation">
     <p id="chargement" class="chargement">Chargement de la simulation (le cœur Rust compilé en WebAssembly)…</p>
   </div>
   <noscript><p>Cette démo a besoin de JavaScript et de WebAssembly.</p></noscript>
