@@ -1,12 +1,12 @@
-//! Simulation du réseau, avec le vrai cœur (`noyau`) : mêmes signatures, mêmes règles,
-//! même protocole de synchro. Seuls le réseau et le temps sont virtuels.
+//! Network simulation using the real core (`noyau`): same signatures, same rules,
+//! same sync protocol. Only the network and time are virtual.
 //!
-//! Huit personnes de Morges à Yverdon, leurs téléphones, le nœud perso d'Alice et un
-//! relais communautaire. À chaque tour, chaque téléphone en ligne demande les nouveautés
-//! de ses contacts, puis des sujets qu'il suit.
+//! Eight people from Morges to Yverdon, their phones, Alice's personal node and a
+//! community relay. On each turn, every online phone asks for the news from
+//! its contacts, then from the topics it follows.
 //!
-//! Modération : dans la simulation, signalements et votes passent par le monde ; dans la
-//! vraie appli, ils voyageront signés par la synchro, comme les posts.
+//! Moderation: in the simulation, reports and votes go through the world; in the
+//! real app, they will travel signed through sync, like posts.
 
 mod ordinateur;
 mod plus;
@@ -15,7 +15,7 @@ pub mod scenario;
 pub use ordinateur::{Navigateur, ORDINATEUR};
 pub use plus::*;
 
-/// Filtre du fil : ce qui est publié « à la ronde » près de chez moi.
+/// Feed filter: what is published "à la ronde" (radius-limited) near me.
 pub const FILTRE_AUTOUR: &str = "@autour";
 
 use std::collections::BTreeSet;
@@ -27,7 +27,7 @@ use noyau::{
     Statut, StockageMemoire,
 };
 
-/// Lundi 1er mars 2027, 8 h (heure de Zurich), en millisecondes Unix.
+/// Monday 1 March 2027, 8:00 (Zurich time), in Unix milliseconds.
 pub const DEBUT: u64 = 1_803_884_400_000;
 pub const MINUTE: u64 = 60_000;
 pub const HEURE: u64 = 60 * MINUTE;
@@ -38,7 +38,7 @@ pub enum TypeAppareil {
     Telephone,
     NoeudPerso,
     Relais,
-    /// Un navigateur sur ordinateur, lié au téléphone de quelqu'un.
+    /// A browser on a computer, linked to someone's phone.
     Ordinateur,
 }
 
@@ -73,7 +73,7 @@ pub enum GenreTransfert {
     Hebergement,
     Sujet,
     Message,
-    /// Ordres de l'ordinateur lié vers le téléphone.
+    /// Commands from the linked computer to the phone.
     Pilotage,
     Refus,
 }
@@ -108,7 +108,7 @@ pub struct Evenement {
     pub texte: String,
 }
 
-// --- Modération ---
+// --- Moderation ---
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Vote {
@@ -119,11 +119,11 @@ pub enum Vote {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EtatDossier {
-    /// Le post est suspendu partout ; les parrains votent.
+    /// The post is suspended everywhere; the sponsors vote.
     EnExamen,
     Maintenu,
     Retire,
-    /// Le post reste suspendu jusqu'à ce que l'auteur le modifie.
+    /// The post stays suspended until the author edits it.
     ModificationDemandee(String),
     Modifie,
 }
@@ -131,7 +131,7 @@ pub enum EtatDossier {
 #[derive(Clone, Debug)]
 pub struct Dossier {
     pub numero: usize,
-    /// Identifiant actuel du post (change si l'auteur le modifie).
+    /// Current identifier of the post (changes if the author edits it).
     pub post_id: String,
     pub auteur: usize,
     pub texte: String,
@@ -142,7 +142,7 @@ pub struct Dossier {
     pub etat: EtatDossier,
 }
 
-/// Ce que l'interface affiche pour un post.
+/// What the interface shows for a post.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VuePost {
     pub id: String,
@@ -164,7 +164,7 @@ pub struct VuePost {
     pub de_moi: bool,
     pub modifie: bool,
     pub en_vitrine: bool,
-    /// Pour mes posts : « Suspendu par vous », « En examen par vos parrains »…
+    /// For my posts: "Suspended by you", "Under review by your sponsors"…
     pub etat: Option<String>,
     pub suspendu: bool,
     pub en_moderation: bool,
@@ -227,19 +227,19 @@ pub struct Monde {
     pub transferts: Vec<Transfert>,
     pub journal: Vec<Evenement>,
     pub dossiers: Vec<Dossier>,
-    /// Re-signalements d'un post déjà jugé acceptable : (post d'origine, personne).
+    /// Repeat reports of a post already judged acceptable: (original post, person).
     pub avertissements: BTreeSet<(String, usize)>,
-    /// Propositions de contact en ligne en attente : (de, à).
+    /// Pending online contact proposals: (from, to).
     pub propositions: Vec<(usize, usize)>,
-    /// Photo d'exemple déjà allégée (fournie par la démo web) : (poids d'origine, média).
+    /// Sample photo already slimmed down (provided by the web demo): (original size, media).
     pub photo_exemple: Option<(usize, Media)>,
-    /// Dernière sauvegarde chiffrée de chacun (sa « clé USB »), avec l'heure.
+    /// Each person's latest encrypted backup (their "USB stick"), with the time.
     pub sauvegardes: Vec<Option<(Vec<u8>, u64)>>,
-    /// Le navigateur de l'ordinateur (une seule page ouverte dans la démo).
+    /// The computer's browser (a single page open in the demo).
     pub navigateur: Navigateur,
 }
 
-/// Indices fixes du monde de démonstration.
+/// Fixed indices of the demo world.
 pub mod qui {
     pub const ALICE: usize = 0;
     pub const BOB: usize = 1;
@@ -258,7 +258,7 @@ pub mod qui {
 use qui::*;
 
 impl Monde {
-    /// Huit personnes, un nœud perso, un relais communautaire. Personne ne se connaît encore.
+    /// Eight people, a personal node, a community relay. Nobody knows anyone yet.
     pub fn nouveau() -> Self {
         regler_heure_simulee(Some(DEBUT));
         let mut monde = Monde {
@@ -286,7 +286,7 @@ impl Monde {
             ("Hugo", "Hugo Martin", false, "Yverdon", 46.7785, 6.6410),
         ];
         for (i, (prenom, nom, feminin, ville, lat, lon)) in gens.iter().enumerate() {
-            let mut compte = Compte::creer(Box::new(StockageMemoire::nouveau()), nom, *lat, *lon).expect("compte");
+            let mut compte = Compte::creer(Box::new(StockageMemoire::nouveau()), nom, *lat, *lon).expect("account");
             compte.definir_position(*lat, *lon).expect("position");
             monde.sauvegardes.push(None);
             let tel = monde.appareils.len();
@@ -302,7 +302,7 @@ impl Monde {
             let mut appareils = vec![tel];
             if i == ALICE {
                 let identite = monde.appareils[tel].compte.as_ref().unwrap().identite().clone();
-                let noeud = Compte::avec_identite(Box::new(StockageMemoire::nouveau()), identite).expect("noeud");
+                let noeud = Compte::avec_identite(Box::new(StockageMemoire::nouveau()), identite).expect("node");
                 monde.appareils.push(Appareil {
                     nom: "Nœud perso d'Alice".into(),
                     type_appareil: TypeAppareil::NoeudPerso,
@@ -344,7 +344,7 @@ impl Monde {
         let hebergement = monde
             .compte(CAROLE)
             .preparer_hebergement(PERSISTANCE_DEPART_MS)
-            .expect("hébergement");
+            .expect("hosting");
         monde.appareils[RELAIS].hebergements.push(hebergement);
         monde.noter(
             GenreEvenement::Information,
@@ -353,7 +353,7 @@ impl Monde {
         monde
     }
 
-    /// Un réseau déjà vivant, pour jouer librement sans passer par la visite.
+    /// An already lively network, for playing freely without going through the tour.
     pub fn anime() -> Self {
         let mut m = Monde::nouveau();
         let rencontres = [
@@ -477,7 +477,7 @@ impl Monde {
         regler_heure_simulee(Some(self.heure));
     }
 
-    /// Indice du téléphone d'une personne dans le monde de démonstration.
+    /// Index of a person's phone in the demo world.
     pub const fn telephone_de(personne: usize) -> usize {
         if personne == ALICE {
             TEL_ALICE
@@ -494,12 +494,12 @@ impl Monde {
         self.appareils[self.telephone(personne)]
             .compte
             .as_ref()
-            .expect("téléphone")
+            .expect("phone")
     }
 
     pub(crate) fn compte_mut(&mut self, personne: usize) -> &mut Compte {
         let tel = self.telephone(personne);
-        self.appareils[tel].compte.as_mut().expect("téléphone")
+        self.appareils[tel].compte.as_mut().expect("phone")
     }
 
     pub fn personne_de_cle(&self, cle: &noyau::CleAuteur) -> Option<usize> {
@@ -524,9 +524,9 @@ impl Monde {
         geohash::distance_km(&self.compte(a).identite().zone, &self.compte(b).identite().zone)
     }
 
-    // --- Rencontres, parrainage, contacts ---
+    // --- Meetings, sponsorship, contacts ---
 
-    /// Deux personnes se rencontrent et scannent mutuellement leur QR code.
+    /// Two people meet and scan each other's QR code.
     pub fn rencontrer(&mut self, a: usize, b: usize) -> Resultat<()> {
         self.appliquer_heure();
         self.verifier_actif(a)?;
@@ -539,7 +539,7 @@ impl Monde {
         let deja_en_ligne = self.compte(a).contact(&ib.cle)?.is_some_and(|c| !c.rencontre_en_vrai);
         self.compte_mut(a).ajouter_invitation(&ib)?;
         self.compte_mut(b).ajouter_invitation(&ia)?;
-        // Se rencontrer en vrai efface la mention « connu en ligne ».
+        // Meeting in person clears the "known online" mention.
         self.compte_mut(a).marquer_rencontre_en_vrai(&ib.cle)?;
         self.compte_mut(b).marquer_rencontre_en_vrai(&ia.cle)?;
         let (na, nb) = (self.prenom(a), self.prenom(b));
@@ -552,7 +552,7 @@ impl Monde {
         Ok(())
     }
 
-    /// `parrain` se porte garant de `filleul`, rencontré en vrai.
+    /// `parrain` vouches for `filleul`, met in person.
     pub fn parrainer(&mut self, parrain: usize, filleul: usize) -> Resultat<()> {
         self.appliquer_heure();
         self.verifier_actif(parrain)?;
@@ -583,13 +583,13 @@ impl Monde {
         Ok(())
     }
 
-    /// Range un contact dans un groupe, à un niveau (1 = proche).
+    /// Files a contact in a group, at a level (1 = close).
     pub fn classer(&mut self, personne: usize, cible: usize, groupe: Option<Groupe>, niveau: u8) -> Resultat<()> {
         let cle = self.compte(cible).cle();
         self.compte_mut(personne).classer(&cle, groupe, niveau)
     }
 
-    // --- Publications ---
+    // --- Posts ---
 
     pub fn publier(
         &mut self,
@@ -692,7 +692,7 @@ impl Monde {
         Ok(())
     }
 
-    /// Modifie un de mes posts. Si mes parrains avaient demandé une modification, le post revient.
+    /// Edits one of my posts. If my sponsors had asked for an edit, the post comes back.
     pub fn modifier(&mut self, personne: usize, id: &str, texte: &str) -> Resultat<()> {
         self.appliquer_heure();
         let nouveau = self.compte_mut(personne).modifier(id, texte, None)?;
@@ -763,7 +763,7 @@ impl Monde {
         Ok(dedans)
     }
 
-    /// L'interrupteur général : tout le profil en pause, ou de nouveau actif.
+    /// The master switch: the whole profile paused, or active again.
     pub fn mettre_en_pause(&mut self, personne: usize, oui: bool) -> Resultat<()> {
         self.appliquer_heure();
         self.verifier_actif(personne)?;
@@ -812,7 +812,7 @@ impl Monde {
         Ok(())
     }
 
-    // --- Sujets ---
+    // --- Topics ---
 
     pub fn suivre(&mut self, personne: usize, sujet: &str, oui: bool) -> Resultat<()> {
         self.appliquer_heure();
@@ -839,7 +839,7 @@ impl Monde {
         self.compte_mut(personne).definir_groupe_interets(nom, tags)
     }
 
-    /// Proposer un contact à quelqu'un croisé sur un sujet.
+    /// Propose a contact to someone met on a topic.
     pub fn proposer_contact(&mut self, de_qui: usize, a: usize) -> Resultat<()> {
         self.verifier_actif(de_qui)?;
         self.verifier_actif(a)?;
@@ -882,7 +882,7 @@ impl Monde {
         Ok(())
     }
 
-    // --- Modération ---
+    // --- Moderation ---
 
     fn avertissement_proche(&self, personne: usize, racine: &str) -> bool {
         self.avertissements
@@ -900,9 +900,9 @@ impl Monde {
             .collect()
     }
 
-    /// Signale un post. S'il n'a jamais été jugé, il est suspendu partout et part chez
-    /// les parrains de l'auteur. S'il a déjà été jugé acceptable, il n'est pas rejugé :
-    /// il disparaît pour moi, et mes contacts le voient marqué et ne peuvent plus le relayer.
+    /// Reports a post. If it has never been judged, it is suspended everywhere and goes to
+    /// the author's sponsors. If it was already judged acceptable, it is not re-judged:
+    /// it disappears for me, and my contacts see it flagged and can no longer relay it.
     pub fn signaler(&mut self, personne: usize, id: &str, motif: &str) -> Resultat<()> {
         self.appliquer_heure();
         let post = self.trouver(personne, id)?;
@@ -938,7 +938,7 @@ impl Monde {
                 _ => return Err(Erreur::Refus("ce post a déjà été traité".into())),
             }
         }
-        // Conflit d'intérêts : un parrain que l'auteur parraine en retour ne juge pas.
+        // Conflict of interest: a sponsor whom the author sponsors in return does not judge.
         let tous_parrains: Vec<usize> = self.parrains_de(auteur);
         let lies: Vec<usize> = tous_parrains
             .iter()
@@ -950,7 +950,7 @@ impl Monde {
             .copied()
             .filter(|&p| p != personne && !lies.contains(&p))
             .collect();
-        // Aucun parrain indépendant : un jury extérieur, les parrains de la personne qui signale.
+        // No independent sponsor: an outside jury, the sponsors of the person reporting.
         let exterieur = parrains.is_empty();
         if exterieur {
             parrains = self
@@ -999,7 +999,7 @@ impl Monde {
         Ok(())
     }
 
-    /// Un parrain vote. La majorité des parrains décide.
+    /// A sponsor votes. The majority of sponsors decides.
     pub fn voter(&mut self, parrain: usize, numero: usize, vote: Vote) -> Resultat<()> {
         self.appliquer_heure();
         let d = self
@@ -1060,7 +1060,7 @@ impl Monde {
             }
             EtatDossier::Retire => {
                 self.compte_mut(auteur).retirer(&post_id)?;
-                // Responsabilité en cascade : ceux qui se sont portés garants perdent aussi des points.
+                // Cascading responsibility: those who vouched also lose points.
                 for garant in self.parrains_de(auteur) {
                     let motif = format!("post retiré de votre filleul·e {a}");
                     self.compte_mut(garant).sanctionner(&motif, SANCTION_PARRAIN)?;
@@ -1122,7 +1122,7 @@ impl Monde {
         }
     }
 
-    // --- Appareils ---
+    // --- Devices ---
 
     pub fn basculer_en_ligne(&mut self, appareil: usize) {
         if self.appareils[appareil].hors_service {
@@ -1186,7 +1186,7 @@ impl Monde {
         Ok(())
     }
 
-    // --- Temps et réseau ---
+    // --- Time and network ---
 
     pub fn avancer(&mut self, duree: u64) {
         self.heure += duree;
@@ -1206,7 +1206,7 @@ impl Monde {
         self.transferts.retain(|t| t.tour + 3 > tour);
     }
 
-    /// Le nœud perso devient une copie fidèle du téléphone (quand les deux sont en ligne).
+    /// The personal node becomes a faithful copy of the phone (when both are online).
     fn synchro_interne(&mut self) {
         for p in 0..self.personnes.len() {
             let apps: Vec<usize> = self.personnes[p]
@@ -1273,7 +1273,7 @@ impl Monde {
         }
     }
 
-    /// Quel appareil peut répondre au nom de cette personne ?
+    /// Which device can answer on behalf of this person?
     fn serveur_pour(&self, personne: usize) -> Option<usize> {
         if self.personnes[personne].debranchee {
             return None;
@@ -1322,7 +1322,7 @@ impl Monde {
             let masques = compte.liste(Liste::Masques).unwrap_or_default();
             for contact in contacts {
                 if masques.contains(&contact.cle) {
-                    continue; // masqué : on ne télécharge même plus ses posts
+                    continue; // hidden: its posts are not even downloaded any more
                 }
                 let Some(auteur) = self.personne_de_cle(&contact.cle) else {
                     continue;
@@ -1435,8 +1435,8 @@ impl Monde {
         }
     }
 
-    /// Les sujets : chaque téléphone reçoit ce que publient, sur les sujets qu'il suit,
-    /// des gens qu'il ne connaît pas. (Vraie appli : salons pair à pair, un par sujet.)
+    /// Topics: each phone receives what people it does not know publish
+    /// on the topics it follows. (Real app: peer-to-peer rooms, one per topic.)
     fn synchro_sujets(&mut self) {
         for lecteur in 0..self.personnes.len() {
             let tel = self.telephone(lecteur);
@@ -1526,7 +1526,7 @@ impl Monde {
         }
     }
 
-    // --- Lecture pour l'interface ---
+    // --- Reads for the interface ---
 
     pub fn heure(&self) -> u64 {
         self.heure
@@ -1545,9 +1545,8 @@ impl Monde {
         self.compte(a).est_contact(&cle).unwrap_or(false)
     }
 
-    /// Le fil d'une personne. `filtre` : ne garder que les posts portant l'un de ces hashtags.
-    /// Le fil d'une personne. `filtre` : ne garder que les posts portant l'un de ces hashtags ;
-    /// le filtre spécial `FILTRE_AUTOUR` garde ce qui est publié « à la ronde » près de chez moi.
+    /// A person's feed. `filtre`: keep only posts carrying one of these hashtags;
+    /// the special filter `FILTRE_AUTOUR` keeps what is published "à la ronde" (radius-limited) near me.
     pub fn fil(&self, personne: usize, filtre: Option<&[String]>) -> Vec<VuePost> {
         self.appliquer_heure();
         self.compte(personne)
@@ -1569,7 +1568,7 @@ impl Monde {
             .collect()
     }
 
-    /// Ce que l'interface affiche d'un post, vu par `personne` (`None` s'il l'a re-signalé).
+    /// What the interface shows for a post, as seen by `personne` (`None` if they re-reported it).
     pub fn vue_post(&self, personne: usize, post: &Post) -> Option<VuePost> {
         let compte = self.compte(personne);
         {
@@ -1577,7 +1576,7 @@ impl Monde {
                 let racine = post.racine();
                 let racine_id = racine.id();
                 if self.avertissements.contains(&(racine_id.clone(), personne)) {
-                    return None; // je l'ai re-signalé : il disparaît pour moi
+                    return None; // I re-reported it: it disappears for me
                 }
                 let hashtags = post.hashtags();
                 let confiance = compte.confiance(post).ok();
@@ -1746,11 +1745,11 @@ impl Monde {
             .collect()
     }
 
-    /// Identifiant du post le plus récent du fil de `personne` dont le texte commence par `debut`.
+    /// Identifier of the most recent post in `personne`'s feed whose text starts with `debut`.
     pub fn post_qui_commence(&self, personne: usize, debut: &str) -> Option<String> {
         let fil = self.fil(personne, None);
         let candidats: Vec<&VuePost> = fil.iter().filter(|v| v.texte.starts_with(debut)).collect();
-        // Mon propre post d'origine d'abord (pas un relais), sinon le plus récent.
+        // My own original post first (not a relay), otherwise the most recent.
         candidats
             .iter()
             .find(|v| v.de_moi && v.chaine.is_empty())
@@ -1816,7 +1815,7 @@ fn formater_confiance(c: &noyau::Confiance) -> String {
     }
 }
 
-/// « d'Alice », « de Bob ».
+/// "d'Alice", "de Bob" (French elision).
 pub fn de(nom: &str) -> String {
     match nom.chars().next() {
         Some(c) if "AEIOUYÉÈÊHaeiouyéèêh".contains(c) => format!("d'{nom}"),

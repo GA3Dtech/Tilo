@@ -1,6 +1,6 @@
 [package]
 name = "simulation"
-description = "Simulation du réseau : plusieurs appareils virtuels, réseau et temps simulés, avec le vrai cœur."
+description = "Network simulation: several virtual devices, simulated network and time, running the real core."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

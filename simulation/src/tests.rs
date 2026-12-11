@@ -1,4 +1,4 @@
-//! Le scénario de la visite guidée, vérifié de bout en bout.
+//! The guided-tour scenario, verified end to end.
 
 use super::qui::*;
 use super::*;
@@ -15,14 +15,14 @@ fn a(m: &Monde, p: usize, debut: &str) -> bool {
 fn la_visite_complete() {
     let mut m = Monde::nouveau();
     for (i, e) in scenario::ETAPES.iter().enumerate() {
-        (e.action)(&mut m).unwrap_or_else(|err| panic!("étape {} « {} » : {err}", i + 1, e.titre));
+        (e.action)(&mut m).unwrap_or_else(|err| panic!("step {} « {} »: {err}", i + 1, e.titre));
         verifier(&m, e.titre);
     }
 }
 
 fn verifier(m: &Monde, titre: &str) {
     match titre {
-        "Des rencontres, et plusieurs parrains" => assert_eq!(m.parrains(BOB).len(), 2, "Bob a deux parrains"),
+        "Des rencontres, et plusieurs parrains" => assert_eq!(m.parrains(BOB).len(), 2, "Bob has two sponsors"),
         "Ranger ses contacts par groupes" => {
             assert!(a(m, HUGO, "Repas de famille"));
             for p in [BOB, EMMA, FARID, GAELLE, DAVID] {
@@ -37,14 +37,14 @@ fn verifier(m: &Monde, titre: &str) {
                 .fil(EMMA, None)
                 .into_iter()
                 .find(|v| v.texte.starts_with("Mon fils cherche"))
-                .expect("Emma le reçoit par le relais de Bob");
+                .expect("Emma receives it through Bob's relay");
             assert_eq!(v.chaine, vec!["Bob Favre".to_string()]);
             assert!(!a(m, HUGO, "Mon fils cherche"));
         }
         "À la ronde, en kilomètres" => {
             assert!(a(m, BOB, "Je vends mon vélo") && a(m, EMMA, "Je vends mon vélo"));
             for p in [DAVID, FARID, GAELLE, HUGO] {
-                assert!(!a(m, p, "Je vends mon vélo"), "hors du rayon de 5 km ({p})");
+                assert!(!a(m, p, "Je vends mon vélo"), "outside the 5 km radius ({p})");
             }
             assert!(
                 m.journal.iter().any(|e| e.texte.contains("nœud perso")),
@@ -53,7 +53,7 @@ fn verifier(m: &Monde, titre: &str) {
         }
         "Le relais d'un voisin reste local" => {
             assert!(a(m, CAROLE, "Je vends mon vélo"));
-            assert!(!a(m, FARID, "Je vends mon vélo"), "le relais reste dans le rayon");
+            assert!(!a(m, FARID, "Je vends mon vélo"), "the relay stays within the radius");
             let v = m
                 .fil(CAROLE, None)
                 .into_iter()
@@ -66,7 +66,7 @@ fn verifier(m: &Monde, titre: &str) {
                 .fil(CAROLE, Some(&[FILTRE_AUTOUR.to_string()]))
                 .into_iter()
                 .find(|v| v.texte.starts_with("Perdu un chat"))
-                .expect("Carole reçoit l'annonce du quartier");
+                .expect("Carole receives the neighbourhood announcement");
             assert!(v.confiance.contains("Autour de moi"), "{}", v.confiance);
             assert!(!a(m, FARID, "Perdu un chat"));
         }
@@ -76,14 +76,14 @@ fn verifier(m: &Monde, titre: &str) {
                 "la modification suit le relais"
             );
             assert!(!a(m, CAROLE, "Je vends mon vélo de ville, 80"));
-            assert!(!a(m, HUGO, "Repas de famille"), "post suspendu");
+            assert!(!a(m, HUGO, "Repas de famille"), "post suspended");
         }
         "Restreindre, vraiment" => assert!(
             !a(m, DAVID, "Qui vient courir"),
             "restreint : la copie déjà reçue disparaît"
         ),
         "Tout mettre en pause d'un geste" => {
-            assert!(!a(m, ALICE, "Atelier céramique"), "profil en pause");
+            assert!(!a(m, ALICE, "Atelier céramique"), "profile paused");
             assert!(m
                 .contacts(ALICE)
                 .iter()
@@ -94,11 +94,11 @@ fn verifier(m: &Monde, titre: &str) {
                 .fil(FARID, None)
                 .into_iter()
                 .find(|v| v.texte.starts_with("Qui veut coder"))
-                .expect("Farid reçoit via #rust");
+                .expect("Farid receives it via #rust");
             assert!(v.confiance.contains("en ligne"), "{}", v.confiance);
             assert!(
                 m.contacts(FARID).iter().any(|c| c.personne == Some(HUGO) && !c.en_vrai),
-                "contact en ligne"
+                "online contact"
             );
         }
         "Explorer les sujets" => {
@@ -118,7 +118,7 @@ fn verifier(m: &Monde, titre: &str) {
         "Mon réseau, et la famille sur la carte" => {
             let r = m.reseau(HUGO);
             let alice = r.noeuds.iter().find(|n| n.personne == Some(ALICE)).unwrap();
-            assert!(alice.exacte.is_some(), "Hugo voit Alice précisément");
+            assert!(alice.exacte.is_some(), "Hugo sees Alice precisely");
             let r = m.reseau(BOB);
             let alice = r.noeuds.iter().find(|n| n.personne == Some(ALICE)).unwrap();
             assert!(
@@ -127,18 +127,18 @@ fn verifier(m: &Monde, titre: &str) {
             );
         }
         "Signaler, et les parrains tranchent" => {
-            assert!(a(m, EMMA, "Des tags sur l'abribus"), "le post modifié revient");
+            assert!(a(m, EMMA, "Des tags sur l'abribus"), "the edited post comes back");
             assert!(!a(m, EMMA, "Les jeunes de la gare"));
             assert_eq!(m.dossiers[0].etat, EtatDossier::Modifie);
             assert_eq!(m.score(DAVID).sanctions.len(), 1);
         }
         "Un post déjà jugé n'est pas rejugé" => {
-            assert!(!a(m, DAVID, "Les trottinettes"), "disparu pour David");
+            assert!(!a(m, DAVID, "Les trottinettes"), "gone for David");
             let v = m
                 .fil(EMMA, None)
                 .into_iter()
                 .find(|v| v.texte.starts_with("Les trottinettes"))
-                .expect("Emma le voit");
+                .expect("Emma sees it");
             assert!(
                 v.signale_par_proche && !v.peut_relayer,
                 "Emma, proche de David, ne peut plus le relayer"
@@ -153,17 +153,17 @@ fn verifier(m: &Monde, titre: &str) {
                 ],
                 "seules les vitrines restent"
             );
-            assert!(m.hebergements().is_empty(), "persistance de Carole expirée");
+            assert!(m.hebergements().is_empty(), "Carole's temporary hosting expired");
             let rue = m.rue_centrale(CAROLE);
             assert!(rue.iter().any(|v| v.personne == Some(ALICE) && !v.contact), "{rue:?}");
             assert!(rue.iter().any(|v| v.personne == Some(EMMA) && v.contact));
             assert_eq!(m.profil_de(BOB, ALICE).vitrine.len(), 1);
         }
         "Sauvegarder, au cas où" => {
-            assert!(m.contacts(EMMA).len() >= 4, "contacts restaurés");
-            assert!(a(m, EMMA, "Je vends mon vélo"), "les posts des proches reviennent");
-            assert!(a(m, EMMA, "Confitures maison"), "sa vitrine aussi");
-            assert!(a(m, BOB, "Confitures maison"), "Bob la reconnaît : même clé");
+            assert!(m.contacts(EMMA).len() >= 4, "contacts restored");
+            assert!(a(m, EMMA, "Je vends mon vélo"), "close contacts' posts come back");
+            assert!(a(m, EMMA, "Confitures maison"), "her showcase too");
+            assert!(a(m, BOB, "Confitures maison"), "Bob recognises her: same key");
         }
         "L'appli sur l'ordinateur" => {
             assert!(
@@ -184,14 +184,14 @@ fn verifier(m: &Monde, titre: &str) {
             assert!(m.fil(ALICE, None).iter().all(|v| !v.auteur.starts_with("Bob")));
         }
         "Une photo, mais légère" => assert!(a(m, EMMA, "Le lac ce soir")),
-        autre => panic!("étape sans vérification : {autre}"),
+        autre => panic!("step without verification: {autre}"),
     }
 }
 
 #[test]
 fn moderation_independante_et_en_cascade() {
     let mut m = Monde::nouveau();
-    // Bob et David se parrainent mutuellement : Bob ne peut pas juger David.
+    // Bob and David sponsor each other: Bob cannot judge David.
     for (x, y) in [(ALICE, DAVID), (BOB, DAVID), (EMMA, DAVID), (EMMA, ALICE)] {
         m.rencontrer(x, y).unwrap();
     }
@@ -202,13 +202,13 @@ fn moderation_independante_et_en_cascade() {
     m.avancer(MINUTE);
     let id = m.post_qui_commence(EMMA, "Insulte").unwrap();
     m.signaler(EMMA, &id, "Insultant").unwrap();
-    assert_eq!(m.dossiers[0].parrains, vec![ALICE], "Bob exclu : conflit d'intérêts");
+    assert_eq!(m.dossiers[0].parrains, vec![ALICE], "Bob excluded: conflict of interest");
     m.voter(ALICE, 1, Vote::Retirer).unwrap();
     assert_eq!(m.score(DAVID).sanctions[0].1, -SANCTION_RETRAIT);
     assert_eq!(
         m.score(BOB).sanctions[0].1,
         -SANCTION_PARRAIN,
-        "garant aussi responsable"
+        "guarantor held responsible too"
     );
     assert_eq!(m.score(ALICE).sanctions[0].1, -SANCTION_PARRAIN);
 }
@@ -216,19 +216,19 @@ fn moderation_independante_et_en_cascade() {
 #[test]
 fn ordinateur_lie_et_telephone_qui_dort() {
     let mut m = Monde::nouveau();
-    assert!(m.piloter(noyau::Commande::Etat).is_err(), "pas lié");
+    assert!(m.piloter(noyau::Commande::Etat).is_err(), "not linked");
     m.lier_ordinateur(BOB, noyau::Droits::Lecture).unwrap();
     assert!(matches!(
         m.piloter(noyau::Commande::Etat),
         Ok(noyau::ReponsePilote::Etat(_))
     ));
-    assert!(m.piloter(noyau::Commande::Pause(true)).is_err(), "lecture seule");
+    assert!(m.piloter(noyau::Commande::Pause(true)).is_err(), "read-only");
     m.regler_en_ligne(Monde::telephone_de(BOB), false);
-    assert!(m.piloter(noyau::Commande::Etat).is_err(), "téléphone en veille");
+    assert!(m.piloter(noyau::Commande::Etat).is_err(), "phone asleep");
     m.regler_en_ligne(Monde::telephone_de(BOB), true);
     let cle = m.appareils_lies(BOB)[0].cle_session;
     m.delier(BOB, &cle).unwrap();
-    assert!(m.piloter(noyau::Commande::Etat).is_err(), "délié");
+    assert!(m.piloter(noyau::Commande::Etat).is_err(), "unlinked");
     m.fermer_onglet();
     assert!(m.ordinateur_lie_a().is_none());
 }
@@ -243,13 +243,13 @@ fn vitrine_selon_le_score() {
         m.avancer(MINUTE);
         ids.push(m.post_qui_commence(HUGO, &format!("Objet {i}")).unwrap());
     }
-    // Score de Hugo : 10 (plafond du jour) → palier « Pousse » : 6 places.
+    // Hugo's score: 10 (daily cap) → « Pousse » (sprout) tier: 6 slots.
     for id in &ids[..6] {
         m.basculer_vitrine(HUGO, id).unwrap();
     }
     assert!(
         m.basculer_vitrine(HUGO, &ids[6]).is_err(),
-        "vitrine pleine pour une pousse"
+        "showcase full for a sprout"
     );
 }
 

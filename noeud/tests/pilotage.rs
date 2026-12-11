@@ -1,4 +1,4 @@
-//! Un ordinateur lié pilote le téléphone d'Alice par le réseau (Iroh, sans relais).
+//! A linked computer remote-controls Alice's phone over the network (Iroh, no relay).
 
 use std::time::Duration;
 
@@ -16,10 +16,10 @@ async fn l_ordinateur_lie_pilote_le_telephone() {
     telephone.attendre_en_ligne(Duration::from_secs(3)).await;
     let ordi = Ordinateur::demarrer("Firefox sur Linux", Mode::Local).await.unwrap();
 
-    // Pas lié : impossible d'envoyer quoi que ce soit.
+    // Not linked: nothing can be sent.
     assert!(ordi.envoyer(Commande::Etat).await.is_err());
 
-    // Le téléphone scanne le code, l'ordinateur reçoit la confirmation et l'adresse.
+    // The phone scans the code; the computer receives the confirmation and the address.
     let code = ordi.code_liaison().unwrap();
     telephone
         .accepter_liaison(&code, Droits::Complet, DUREE_LIAISON_MS)
@@ -31,9 +31,9 @@ async fn l_ordinateur_lie_pilote_le_telephone() {
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    assert_eq!(ordi.liaison().expect("lié").nom_compte, "Alice Martin");
+    assert_eq!(ordi.liaison().expect("linked").nom_compte, "Alice Martin");
 
-    // Publier depuis l'ordinateur : le post est signé et stocké par le téléphone.
+    // Publish from the computer: the post is signed and stored by the phone.
     let reponse = ordi
         .envoyer(Commande::Publier {
             texte: "Écrit depuis l'ordinateur".into(),
@@ -50,7 +50,7 @@ async fn l_ordinateur_lie_pilote_le_telephone() {
     };
     assert_eq!(fil[0].texte, "Écrit depuis l'ordinateur");
 
-    // Délié depuis le téléphone : refusé.
+    // Unlinked from the phone: refused.
     let cle = telephone.compte.lock().unwrap().appareils_lies().unwrap()[0].cle_session;
     telephone.compte.lock().unwrap().delier_appareil(&cle).unwrap();
     assert!(matches!(

@@ -1,20 +1,20 @@
-//! L'ordinateur de la simulation : un navigateur qui pilote un téléphone lié,
-//! avec le vrai protocole (`noyau::pilotage`) : code de liaison, ordres signés,
-//! exécution et vérifications sur le téléphone. Seul le réseau est virtuel.
+//! The simulated computer: a browser that remote-controls a linked phone,
+//! using the real protocol (`noyau::pilotage`): link code, signed commands,
+//! execution and checks on the phone. Only the network is virtual.
 
 use noyau::pilotage::{AppareilLie, DUREE_LIAISON_MS};
 use noyau::{ClientPilote, Commande, DemandeLiaison, Droits, Erreur, ReponsePilote, Resultat};
 
 use crate::{GenreEvenement, GenreTransfert, Monde, Transfert};
 
-/// Indice de l'ordinateur dans `Monde::appareils`.
+/// Index of the computer in `Monde::appareils`.
 pub const ORDINATEUR: usize = 10;
 
 pub struct Navigateur {
     pub client: ClientPilote,
-    /// Le code affiché à l'écran (en QR code), tant qu'il n'est pas lié.
+    /// The code shown on screen (as a QR code) while not yet linked.
     pub demande: DemandeLiaison,
-    /// La personne dont le téléphone est piloté.
+    /// The person whose phone is being controlled.
     pub lie_a: Option<usize>,
     pub droits: Droits,
 }
@@ -33,7 +33,7 @@ impl Navigateur {
 }
 
 impl Monde {
-    /// Ce qu'affiche l'ordinateur pour être lié : le code et l'empreinte à comparer.
+    /// What the computer shows in order to be linked: the code and the fingerprint to compare.
     pub fn code_ordinateur(&self) -> (String, String) {
         let d = &self.navigateur.demande;
         (d.encoder().unwrap_or_default(), d.empreinte())
@@ -47,7 +47,7 @@ impl Monde {
         self.navigateur.droits
     }
 
-    /// Le téléphone de `personne` scanne le code de l'ordinateur, et la personne accepte.
+    /// `personne`'s phone scans the computer's code, and the person accepts.
     pub fn lier_ordinateur(&mut self, personne: usize, droits: Droits) -> Resultat<()> {
         self.appliquer_heure();
         let tel = self.telephone(personne);
@@ -56,7 +56,7 @@ impl Monde {
                 "réveillez d'abord le téléphone pour scanner le code".into(),
             ));
         }
-        // Une nouvelle page : le code est régénéré avec l'heure du monde.
+        // A fresh page: the code is regenerated with the world's time.
         self.navigateur.demande = self.navigateur.client.demande_liaison();
         let demande = DemandeLiaison::decoder(&self.navigateur.demande.encoder()?)?;
         self.compte_mut(personne)
@@ -84,7 +84,7 @@ impl Monde {
         Ok(())
     }
 
-    /// Fermer l'onglet : la clé de session est perdue, il faudra relier l'ordinateur.
+    /// Closing the tab: the session key is lost, the computer will have to be linked again.
     pub fn fermer_onglet(&mut self) {
         if let Some(p) = self.navigateur.lie_a {
             let n = self.personnes[p].prenom.clone();
@@ -112,7 +112,7 @@ impl Monde {
         Ok(())
     }
 
-    /// Un ordre de l'ordinateur, exécuté par le téléphone lié s'il est joignable.
+    /// A command from the computer, executed by the linked phone if it is reachable.
     pub fn piloter(&mut self, commande: Commande) -> Resultat<ReponsePilote> {
         let personne = self
             .navigateur

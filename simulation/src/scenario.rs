@@ -1,12 +1,12 @@
-//! La visite guidée : vingt étapes qui montrent chaque idée du concept en action.
-//! Utilisée par la démo web et par les tests (le même scénario, vérifié à chaque build).
+//! The guided tour: twenty steps showing each idea of the concept in action.
+//! Used by the web demo and by the tests (the same scenario, verified on every build).
 
 use noyau::{Audience, Erreur, Groupe, Resultat};
 
 use crate::qui::*;
 use crate::{Monde, Vote, JOUR, MINUTE};
 
-/// Phrase secrète de la sauvegarde d'Emma dans la visite.
+/// Secret phrase of Emma's backup in the tour.
 pub const PHRASE_EMMA: &str = "tilleul en fleur";
 
 pub struct Etape {

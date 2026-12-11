@@ -1,5 +1,5 @@
-//! `noeud` : outil en ligne de commande pour tester le réseau, et programme
-//! à faire tourner en continu sur un nœud perso (Raspberry Pi, PC).
+//! `noeud`: command-line tool for testing the network, and a program to run
+//! continuously on a personal node (Raspberry Pi, PC).
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -10,15 +10,15 @@ use noeud::{Mode, Noeud, ouvrir_stockage};
 use noyau::{Audience, Cercle, Compte, Groupe, Post};
 
 #[derive(Parser)]
-#[command(version, about = "Nœud du réseau social local et de confiance")]
+#[command(version, about = "Node of the local, trusted social network")]
 struct Cli {
-    /// Dossier des données du compte.
+    /// Folder holding the account data.
     #[arg(long, default_value = "./donnees")]
     dossier: PathBuf,
-    /// Réseau local seulement, sans relais (tests).
+    /// Local network only, no relay (tests).
     #[arg(long)]
     local: bool,
-    /// Port UDP fixe (utile sur un nœud perso).
+    /// Fixed UDP port (useful on a personal node).
     #[arg(long)]
     port: Option<u16>,
     #[command(subcommand)]
@@ -27,7 +27,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commande {
-    /// Crée le compte. Seule la zone de 5 km est gardée.
+    /// Creates the account. Only the 5 km zone is kept.
     Creer {
         #[arg(long)]
         nom: String,
@@ -36,62 +36,62 @@ enum Commande {
         #[arg(long, allow_hyphen_values = true)]
         lon: f64,
     },
-    /// Affiche votre invitation, à transmettre à un proche (QR code dans l'appli).
+    /// Shows your invitation, to hand to a close contact (QR code in the app).
     Invitation,
-    /// Ajoute un contact à partir de son invitation.
+    /// Adds a contact from their invitation.
     Ajouter { invitation: String },
-    /// Liste vos contacts.
+    /// Lists your contacts.
     Contacts,
-    /// Publie un post (500 caractères au plus), avec une image ou un GIF.
+    /// Publishes a post (500 characters at most), with an image or a GIF.
     Publier {
         texte: String,
-        /// Image (JPEG, PNG, WebP) ou GIF : allégé automatiquement.
+        /// Image (JPEG, PNG, WebP) or GIF: automatically slimmed down.
         #[arg(long)]
         fichier: Option<PathBuf>,
-        /// Interdit aux autres de relayer ce post.
+        /// Forbids others from relaying this post.
         #[arg(long)]
         non_relayable: bool,
-        /// Réservé à un groupe jusqu'à un niveau, par ex. `famille:1` (répétable).
+        /// Restricted to a group up to a level, e.g. `famille:1` (repeatable).
         #[arg(long = "groupe")]
         groupes: Vec<String>,
-        /// À la ronde : seulement les contacts à moins de N km.
+        /// Radius: only contacts within N km.
         #[arg(long)]
         rayon: Option<u16>,
-        /// Publier aussi sur un sujet public (répétable).
+        /// Also publish on a public topic (repeatable).
         #[arg(long = "sujet")]
         sujets: Vec<String>,
     },
-    /// Modifie un de vos posts (nouvelle version partout).
+    /// Edits one of your posts (new version everywhere).
     Modifier { id: String, texte: String },
-    /// Suspend un de vos posts (`--reactiver` pour l'afficher de nouveau).
+    /// Suspends one of your posts (`--reactiver` to show it again).
     Suspendre {
         id: String,
         #[arg(long)]
         reactiver: bool,
     },
-    /// Met tout votre profil en pause (`--reactiver` pour revenir).
+    /// Pauses your whole profile (`--reactiver` to resume).
     Pause {
         #[arg(long)]
         reactiver: bool,
     },
-    /// Range un contact : `classer "Bob Favre" voisins 1`.
+    /// Files a contact: `classer "Bob Favre" voisins 1`.
     Classer { nom: String, groupe: String, niveau: u8 },
-    /// Relaie un post de votre fil (identifiant ou début d'identifiant affiché par `fil`).
+    /// Relays a post from your feed (identifier, or start of the identifier shown by `fil`).
     Relayer {
         id: String,
         #[arg(long, default_value = "")]
         commentaire: String,
     },
-    /// Range un de vos posts dans votre vitrine, ou l'en retire.
+    /// Puts one of your posts in your showcase, or removes it.
     Vitrine { id: String },
-    /// Affiche le fil.
+    /// Shows the feed.
     Fil {
         #[arg(long, default_value_t = 20)]
         nombre: usize,
     },
-    /// Récupère une fois les posts de vos contacts.
+    /// Fetches your contacts' posts once.
     Synchroniser,
-    /// Tourne en continu : sert vos posts et synchronise toutes les 30 s.
+    /// Runs continuously: serves your posts and synchronises every 30 s.
     Servir {
         #[arg(long, default_value_t = 30)]
         intervalle: u64,
@@ -107,7 +107,7 @@ async fn main() -> Result<()> {
     if let Commande::Creer { nom, lat, lon } = &cli.commande {
         let compte = Compte::creer(stockage, nom, *lat, *lon)?;
         println!(
-            "Compte créé : {} (zone {}, clé {})",
+            "Account created: {} (zone {}, key {})",
             compte.identite().nom,
             compte.identite().zone,
             compte.cle()
@@ -120,11 +120,11 @@ async fn main() -> Result<()> {
         Commande::Creer { .. } => unreachable!(),
         Commande::Ajouter { invitation } => {
             let contact = compte.ajouter_contact(&invitation)?;
-            println!("Contact ajouté : {} (zone {})", contact.nom, contact.zone);
+            println!("Contact added: {} (zone {})", contact.nom, contact.zone);
         }
         Commande::Contacts => {
             for c in compte.contacts()? {
-                println!("{}  zone {}  clé {}", c.nom, c.zone, c.cle);
+                println!("{}  zone {}  key {}", c.nom, c.zone, c.cle);
             }
         }
         Commande::Publier {
@@ -152,7 +152,7 @@ async fn main() -> Result<()> {
             };
             let post = compte.publier(&texte, octets.as_deref(), !non_relayable, audience)?;
             println!(
-                "Publié (n° {}, {} octets) {}",
+                "Published (no. {}, {} bytes) {}",
                 post.contenu.sequence,
                 post.poids(),
                 post.contenu
@@ -165,7 +165,7 @@ async fn main() -> Result<()> {
         Commande::Modifier { id, texte } => {
             let post = trouver(&compte, &id)?;
             compte.modifier(&post.id(), &texte, None)?;
-            println!("Modifié : la nouvelle version remplacera l'ancienne chez vos contacts.");
+            println!("Edited: the new version will replace the old one for your contacts.");
         }
         Commande::Suspendre { id, reactiver } => {
             let post = trouver(&compte, &id)?;
@@ -173,9 +173,9 @@ async fn main() -> Result<()> {
             println!(
                 "{}",
                 if reactiver {
-                    "Réactivé"
+                    "Reactivated"
                 } else {
-                    "Suspendu : invisible pour les autres"
+                    "Suspended: invisible to others"
                 }
             );
         }
@@ -184,9 +184,9 @@ async fn main() -> Result<()> {
             println!(
                 "{}",
                 if reactiver {
-                    "Profil réactivé"
+                    "Profile reactivated"
                 } else {
-                    "Profil en pause : plus rien n'est visible"
+                    "Profile paused: nothing is visible any more"
                 }
             );
         }
@@ -195,15 +195,15 @@ async fn main() -> Result<()> {
                 .contacts()?
                 .into_iter()
                 .find(|c| c.nom == nom)
-                .ok_or_else(|| anyhow::anyhow!("aucun contact nommé {nom}"))?;
+                .ok_or_else(|| anyhow::anyhow!("no contact named {nom}"))?;
             compte.classer(&contact.cle, Some(groupe(&g)?), niveau)?;
-            println!("{nom} rangé·e dans {g}, niveau {niveau}");
+            println!("{nom} filed under {g}, level {niveau}");
         }
         Commande::Relayer { id, commentaire } => {
             let post = trouver(&compte, &id)?;
             let relais = compte.relayer(&post, &commentaire)?;
             println!(
-                "Relayé (relais {} sur {})",
+                "Relayed (relay {} of {})",
                 relais.profondeur(),
                 noyau::limites::RELAIS_MAX
             );
@@ -214,9 +214,9 @@ async fn main() -> Result<()> {
             println!(
                 "{}",
                 if dedans {
-                    "En vitrine : ce post n'expirera pas"
+                    "In showcase: this post will not expire"
                 } else {
-                    "Retiré de la vitrine"
+                    "Removed from showcase"
                 }
             );
         }
@@ -236,14 +236,14 @@ async fn main() -> Result<()> {
             let noeud = Noeud::demarrer(compte, &cli.dossier, mode, cli.port).await?;
             noeud.attendre_en_ligne(Duration::from_secs(10)).await;
             let n = noeud.synchroniser().await?;
-            println!("{n} nouveau(x) post(s)");
+            println!("{n} new post(s)");
             noeud.arreter().await?;
         }
         Commande::Servir { intervalle } => {
             let noeud = Noeud::demarrer(compte, &cli.dossier, mode, cli.port).await?;
             noeud.attendre_en_ligne(Duration::from_secs(10)).await;
             println!(
-                "Nœud en ligne ({}). Ctrl+C pour arrêter.",
+                "Node online ({}). Press Ctrl+C to stop.",
                 noeud.endpoint().id().fmt_short()
             );
             let mut minuteur = tokio::time::interval(Duration::from_secs(intervalle));
@@ -252,8 +252,8 @@ async fn main() -> Result<()> {
                     _ = minuteur.tick() => {
                         match noeud.synchroniser().await {
                             Ok(0) => {}
-                            Ok(n) => println!("{n} nouveau(x) post(s)"),
-                            Err(e) => eprintln!("synchro : {e:#}"),
+                            Ok(n) => println!("{n} new post(s)"),
+                            Err(e) => eprintln!("sync: {e:#}"),
                         }
                     }
                     _ = tokio::signal::ctrl_c() => break,
@@ -270,7 +270,7 @@ fn groupe(nom: &str) -> Result<Groupe> {
         .iter()
         .copied()
         .find(|g| g.nom().eq_ignore_ascii_case(nom))
-        .ok_or_else(|| anyhow::anyhow!("groupe inconnu : {nom} (famille, pro, voisins, connaissances)"))
+        .ok_or_else(|| anyhow::anyhow!("unknown group: {nom} (famille, pro, voisins, connaissances)"))
 }
 
 fn trouver(compte: &Compte, debut: &str) -> Result<Post> {
@@ -280,8 +280,8 @@ fn trouver(compte: &Compte, debut: &str) -> Result<Post> {
         .filter(|p| p.id().starts_with(debut));
     match (trouves.next(), trouves.next()) {
         (Some(p), None) => Ok(p),
-        (None, _) => anyhow::bail!("aucun post ne commence par {debut}"),
-        _ => anyhow::bail!("plusieurs posts commencent par {debut} : donnez plus de caractères"),
+        (None, _) => anyhow::bail!("no post starts with {debut}"),
+        _ => anyhow::bail!("several posts start with {debut}: give more characters"),
     }
 }
 
@@ -289,7 +289,7 @@ fn afficher(post: &Post) {
     let id = post.id();
     let chaine = post.chaine_relais();
     if !chaine.is_empty() {
-        println!("  ↻ relayé par {}", chaine.join(" → "));
+        println!("  ↻ relayed by {}", chaine.join(" → "));
     }
     let post = post.racine();
     let c = &post.contenu;
@@ -298,7 +298,7 @@ fn afficher(post: &Post) {
         .as_ref()
         .map(|m| {
             format!(
-                "  [{:?} {}x{}, {} Ko]",
+                "  [{:?} {}x{}, {} KB]",
                 m.type_media,
                 m.largeur,
                 m.hauteur,
@@ -306,7 +306,7 @@ fn afficher(post: &Post) {
             )
         })
         .unwrap_or_default();
-    let relais = if c.relayable { "" } else { "  (non relayable)" };
+    let relais = if c.relayable { "" } else { "  (not relayable)" };
     println!(
         "— {} ({}) [{}]{}{}\n  {}\n",
         c.nom_auteur,

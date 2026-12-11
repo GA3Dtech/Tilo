@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Démonstration sur une seule machine : Alice et Bob s'ajoutent et échangent des posts.
-# Usage : ./essai_local.sh [photo.jpg] [animation.gif]
+# Single-machine demo: Alice and Bob add each other and exchange posts.
+# Usage: ./essai_local.sh [photo.jpg] [animation.gif]
 set -euo pipefail
 cd "$(dirname "$0")"
 cargo build --release -q -p noeud
@@ -24,4 +24,4 @@ $N --dossier "$D/alice" publier "Réunion d'équipe demain à 8 h" --non-relayab
 $N --dossier "$D/alice" --local --port 7001 servir --intervalle 3600 &
 sleep 5
 $N --dossier "$D/bob" --local --port 7002 synchroniser
-echo; echo "=== Fil de Bob ==="; $N --dossier "$D/bob" fil
+echo; echo "=== Bob's feed ==="; $N --dossier "$D/bob" fil

@@ -1,14 +1,14 @@
-//! Nouveautés de la 0.4 côté simulation : messages directs, rue centrale et vitrines,
-//! quartier, carte du réseau, explorateur de sujets, score d'expérience, sauvegarde.
+//! New in 0.4 on the simulation side: direct messages, main street and showcases,
+//! neighbourhood, network map, topic explorer, experience score, backup.
 
 use noyau::{geohash, Compte, Erreur, Groupe, LienReseau, Resultat, StockageMemoire};
 
 use crate::{de, pluriel, GenreEvenement, Monde, VuePost, MINUTE};
 
-/// Points retirés quand les parrains retirent un post, ou exigent une modification.
+/// Points removed when sponsors take a post down, or require an edit.
 pub const SANCTION_RETRAIT: i64 = 25;
 pub const SANCTION_MODIFICATION: i64 = 10;
-/// Points retirés à chaque parrain quand son filleul voit un post retiré.
+/// Points removed from each sponsor when their sponsored person has a post taken down.
 pub const SANCTION_PARRAIN: i64 = 5;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -26,7 +26,7 @@ pub struct VueMessage {
     pub de_moi: bool,
     pub texte: String,
     pub heure: u64,
-    /// Pour mes messages : déjà parti chez le destinataire ?
+    /// For my messages: already delivered to the recipient?
     pub recu: bool,
 }
 
@@ -57,16 +57,16 @@ pub struct VueNoeud {
     pub contact: bool,
     pub groupe: Option<Groupe>,
     pub niveau: u8,
-    /// Centre de la zone de 5 km (latitude, longitude).
+    /// Centre of the 5 km zone (latitude, longitude).
     pub approx: Option<(f64, f64)>,
-    /// Position exacte, seulement si cette personne me la partage (famille).
+    /// Exact position, only if this person shares it with me (family).
     pub exacte: Option<(f64, f64)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct VueReseau {
     pub noeuds: Vec<VueNoeud>,
-    /// (indice de, indice vers, parrainage ?, rencontré·e en vrai ?)
+    /// (index from, index to, sponsorship?, met in person?)
     pub liens: Vec<(usize, usize, bool, bool)>,
 }
 
@@ -75,7 +75,7 @@ pub struct VueSujet {
     pub sujet: String,
     pub auteurs: usize,
     pub posts: usize,
-    /// Publications des dernières 24 heures : ce qui monte.
+    /// Posts from the last 24 hours: what is trending up.
     pub recents: usize,
     pub suivi: bool,
 }
@@ -95,7 +95,7 @@ pub struct VueScore {
     pub palier: String,
     pub bloque_jours: Option<u64>,
     pub sanctions: Vec<(String, i64)>,
-    /// Posts qu'on peut garder en vitrine à ce palier.
+    /// Posts that can be kept in the showcase at this tier.
     pub capacite_vitrine: usize,
     pub en_vitrine: usize,
 }
@@ -111,7 +111,7 @@ impl Monde {
         Ok(())
     }
 
-    // --- Messages directs ---
+    // --- Direct messages ---
 
     pub fn envoyer_message(&mut self, de_qui: usize, a: usize, texte: &str) -> Resultat<()> {
         self.verifier_present(de_qui)?;
@@ -179,7 +179,7 @@ impl Monde {
             .sum()
     }
 
-    // --- Quartier ---
+    // --- Neighbourhood ---
 
     pub fn suivre_quartier(&mut self, personne: usize, rayon_km: Option<u16>) -> Resultat<()> {
         self.appliquer_heure();
@@ -197,7 +197,7 @@ impl Monde {
         self.compte(personne).quartier().ok().flatten()
     }
 
-    // --- Vitrines ---
+    // --- Showcases ---
 
     pub fn rue_centrale(&self, personne: usize) -> Vec<VueVitrine> {
         let compte = self.compte(personne);
@@ -222,7 +222,7 @@ impl Monde {
             .collect()
     }
 
-    /// La page d'une personne : sa vitrine et ses posts actuels que je peux voir.
+    /// A person's page: their showcase and the current posts I can see.
     pub fn profil_de(&self, personne: usize, cible: usize) -> VueProfil {
         let compte = self.compte(personne);
         let cle = self.compte(cible).cle();
@@ -252,7 +252,7 @@ impl Monde {
         }
     }
 
-    // --- Réseau et positions ---
+    // --- Network and positions ---
 
     pub fn partager_position(&mut self, personne: usize, niveau_famille: Option<u8>) -> Resultat<()> {
         self.appliquer_heure();
@@ -312,10 +312,10 @@ impl Monde {
         VueReseau { noeuds, liens }
     }
 
-    // --- Explorateur de sujets ---
+    // --- Topic explorer ---
 
-    /// Les sujets publics du moment, du plus vivant au plus calme.
-    /// Vraie appli : chaque appareil annonce ses sujets dans un salon « annuaire ».
+    /// The current public topics, from the most active to the quietest.
+    /// Real app: each device announces its topics in a "directory" room.
     pub fn explorer(&self, personne: usize) -> Vec<VueSujet> {
         let suivis = self.sujets_suivis(personne);
         let mut sujets: Vec<VueSujet> = Vec::new();
@@ -354,7 +354,7 @@ impl Monde {
         sujets
     }
 
-    /// Un aperçu d'un sujet, sans le suivre : rien n'est gardé sur l'appareil.
+    /// A preview of a topic without following it: nothing is kept on the device.
     pub fn apercu_sujet(&self, personne: usize, sujet: &str) -> Vec<VueApercu> {
         let mut liste = Vec::new();
         for auteur in 0..self.personnes.len() {
@@ -363,7 +363,7 @@ impl Monde {
             }
             for p in self.compte(auteur).publications_sujet(sujet).unwrap_or_default() {
                 if p.parrainages.is_empty() {
-                    continue; // seuls les comptes parrainés publient sur un sujet
+                    continue; // only sponsored accounts publish on a topic
                 }
                 liste.push((
                     p.post.contenu.horodatage,
@@ -398,9 +398,9 @@ impl Monde {
         }
     }
 
-    // --- Sauvegarde ---
+    // --- Backup ---
 
-    /// Sauvegarde chiffrée sur la « clé USB » de la personne. Renvoie le fichier.
+    /// Encrypted backup onto the person's "USB stick". Returns the file.
     pub fn sauvegarder(&mut self, personne: usize, phrase: &str) -> Resultat<Vec<u8>> {
         self.appliquer_heure();
         let octets = self.compte(personne).sauvegarder(phrase)?;
@@ -420,8 +420,8 @@ impl Monde {
         self.sauvegardes[personne].as_ref().map(|(_, h)| *h)
     }
 
-    /// Perte du téléphone : un nouveau téléphone est remis en état avec la sauvegarde.
-    /// Les posts des contacts reviennent à la synchronisation suivante.
+    /// Phone lost: a new phone is restored from the backup.
+    /// Contacts' posts come back at the next synchronisation.
     pub fn restaurer(&mut self, personne: usize, phrase: &str) -> Resultat<()> {
         self.verifier_present(personne)?;
         let (octets, _) = self.sauvegardes[personne]
@@ -445,7 +445,7 @@ impl Monde {
         Ok(())
     }
 
-    /// Distance à vol d'oiseau entre deux zones (en km), pour l'interface.
+    /// Straight-line distance between two zones (in km), for the interface.
     pub fn distance_zones(&self, a: usize, b: usize) -> Option<f64> {
         geohash::distance_km(&self.zone(a), &self.zone(b))
     }

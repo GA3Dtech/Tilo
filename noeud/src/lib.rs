@@ -1,12 +1,12 @@
-//! Couche réseau : synchronisation pair à pair des posts avec Iroh (QUIC).
+//! Network layer: peer-to-peer post synchronisation with Iroh (QUIC).
 //!
-//! Protocole `reseau-local/sync/0`, une question et une réponse par flux :
-//! 1. Le demandeur prouve son identité : il signe l'identifiant réseau des
-//!    deux appareils avec sa clé de compte.
-//! 2. Il indique, pour chaque auteur qui l'intéresse, le prochain numéro
-//!    de séquence qui lui manque.
-//! 3. Le serveur ne répond qu'à ses contacts, et ne renvoie que ses propres
-//!    posts (prototype). Chaque post est vérifié à la réception.
+//! Protocol `reseau-local/sync/0`, one question and one answer per stream:
+//! 1. The requester proves its identity: it signs the network identifiers of
+//!    both devices with its account key.
+//! 2. For each author it is interested in, it states the next sequence
+//!    number it is missing.
+//! 3. The server only answers its contacts, and only sends back its own
+//!    posts (prototype). Each post is verified on receipt.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -23,33 +23,33 @@ use noyau::{
 };
 
 pub const ALPN: &[u8] = b"reseau-local/sync/0";
-/// Ordres d'un ordinateur lié vers le téléphone.
+/// Commands from a linked computer to the phone.
 pub const ALPN_PILOTAGE: &[u8] = b"tilo/pilotage/0";
-/// Confirmation de liaison, du téléphone vers l'ordinateur.
+/// Link confirmation, from the phone to the computer.
 pub const ALPN_LIAISON: &[u8] = b"tilo/liaison/0";
-/// Taille maximale d'un message : un post avec son GIF tient largement dedans.
+/// Maximum message size: a post with its GIF fits comfortably.
 const MESSAGE_MAX_OCTETS: usize = 1024 * 1024;
 use noyau::synchro::POSTS_PAR_REPONSE;
 
 pub type CompteParta = Arc<Mutex<Compte>>;
 
-/// Comment l'appareil se connecte au reste du réseau.
+/// How the device connects to the rest of the network.
 #[derive(Clone, Copy, Debug)]
 pub enum Mode {
-    /// Relais et annuaire n0 : fonctionne à travers Internet et les NAT.
+    /// n0 relay and directory: works across the Internet and NATs.
     Internet,
-    /// Réseau local seulement, sans relais : pratique pour les tests.
+    /// Local network only, no relay: handy for tests.
     Local,
 }
 
-/// Un nœud : le compte local plus son point d'accès réseau.
+/// A node: the local account plus its network endpoint.
 pub struct Noeud {
     pub compte: CompteParta,
     router: Router,
 }
 
 impl Noeud {
-    /// Démarre le nœud et commence à servir les posts aux contacts.
+    /// Starts the node and begins serving posts to contacts.
     pub async fn demarrer(compte: Compte, dossier: &Path, mode: Mode, port: Option<u16>) -> Result<Self> {
         let secret = cle_reseau(dossier)?;
         let mut constructeur = match mode {
@@ -74,8 +74,8 @@ impl Noeud {
         Ok(Noeud { compte, router })
     }
 
-    /// Le téléphone a scanné le code affiché par un ordinateur : il le lie, puis lui
-    /// envoie son adresse pour recevoir ses ordres.
+    /// The phone has scanned the code shown by a computer: it links it, then
+    /// sends it its address so it can receive its commands.
     pub async fn accepter_liaison(&self, code: &str, droits: Droits, duree_ms: u64) -> Result<AppareilLie> {
         let demande = DemandeLiaison::decoder(code)?;
         let (lie, nom) = {
@@ -86,7 +86,7 @@ impl Noeud {
             )
         };
         if let Some(adresse) = &demande.adresse_reseau {
-            let adresse: EndpointAddr = serde_json::from_str(adresse).context("adresse de l'ordinateur illisible")?;
+            let adresse: EndpointAddr = serde_json::from_str(adresse).context("computer address unreadable")?;
             let confirmation = ConfirmationLiaison {
                 cle_session: demande.cle_session,
                 nom_compte: nom,
@@ -107,15 +107,15 @@ impl Noeud {
         self.router.endpoint()
     }
 
-    /// Attend d'être joignable (relais contacté), au plus `delai`.
+    /// Waits until reachable (relay contacted), for at most `delai`.
     pub async fn attendre_en_ligne(&self, delai: Duration) {
         let _ = tokio::time::timeout(delai, self.endpoint().online()).await;
     }
 
-    /// Adresse réseau à mettre dans l'invitation (QR code).
+    /// Network address to put in the invitation (QR code).
     pub fn adresse(&self) -> Result<String> {
         let mut adresse = self.endpoint().addr();
-        // Adresses locales utilisables pour le réseau local (utile hors relais).
+        // Local addresses usable on the local network (useful without a relay).
         for socket in self.endpoint().bound_sockets() {
             if !socket.ip().is_unspecified() {
                 adresse = adresse.with_ip_addr(socket);
@@ -129,8 +129,8 @@ impl Noeud {
         Ok(verrou(&self.compte)?.invitation(Some(adresse))?)
     }
 
-    /// Récupère les posts manquants chez tous les contacts joignables.
-    /// Renvoie le nombre de nouveaux posts.
+    /// Fetches missing posts from all reachable contacts.
+    /// Returns the number of new posts.
     pub async fn synchroniser(&self) -> Result<usize> {
         let contacts = verrou(&self.compte)?.contacts()?;
         let mut total = 0;
@@ -141,14 +141,14 @@ impl Noeud {
             match tokio::time::timeout(Duration::from_secs(15), self.synchroniser_avec(contact.cle, adresse)).await {
                 Ok(Ok(n)) => total += n,
                 Ok(Err(e)) => eprintln!("  {} : {e:#}", contact.nom),
-                Err(_) => eprintln!("  {} : délai dépassé", contact.nom),
+                Err(_) => eprintln!("  {} : timed out", contact.nom),
             }
         }
         Ok(total)
     }
 
     async fn synchroniser_avec(&self, auteur: CleAuteur, adresse: &str) -> Result<usize> {
-        let adresse: EndpointAddr = serde_json::from_str(adresse).context("adresse réseau illisible")?;
+        let adresse: EndpointAddr = serde_json::from_str(adresse).context("network address unreadable")?;
         let serveur = adresse.id;
         let demande = verrou(&self.compte)?.demande(auteur, serveur.as_bytes(), self.endpoint().id().as_bytes())?;
         let connexion = self.endpoint().connect(adresse, ALPN).await?;
@@ -160,7 +160,7 @@ impl Noeud {
         let mut compte = verrou(&self.compte)?;
         let bilan = compte.integrer(auteur, reponse)?;
         if bilan.rejetes > 0 {
-            eprintln!("  {} post(s) rejeté(s)", bilan.rejetes);
+            eprintln!("  {} post(s) rejected", bilan.rejetes);
         }
         compte.purger()?;
         Ok(bilan.nouveaux)
@@ -172,11 +172,11 @@ impl Noeud {
     }
 }
 
-/// Répond aux demandes de synchronisation des contacts.
+/// Answers contacts' synchronisation requests.
 #[derive(Clone)]
 struct Service {
     compte: CompteParta,
-    /// Identifiant réseau de cet appareil, inclus dans la preuve d'identité.
+    /// Network identifier of this device, included in the identity proof.
     moi_reseau: iroh::EndpointId,
 }
 
@@ -204,7 +204,7 @@ impl ProtocolHandler for Service {
 }
 
 impl Service {
-    /// Toutes les règles (preuve, contacts, restreints) sont dans `noyau::synchro`.
+    /// All the rules (proof, contacts, restricted) live in `noyau::synchro`.
     async fn traiter(&self, connexion: &Connection, reception: &mut RecvStream) -> Result<Reponse> {
         let demande: Demande = postcard::from_bytes(&lire(reception).await?)?;
         let compte = verrou(&self.compte)?;
@@ -212,7 +212,7 @@ impl Service {
     }
 }
 
-/// Exécute les ordres des ordinateurs liés. Toutes les règles sont dans `noyau::pilotage`.
+/// Executes the commands of linked computers. All the rules live in `noyau::pilotage`.
 #[derive(Clone)]
 struct ServicePilotage {
     compte: CompteParta,
@@ -226,15 +226,15 @@ impl std::fmt::Debug for ServicePilotage {
 
 impl ProtocolHandler for ServicePilotage {
     async fn accept(&self, connexion: Connection) -> Result<(), AcceptError> {
-        // Une connexion peut porter plusieurs ordres, un flux par ordre.
+        // A connection can carry several commands, one stream per command.
         while let Ok((mut envoi, mut reception)) = connexion.accept_bi().await {
             let reponse = match lire(&mut reception).await {
                 Ok(octets) => match postcard::from_bytes::<OrdreSigne>(&octets) {
                     Ok(ordre) => match self.compte.lock() {
                         Ok(mut compte) => compte.executer(&ordre),
-                        Err(_) => ReponsePilote::Refus("verrou du compte".into()),
+                        Err(_) => ReponsePilote::Refus("account lock".into()),
                     },
-                    Err(_) => ReponsePilote::Refus("ordre illisible".into()),
+                    Err(_) => ReponsePilote::Refus("command unreadable".into()),
                 },
                 Err(e) => ReponsePilote::Refus(e.to_string()),
             };
@@ -248,9 +248,9 @@ impl ProtocolHandler for ServicePilotage {
     }
 }
 
-/// L'ordinateur lié : une clé de session en mémoire et un point d'accès réseau.
-/// C'est ce que la version web fera tourner dans le navigateur (Iroh compilé en
-/// WebAssembly, connexions par relais) ; ici, en natif, pour les tests et le terminal.
+/// The linked computer: an in-memory session key and a network endpoint.
+/// This is what the web version will run in the browser (Iroh compiled to
+/// WebAssembly, connections through a relay); here, native, for tests and the terminal.
 pub struct Ordinateur {
     router: Router,
     client: Mutex<ClientPilote>,
@@ -311,7 +311,7 @@ impl Ordinateur {
         })
     }
 
-    /// Le code à afficher en QR code, à scanner avec le téléphone.
+    /// The code to display as a QR code, to be scanned with the phone.
     pub fn code_liaison(&self) -> Result<String> {
         let mut adresse = self.router.endpoint().addr();
         for socket in self.router.endpoint().bound_sockets() {
@@ -319,7 +319,7 @@ impl Ordinateur {
                 adresse = adresse.with_ip_addr(socket);
             }
         }
-        let client = self.client.lock().map_err(|_| anyhow!("verrou"))?;
+        let client = self.client.lock().map_err(|_| anyhow!("lock"))?;
         Ok(client
             .demande_liaison_a(Some(serde_json::to_string(&adresse)?))
             .encoder()?)
@@ -329,21 +329,21 @@ impl Ordinateur {
         Ok(self
             .client
             .lock()
-            .map_err(|_| anyhow!("verrou"))?
+            .map_err(|_| anyhow!("lock"))?
             .demande_liaison()
             .empreinte())
     }
 
-    /// Lié à un téléphone ? (nom du compte et droits)
+    /// Linked to a phone? (account name and rights)
     pub fn liaison(&self) -> Option<ConfirmationLiaison> {
         self.confirmation.lock().ok()?.clone()
     }
 
-    /// Envoie un ordre au téléphone lié et renvoie sa réponse.
+    /// Sends a command to the linked phone and returns its reply.
     pub async fn envoyer(&self, commande: Commande) -> Result<ReponsePilote> {
-        let telephone = self.liaison().ok_or_else(|| anyhow!("pas encore lié à un téléphone"))?;
+        let telephone = self.liaison().ok_or_else(|| anyhow!("not linked to a phone yet"))?;
         let adresse: EndpointAddr = serde_json::from_str(&telephone.adresse_telephone)?;
-        let ordre = self.client.lock().map_err(|_| anyhow!("verrou"))?.ordre(commande)?;
+        let ordre = self.client.lock().map_err(|_| anyhow!("lock"))?.ordre(commande)?;
         let connexion = self.router.endpoint().connect(adresse, ALPN_PILOTAGE).await?;
         let (mut envoi, mut reception) = connexion.open_bi().await?;
         ecrire(&mut envoi, &postcard::to_stdvec(&ordre)?).await?;
@@ -360,13 +360,13 @@ impl Ordinateur {
 }
 
 fn verrou(compte: &CompteParta) -> Result<std::sync::MutexGuard<'_, Compte>> {
-    compte.lock().map_err(|_| anyhow!("verrou du compte empoisonné"))
+    compte.lock().map_err(|_| anyhow!("account lock poisoned"))
 }
 
-/// Messages préfixés par leur longueur (4 octets, gros-boutiste).
+/// Messages prefixed by their length (4 bytes, big-endian).
 async fn ecrire(envoi: &mut SendStream, octets: &[u8]) -> Result<()> {
     if octets.len() > MESSAGE_MAX_OCTETS * POSTS_PAR_REPONSE {
-        bail!("message trop gros");
+        bail!("message too large");
     }
     envoi.write_all(&(octets.len() as u32).to_be_bytes()).await?;
     envoi.write_all(octets).await?;
@@ -378,18 +378,18 @@ async fn lire(reception: &mut RecvStream) -> Result<Vec<u8>> {
     reception.read_exact(&mut entete).await?;
     let longueur = u32::from_be_bytes(entete) as usize;
     if longueur > MESSAGE_MAX_OCTETS * POSTS_PAR_REPONSE {
-        bail!("message trop gros : {longueur} octets");
+        bail!("message too large: {longueur} bytes");
     }
     let mut octets = vec![0u8; longueur];
     reception.read_exact(&mut octets).await?;
     Ok(octets)
 }
 
-/// Clé réseau de l'appareil, distincte de la clé de compte, créée au premier lancement.
+/// The device's network key, distinct from the account key, created on first launch.
 fn cle_reseau(dossier: &Path) -> Result<SecretKey> {
     let chemin: PathBuf = dossier.join("cle_reseau");
     if let Ok(octets) = std::fs::read(&chemin) {
-        let octets: [u8; 32] = octets.try_into().map_err(|_| anyhow!("clé réseau corrompue"))?;
+        let octets: [u8; 32] = octets.try_into().map_err(|_| anyhow!("network key corrupted"))?;
         return Ok(SecretKey::from_bytes(&octets));
     }
     let cle = SecretKey::generate();
@@ -397,13 +397,13 @@ fn cle_reseau(dossier: &Path) -> Result<SecretKey> {
     Ok(cle)
 }
 
-/// Ouvre (ou crée) la base locale dans le dossier du nœud.
+/// Opens (or creates) the local database in the node's folder.
 pub fn ouvrir_stockage(dossier: &Path) -> Result<Box<StockageSqlite>> {
     std::fs::create_dir_all(dossier)?;
     Ok(Box::new(StockageSqlite::ouvrir(
         dossier
             .join("donnees.sqlite")
             .to_str()
-            .ok_or_else(|| anyhow!("chemin invalide"))?,
+            .ok_or_else(|| anyhow!("invalid path"))?,
     )?))
 }

@@ -1,4 +1,4 @@
-//! Test de bout en bout : deux nœuds sur la même machine, sans relais.
+//! End-to-end test: two nodes on the same machine, no relay.
 
 use std::time::Duration;
 
@@ -38,7 +38,7 @@ async fn bob_recupere_les_posts_d_alice_et_carol_est_refusee() {
     }
 
     assert_eq!(bob.synchroniser().await.unwrap(), 2);
-    // Alice restreint Bob : ce qu'il a déjà reçu disparaît au prochain échange (manifeste).
+    // Alice restricts Bob: what he already received disappears at the next exchange (manifest).
     alice
         .compte
         .lock()
@@ -48,7 +48,7 @@ async fn bob_recupere_les_posts_d_alice_et_carol_est_refusee() {
     bob.synchroniser().await.unwrap();
     assert!(
         bob.compte.lock().unwrap().fil(10).unwrap().is_empty(),
-        "restreint : copies effacées"
+        "restricted: copies erased"
     );
     alice
         .compte
@@ -59,10 +59,10 @@ async fn bob_recupere_les_posts_d_alice_et_carol_est_refusee() {
     assert_eq!(
         bob.synchroniser().await.unwrap(),
         2,
-        "restriction levée : les posts reviennent"
+        "restriction lifted: the posts come back"
     );
-    assert_eq!(bob.synchroniser().await.unwrap(), 0, "rien de neuf la deuxième fois");
-    // Message direct d'Alice à Bob, transporté par la même synchronisation, via Iroh.
+    assert_eq!(bob.synchroniser().await.unwrap(), 0, "nothing new the second time");
+    // Direct message from Alice to Bob, carried by the same synchronisation, over Iroh.
     let cle_bob = bob.compte.lock().unwrap().cle();
     let cle_alice = alice.compte.lock().unwrap().cle();
     alice
@@ -73,16 +73,16 @@ async fn bob_recupere_les_posts_d_alice_et_carol_est_refusee() {
         .unwrap();
     bob.synchroniser().await.unwrap();
     let fil_dm = bob.compte.lock().unwrap().conversation(&cle_alice).unwrap();
-    assert_eq!(fil_dm.len(), 1, "message direct reçu par le réseau");
+    assert_eq!(fil_dm.len(), 1, "direct message received over the network");
     assert_eq!(fil_dm[0].contenu.texte, "Tu passes samedi ?");
     let fil = bob.compte.lock().unwrap().fil(10).unwrap();
     assert_eq!(fil.len(), 2);
     assert!(
         fil.iter().any(|p| !p.contenu.relayable),
-        "le choix de relais voyage avec le post"
+        "the relay choice travels with the post"
     );
 
-    // Carol a l'invitation d'Alice, mais Alice ne l'a pas ajoutée : refus.
+    // Carol has Alice's invitation, but Alice has not added her: refused.
     assert_eq!(carol.synchroniser().await.unwrap(), 0);
     assert!(carol.compte.lock().unwrap().fil(10).unwrap().is_empty());
 
