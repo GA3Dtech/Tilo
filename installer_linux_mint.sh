@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tilleul : installe tout ce qu'il faut sur Linux Mint (21 ou 22, base Ubuntu).
+# Tilo : installe tout ce qu'il faut sur Linux Mint (21 ou 22, base Ubuntu).
 #
 #   Rust (cargo), la démo web (WebAssembly), Flutter, le SDK Android sans Android Studio,
 #   et un émulateur Android prêt à l'emploi.
@@ -41,7 +41,7 @@ ajouter_profil() {
 }
 
 if [ ! -f "$DEPOT/Cargo.toml" ] || [ ! -d "$DEPOT/noyau" ]; then
-  echo "Lance ce script depuis la racine du dépôt Tilleul (là où se trouve Cargo.toml)." >&2
+  echo "Lance ce script depuis la racine du dépôt Tilo (là où se trouve Cargo.toml)." >&2
   exit 1
 fi
 
@@ -112,8 +112,8 @@ if [ "$AVEC_ANDROID" = 1 ]; then
   # Le NDK : Gradle télécharge lui-même la version que Flutter demande (licences acceptées).
   yes | sdkmanager --licenses >/dev/null || true
 
-  if ! avdmanager list avd 2>/dev/null | grep -q "Name: tilleul"; then
-    echo "no" | avdmanager create avd -n tilleul -k "system-images;android-$ANDROID_API;google_apis;x86_64" -d pixel_6
+  if ! avdmanager list avd 2>/dev/null | grep -q "Name: tilo"; then
+    echo "no" | avdmanager create avd -n tilo -k "system-images;android-$ANDROID_API;google_apis;x86_64" -d pixel_6
   fi
 
   # Accélération de l'émulateur (KVM).
@@ -180,7 +180,7 @@ Terminé. Ouvre un nouveau terminal (ou : source ~/.bashrc), puis :
 FIN
 if [ "$AVEC_ANDROID" = 1 ]; then
   cat <<FIN
-  Émulateur      emulator -avd tilleul &
+  Émulateur      emulator -avd tilo &
   Appli          cd app && flutter run          (la première compilation est longue)
 FIN
 fi

@@ -16,7 +16,7 @@
 //!    navigateur : fermer l'onglet efface tout.
 //! 4. **Révocation** : depuis le téléphone, d'un geste ; l'ordre suivant est refusé.
 //!
-//! Le transport est laissé à l'appelant : Iroh (ALPN `tilleul/pilotage/0`) dans le
+//! Le transport est laissé à l'appelant : Iroh (ALPN `tilo/pilotage/0`) dans le
 //! nœud, réseau virtuel dans la simulation. Le téléphone doit être allumé et en ligne.
 
 use ed25519_dalek::{Signature, Signer, SigningKey};
@@ -29,7 +29,7 @@ use crate::{maintenant_ms, Audience, CleAuteur, Compte, Erreur, Groupe, Media, P
 
 const PREFIXE_LIAISON: &str = "lien1";
 const PREFIXE_REGLAGE: &str = "appareil_lie:";
-const DOMAINE: &[u8] = b"tilleul/pilotage/1";
+const DOMAINE: &[u8] = b"tilo/pilotage/1";
 
 /// Durée par défaut d'une liaison.
 pub const DUREE_LIAISON_MS: u64 = 30 * 24 * 3600 * 1000;

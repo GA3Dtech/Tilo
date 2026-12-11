@@ -1654,7 +1654,7 @@ fn Profil(personne: usize) -> impl IntoView {
                         <button type="submit">"Sauvegarder"</button>
                     </form>
                     {move || fichier.get().map(|url| view! {
-                        <a class="bouton" href=url download=format!("tilleul-{}.sauvegarde", prenom_de(&lire(|m| m.personnes[personne].prenom.clone())).to_lowercase())>"Télécharger le fichier chiffré"</a>
+                        <a class="bouton" href=url download=format!("tilo-{}.sauvegarde", prenom_de(&lire(|m| m.personnes[personne].prenom.clone())).to_lowercase())>"Télécharger le fichier chiffré"</a>
                     })}
                     {sauvegarde.is_some().then(|| view! {
                         <button class="discret" on:click=move |_| {

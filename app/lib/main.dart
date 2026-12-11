@@ -21,7 +21,7 @@ class Appli extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Réseau local',
+      title: 'Tilo',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFF4F7A3A),

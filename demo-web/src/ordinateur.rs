@@ -100,7 +100,7 @@ pub fn Ordinateur() -> impl IntoView {
             <div class="fenetre">
                 <div class="fenetre-barre">
                     <span class="feux"><i></i><i></i><i></i></span>
-                    <span class="adresse">"tilleul.ch/web"</span>
+                    <span class="adresse">"tilo.ch/web"</span>
                     {move || {
                         etat.suivre();
                         let allume = lire(|m| m.appareils[ORDINATEUR].en_ligne);
@@ -128,7 +128,7 @@ fn Liaison() -> impl IntoView {
         <div class="liaison">
             {motif_qr(&code)}
             <div class="liaison-texte">
-                <h3>"Utiliser Tilleul sur cet ordinateur"</h3>
+                <h3>"Utiliser Tilo sur cet ordinateur"</h3>
                 <ol>
                     <li>"Sur votre téléphone : Profil › Ordinateurs liés › Scanner."</li>
                     <li>"Vérifiez que le téléphone affiche les mêmes chiffres : " <strong class="empreinte">{empreinte}</strong></li>

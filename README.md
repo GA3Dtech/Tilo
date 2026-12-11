@@ -1,4 +1,4 @@
-# Tilleul — réseau social local et de confiance · prototype 0.4
+# Tilo — réseau social local et de confiance · prototype 0.4
 
 De vraies personnes, sous leur vrai nom, qui s'ajoutent en face à face et échangent
 de pair à pair des posts courts et légers. Pas de serveur central, et les données
@@ -32,7 +32,7 @@ officiel : https://www.gnu.org/licenses/agpl-3.0.txt).
   choisit accès complet ou lecture seule, 30 jours au plus. Chaque action de l'ordinateur
   est un ordre signé et numéroté (`noyau::pilotage`), vérifié et exécuté par le téléphone,
   qui ne renvoie que l'affichage. Rien n'est stocké côté ordinateur ; révocation depuis le
-  téléphone. Transport Iroh `tilleul/pilotage/0` (+ `tilleul/liaison/0` pour confirmer),
+  téléphone. Transport Iroh `tilo/pilotage/0` (+ `tilo/liaison/0` pour confirmer),
   testé de bout en bout (`noeud/tests/pilotage.rs`). Dans la démo : fenêtre « Sur
   l'ordinateur » sous les téléphones, et Profil › Ordinateurs liés.
 

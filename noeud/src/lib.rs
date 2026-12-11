@@ -24,9 +24,9 @@ use noyau::{
 
 pub const ALPN: &[u8] = b"reseau-local/sync/0";
 /// Ordres d'un ordinateur lié vers le téléphone.
-pub const ALPN_PILOTAGE: &[u8] = b"tilleul/pilotage/0";
+pub const ALPN_PILOTAGE: &[u8] = b"tilo/pilotage/0";
 /// Confirmation de liaison, du téléphone vers l'ordinateur.
-pub const ALPN_LIAISON: &[u8] = b"tilleul/liaison/0";
+pub const ALPN_LIAISON: &[u8] = b"tilo/liaison/0";
 /// Taille maximale d'un message : un post avec son GIF tient largement dedans.
 const MESSAGE_MAX_OCTETS: usize = 1024 * 1024;
 use noyau::synchro::POSTS_PAR_REPONSE;

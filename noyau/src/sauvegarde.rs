@@ -6,7 +6,7 @@
 //! Chacun en est responsable : sans la phrase, la sauvegarde est illisible, et sans
 //! sauvegarde, perdre son téléphone (sans nœud perso) fait perdre ses contacts.
 //!
-//! Format : `TILLEUL-SAUVEGARDE-1` + sel (16 octets) + nonce (12) + données chiffrées
+//! Format : `TILO-SAUVEGARDE-1` + sel (16 octets) + nonce (12) + données chiffrées
 //! par ChaCha20-Poly1305, avec une clé dérivée de la phrase par Argon2id.
 
 use argon2::Argon2;
@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::depot::{Contact, Depot, Liste, Statut};
 use crate::{CleAuteur, Compte, Erreur, Identite, Parrainage, Post, Resultat};
 
-const ENTETE: &[u8] = b"TILLEUL-SAUVEGARDE-1";
+const ENTETE: &[u8] = b"TILO-SAUVEGARDE-1";
 /// Longueur minimale de la phrase secrète.
 pub const PHRASE_MIN: usize = 8;
 
@@ -54,7 +54,7 @@ fn cle(phrase: &str, sel: &[u8]) -> Resultat<Key> {
 fn dechiffrer(octets: &[u8], phrase: &str) -> Resultat<Contenu> {
     let corps = octets
         .strip_prefix(ENTETE)
-        .ok_or_else(|| Erreur::Refus("ce fichier n'est pas une sauvegarde Tilleul".into()))?;
+        .ok_or_else(|| Erreur::Refus("ce fichier n'est pas une sauvegarde Tilo".into()))?;
     if corps.len() < 28 {
         return Err(Erreur::Refus("sauvegarde tronquée".into()));
     }
