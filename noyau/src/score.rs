@@ -223,6 +223,15 @@ impl Compte {
         self.enregistrer_score(&s)
     }
 
+    /// Simulation and demo only: sets the score directly, to start from a world where
+    /// people already have a history. Never call this from a real app.
+    #[doc(hidden)]
+    pub fn regler_points_simulation(&mut self, points: i64) -> Resultat<()> {
+        let mut s = self.score()?;
+        s.points = points;
+        self.enregistrer_score(&s)
+    }
+
     /// Applies a sanction decided by the sponsors (post removed, edit required).
     pub fn sanctionner(&mut self, motif: &str, points: i64) -> Resultat<Score> {
         let mut s = self.score()?;

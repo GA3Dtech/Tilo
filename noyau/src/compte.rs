@@ -469,16 +469,27 @@ impl Compte {
     // --- Reading ---
 
     /// The feed: my posts and those of my contacts, newest to oldest,
-    /// without the muted people. Nothing else: no algorithm.
+    /// without the muted people, filtered by my language preferences
+    /// (see `definir_filtre_langues`). Nothing else: no algorithm.
     pub fn fil(&self, limite: usize) -> Resultat<Vec<Post>> {
-        let masques = self.depot.liste(Liste::Masques)?;
         let langues = self.filtre_langues()?;
+        Ok(self
+            .fil_complet(usize::MAX)?
+            .into_iter()
+            .filter(|p| crate::langue::passe_le_filtre(p, &langues))
+            .take(limite)
+            .collect())
+    }
+
+    /// Every post I can see, whatever its language (hidden authors excluded).
+    /// Use this to look a post up by id.
+    pub fn fil_complet(&self, limite: usize) -> Resultat<Vec<Post>> {
+        let masques = self.depot.liste(Liste::Masques)?;
         Ok(self
             .depot
             .posts(usize::MAX)?
             .into_iter()
             .filter(|p| !masques.contains(&p.contenu.auteur) && !masques.contains(&p.racine().contenu.auteur))
-            .filter(|p| crate::langue::passe_le_filtre(p, &langues))
             .take(limite)
             .collect())
     }

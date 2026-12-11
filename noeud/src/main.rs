@@ -275,7 +275,7 @@ fn groupe(nom: &str) -> Result<Groupe> {
 
 fn trouver(compte: &Compte, debut: &str) -> Result<Post> {
     let mut trouves = compte
-        .fil(usize::MAX)?
+        .fil_complet(usize::MAX)?
         .into_iter()
         .filter(|p| p.id().starts_with(debut));
     match (trouves.next(), trouves.next()) {

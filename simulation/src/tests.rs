@@ -1,6 +1,5 @@
 //! The guided-tour scenario, verified end to end.
 
-use super::qui::*;
 use super::*;
 
 fn textes(m: &Monde, p: usize) -> Vec<String> {
@@ -202,7 +201,11 @@ fn moderation_independante_et_en_cascade() {
     m.avancer(MINUTE);
     let id = m.post_qui_commence(EMMA, "Insulte").unwrap();
     m.signaler(EMMA, &id, "Insultant").unwrap();
-    assert_eq!(m.dossiers[0].parrains, vec![ALICE], "Bob excluded: conflict of interest");
+    assert_eq!(
+        m.dossiers[0].parrains,
+        vec![ALICE],
+        "Bob excluded: conflict of interest"
+    );
     m.voter(ALICE, 1, Vote::Retirer).unwrap();
     assert_eq!(m.score(DAVID).sanctions[0].1, -SANCTION_RETRAIT);
     assert_eq!(
@@ -247,10 +250,7 @@ fn vitrine_selon_le_score() {
     for id in &ids[..6] {
         m.basculer_vitrine(HUGO, id).unwrap();
     }
-    assert!(
-        m.basculer_vitrine(HUGO, &ids[6]).is_err(),
-        "showcase full for a sprout"
-    );
+    assert!(m.basculer_vitrine(HUGO, &ids[6]).is_err(), "showcase full for a sprout");
 }
 
 #[test]
@@ -297,4 +297,51 @@ fn photo_allegee() {
     let media = publication.media.unwrap();
     assert!(media.octets <= noyau::limites::IMAGE_MAX_OCTETS);
     assert!(media.largeur <= noyau::limites::IMAGE_MAX_COTE);
+}
+
+#[test]
+fn langues_et_publications_avancees() {
+    use noyau::Langue;
+    let mut m = Monde::anime();
+    // Several languages in the feed; the filter keeps only the chosen ones.
+    let langues: Vec<_> = m.fil(ALICE, None).iter().filter_map(|v| v.langue).collect();
+    assert!(langues.contains(&Langue::Allemand) && langues.contains(&Langue::Francais));
+    m.definir_filtre_langues(ALICE, &[Langue::Francais]).unwrap();
+    assert!(m.fil(ALICE, None).iter().all(|v| v.langue == Some(Langue::Francais)));
+    m.definir_filtre_langues(ALICE, &[]).unwrap();
+
+    // Alice's votation reaches her neighbours; Bob votes; counts appear once closed.
+    let votation = m
+        .fil(BOB, None)
+        .into_iter()
+        .find(|v| matches!(v.genre, VueGenre::Votation(_)))
+        .expect("Bob received the votation");
+    m.voter_votation(BOB, &votation.id, 0).unwrap();
+    m.voter_votation(EMMA, &votation.id, 2).unwrap();
+    m.avancer(6 * JOUR);
+    let vue = m.fil(BOB, None).into_iter().find(|v| v.id == votation.id).unwrap();
+    let VueGenre::Votation(r) = vue.genre else { panic!() };
+    assert!(r.cloturee);
+    assert_eq!(r.voix, vec![1, 0, 1]);
+    assert_eq!(r.mon_choix, Some(0));
+
+    // Emma's discussion: replies are shown inside it, not as separate posts.
+    let id = m
+        .fil(CAROLE, None)
+        .into_iter()
+        .find(|v| matches!(v.genre, VueGenre::Discussion { .. }))
+        .expect("Carole follows #potager")
+        .id;
+    m.repondre_discussion(CAROLE, &id, "J'apporte des courgettes !")
+        .unwrap();
+    m.avancer(MINUTE);
+    assert!(m.fil(CAROLE, None).iter().all(|v| v.genre != VueGenre::Reponse));
+    let VueGenre::Discussion { reponses, .. } = m.fil(CAROLE, None).into_iter().find(|v| v.id == id).unwrap().genre
+    else {
+        panic!()
+    };
+    assert_eq!(reponses.len(), 1);
+
+    // Unlocks: a sprout cannot open a discussion.
+    assert!(m.publier_discussion(HUGO, "Titre", "Texte", Audience::tous()).is_err());
 }

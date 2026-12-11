@@ -8,6 +8,7 @@
 //! Moderation: in the simulation, reports and votes go through the world; in the
 //! real app, they will travel signed through sync, like posts.
 
+mod avance;
 mod ordinateur;
 mod plus;
 pub mod scenario;
@@ -20,7 +21,7 @@ pub const FILTRE_AUTOUR: &str = "@autour";
 
 use std::collections::BTreeSet;
 
-use noyau::limites::{DUREE_VIE_MS, PERSISTANCE_DEPART_MS, RELAIS_MAX};
+use noyau::limites::{PERSISTANCE_DEPART_MS, RELAIS_MAX};
 use noyau::synchro::{self, Hebergement, Source};
 use noyau::{
     geohash, media, regler_heure_simulee, Audience, Canal, Compte, Erreur, Groupe, Lien, Liste, Media, Post, Resultat,
@@ -174,6 +175,9 @@ pub struct VuePost {
     pub signale_par_proche: bool,
     pub expire_dans: Option<u64>,
     pub poids: usize,
+    /// Language announced by the author (of the original, for a relay).
+    pub langue: Option<noyau::Langue>,
+    pub genre: VueGenre,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -238,6 +242,8 @@ pub struct Monde {
     /// The computer's browser (a single page open in the demo).
     pub navigateur: Navigateur,
 }
+
+pub use avance::{VueGenre, VueReponse, VueVotation};
 
 /// Fixed indices of the demo world.
 pub mod qui {
@@ -453,6 +459,7 @@ impl Monde {
             true,
             Audience::sujets(&["rust"]),
         );
+        m.ajouter_publications_avancees();
         m.avancer(10 * MINUTE);
         m.journal.clear();
         m.noter(
@@ -491,10 +498,7 @@ impl Monde {
     }
 
     pub fn compte(&self, personne: usize) -> &Compte {
-        self.appareils[self.telephone(personne)]
-            .compte
-            .as_ref()
-            .expect("phone")
+        self.appareils[self.telephone(personne)].compte.as_ref().expect("phone")
     }
 
     pub(crate) fn compte_mut(&mut self, personne: usize) -> &mut Compte {
@@ -510,7 +514,7 @@ impl Monde {
         self.personnes[p].prenom.clone()
     }
 
-    fn verifier_actif(&self, personne: usize) -> Resultat<()> {
+    pub(crate) fn verifier_actif(&self, personne: usize) -> Resultat<()> {
         if self.personnes[personne].debranchee {
             return Err(Erreur::Refus(format!(
                 "{} a quitté le réseau",
@@ -1532,9 +1536,9 @@ impl Monde {
         self.heure
     }
 
-    fn trouver(&self, personne: usize, id: &str) -> Resultat<Post> {
+    pub(crate) fn trouver(&self, personne: usize, id: &str) -> Resultat<Post> {
         self.compte(personne)
-            .fil(usize::MAX)?
+            .fil_complet(usize::MAX)?
             .into_iter()
             .find(|p| p.id() == id)
             .ok_or_else(|| Erreur::Refus("post introuvable".into()))
@@ -1553,6 +1557,7 @@ impl Monde {
             .fil(200)
             .unwrap_or_default()
             .iter()
+            .filter(|post| !self.reponse_rangee(personne, post))
             .filter(|post| {
                 let Some(f) = filtre else { return true };
                 let racine = post.racine();
@@ -1651,9 +1656,11 @@ impl Monde {
                     expire_dans: if en_vitrine {
                         None
                     } else {
-                        Some(DUREE_VIE_MS.saturating_sub(age))
+                        Some(post.duree_vie().saturating_sub(age))
                     },
                     poids: post.poids(),
+                    langue: post.langue(),
+                    genre: self.vue_genre(personne, racine),
                 })
             }
         }
@@ -1661,7 +1668,7 @@ impl Monde {
 
     pub fn media(&self, personne: usize, id_origine: &str) -> Option<Vec<u8>> {
         self.compte(personne)
-            .fil(usize::MAX)
+            .fil_complet(usize::MAX)
             .ok()?
             .into_iter()
             .map(|p| p.racine().clone())
@@ -1837,7 +1844,7 @@ pub fn taille(octets: usize) -> String {
     }
 }
 
-fn extrait(texte: &str) -> String {
+pub(crate) fn extrait(texte: &str) -> String {
     let t: String = texte.chars().take(56).collect();
     if texte.chars().count() > 56 {
         format!("{t}…")

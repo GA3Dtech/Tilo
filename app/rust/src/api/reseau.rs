@@ -382,7 +382,7 @@ pub fn masquer_auteur(id: String) -> Result<()> {
 
 fn trouver(compte: &Compte, id: &str) -> Result<Post> {
     compte
-        .fil(usize::MAX)?
+        .fil_complet(usize::MAX)?
         .into_iter()
         .find(|p| p.id() == id)
         .ok_or_else(|| anyhow!("post introuvable"))
