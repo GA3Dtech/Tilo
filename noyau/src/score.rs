@@ -16,7 +16,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{maintenant_ms, Compte, Erreur, Resultat};
+use crate::{maintenant_ms, Compte, Erreur, GenreAvance, Resultat};
 
 const REGLAGE: &str = "score";
 const JOUR_MS: u64 = 24 * 3600 * 1000;
@@ -58,6 +58,94 @@ pub struct Sanction {
     pub points: i64,
 }
 
+/// Score tiers, from the lowest. Every extra capacity in Tilo is tied to a tier.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Palier {
+    /// Negative score: on probation.
+    Sursis,
+    /// 0–19 points: sprout.
+    Pousse,
+    /// 20–99 points: young linden.
+    JeuneTilleul,
+    /// 100–299 points: linden.
+    Tilleul,
+    /// 300 points and more: great linden.
+    GrandTilleul,
+}
+
+impl Palier {
+    pub const TOUS: [Palier; 5] = [
+        Palier::Sursis,
+        Palier::Pousse,
+        Palier::JeuneTilleul,
+        Palier::Tilleul,
+        Palier::GrandTilleul,
+    ];
+
+    /// French name (reference language).
+    pub fn nom(self) -> &'static str {
+        match self {
+            Palier::Sursis => "En sursis",
+            Palier::Pousse => "Pousse",
+            Palier::JeuneTilleul => "Jeune tilleul",
+            Palier::Tilleul => "Tilleul",
+            Palier::GrandTilleul => "Grand tilleul",
+        }
+    }
+
+    /// Lowest score of the tier.
+    pub fn seuil(self) -> i64 {
+        match self {
+            Palier::Sursis => i64::MIN,
+            Palier::Pousse => 0,
+            Palier::JeuneTilleul => 20,
+            Palier::Tilleul => 100,
+            Palier::GrandTilleul => 300,
+        }
+    }
+
+    pub fn capacite_vitrine(self) -> usize {
+        match self {
+            Palier::Sursis => 3,
+            Palier::Pousse => 6,
+            Palier::JeuneTilleul => 12,
+            Palier::Tilleul => 18,
+            Palier::GrandTilleul => crate::limites::VITRINE_MAX,
+        }
+    }
+
+    /// How many publications of this advanced kind per rolling week (0 = not unlocked).
+    pub fn quota_hebdo(self, genre: GenreAvance) -> usize {
+        use GenreAvance::*;
+        use Palier::*;
+        match (self, genre) {
+            (JeuneTilleul, Discussion) => 2,
+            (Tilleul, Discussion) => 4,
+            (GrandTilleul, Discussion) => 6,
+            (Tilleul, Article) | (Tilleul, Votation) => 1,
+            (GrandTilleul, Article) | (GrandTilleul, Votation) => 2,
+            _ => 0,
+        }
+    }
+
+    /// Votations that may be open at the same time.
+    pub fn votations_ouvertes_max(self) -> usize {
+        match self {
+            Palier::Tilleul => 1,
+            Palier::GrandTilleul => 2,
+            _ => 0,
+        }
+    }
+
+    /// First tier that unlocks this advanced kind.
+    pub fn deverrouille(genre: GenreAvance) -> Palier {
+        Palier::TOUS
+            .into_iter()
+            .find(|p| p.quota_hebdo(genre) > 0)
+            .unwrap_or(Palier::GrandTilleul)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Score {
     pub points: i64,
@@ -72,26 +160,25 @@ impl Score {
         maintenant_ms() < self.bloque_jusqu_a
     }
 
-    /// Name of the rank, for the profile.
-    pub fn palier(&self) -> &'static str {
+    /// The tier, which decides what the person may do (*you can do more when you do well*).
+    pub fn niveau(&self) -> Palier {
         match self.points {
-            p if p < 0 => "En sursis",
-            0..=19 => "Pousse",
-            20..=99 => "Jeune tilleul",
-            100..=299 => "Tilleul",
-            _ => "Grand tilleul",
+            p if p < 0 => Palier::Sursis,
+            0..=19 => Palier::Pousse,
+            20..=99 => Palier::JeuneTilleul,
+            100..=299 => Palier::Tilleul,
+            _ => Palier::GrandTilleul,
         }
+    }
+
+    /// Name of the rank, for the profile (French; the interfaces translate `niveau()`).
+    pub fn palier(&self) -> &'static str {
+        self.niveau().nom()
     }
 
     /// How many posts can be kept in the showcase, depending on the rank.
     pub fn capacite_vitrine(&self) -> usize {
-        match self.points {
-            p if p < 0 => 3,
-            0..=19 => 6,
-            20..=99 => 12,
-            100..=299 => 18,
-            _ => crate::limites::VITRINE_MAX,
-        }
+        self.niveau().capacite_vitrine()
     }
 
     /// End of a past block: restart from zero.
@@ -114,7 +201,7 @@ impl Compte {
         Ok(s)
     }
 
-    fn enregistrer_score(&mut self, s: &Score) -> Resultat<()> {
+    pub(crate) fn enregistrer_score(&mut self, s: &Score) -> Resultat<()> {
         self.depot.definir_reglage(REGLAGE, Some(&postcard::to_stdvec(s)?))
     }
 

@@ -67,9 +67,11 @@ posts, and are the natural place for local journalism, associations, craftspeopl
 ### Votation — *a very Swiss feature* (Linden and above)
 Ask **a question to a group of your choice** (a group/level, a radius, a topic): 2 to 5 options,
 a closing date between 1 and 14 days. Each person in the audience may cast one signed vote;
-votes are sent to the author, who can change nothing (each ballot is signed by its voter).
-Results are shown to the audience; the author cannot vote twice either.
-Votations are not relayable: the question is for the group the author chose.
+votes are sent to the author, who can change nothing (each ballot is signed by its voter),
+and the author passes all ballots on to the audience. While the votation is open only the
+number of voters is shown; the count per option appears once it closes, so nobody follows
+the crowd. A vote cannot be changed, and the author votes like everyone else, once.
+Votations are not relayable and cannot be edited: the question is for the group the author chose.
 
 ## 4. Languages
 

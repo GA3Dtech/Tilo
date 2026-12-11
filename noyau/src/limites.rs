@@ -39,3 +39,20 @@ pub const PERSISTANCE_DEPART_MS: u64 = 7 * 24 * 3600 * 1000;
 pub const NIVEAUX: u8 = 3;
 /// Radii offered for "around me" (`à la ronde`), in kilometres.
 pub const RAYONS_KM: [u16; 4] = [2, 5, 10, 20];
+
+/// Title of a discussion or an article, in characters.
+pub const TITRE_MAX_CARACTERES: usize = 120;
+/// Body of an article, in characters.
+pub const ARTICLE_MAX_CARACTERES: usize = 20_000;
+/// Lifetime of an article (outside the showcase).
+pub const DUREE_VIE_ARTICLE_MS: u64 = 30 * 24 * 3600 * 1000;
+/// Replies one person may post in one discussion.
+pub const REPONSES_PAR_DISCUSSION: usize = 10;
+/// Votation: question length, number and length of the options, duration bounds.
+pub const VOTATION_QUESTION_MAX_CARACTERES: usize = 300;
+pub const VOTATION_OPTIONS_MAX: usize = 5;
+pub const VOTATION_OPTION_MAX_CARACTERES: usize = 80;
+pub const VOTATION_DUREE_MIN_MS: u64 = 24 * 3600 * 1000;
+pub const VOTATION_DUREE_MAX_MS: u64 = 14 * 24 * 3600 * 1000;
+/// Window over which the weekly quotas of advanced publications are counted.
+pub const FENETRE_QUOTA_MS: u64 = 7 * 24 * 3600 * 1000;

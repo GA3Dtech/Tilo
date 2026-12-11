@@ -13,12 +13,14 @@ pub mod erreur;
 pub mod geohash;
 pub mod horloge;
 pub mod identite;
+pub mod langue;
 pub mod limites;
 pub mod media;
 pub mod messages;
 pub mod pilotage;
 pub mod position;
 pub mod post;
+pub mod publications;
 pub mod reseau;
 pub mod sauvegarde;
 pub mod score;
@@ -33,17 +35,19 @@ pub use ed25519_dalek::Signature;
 pub use erreur::{Erreur, Resultat};
 pub use horloge::{maintenant_ms, regler_heure_simulee};
 pub use identite::{CleAuteur, Identite, Invitation, Parrainage};
+pub use langue::Langue;
 pub use media::{Media, TypeMedia};
 pub use messages::{Conversation, MessageDirect};
 pub use pilotage::{ClientPilote, Commande, DemandeLiaison, Droits, OrdreSigne, ReponsePilote};
 pub use position::Position;
 pub use post::{
-    hashtags, normaliser_sujet, Audience, Brouillon, Cercle, ContenuPost, EntreeManifeste, Groupe, Manifeste, Post,
-    PublicationSujet,
+    hashtags, normaliser_sujet, Audience, Brouillon, Cercle, ContenuPost, EntreeManifeste, Genre, GenreAvance, Groupe,
+    Manifeste, Post, PublicationSujet,
 };
+pub use publications::{Bulletin, DroitAvance, Resultats};
 pub use reseau::{LienReseau, NoeudReseau, Reseau};
 pub use sauvegarde::Resume as ResumeSauvegarde;
-pub use score::{Action, Sanction, Score};
+pub use score::{Action, Palier, Sanction, Score};
 #[cfg(feature = "sqlite")]
 pub use stockage::StockageSqlite;
 pub use synchro::{Demande, Hebergement, Reponse};

@@ -16,7 +16,9 @@ use ed25519_dalek::Signature;
 use serde::{Deserialize, Serialize};
 
 use crate::limites::PERSISTANCE_DEPART_MS;
-use crate::{maintenant_ms, CleAuteur, Erreur, Manifeste, MessageDirect, Parrainage, Position, Post, Resultat};
+use crate::{
+    maintenant_ms, Bulletin, CleAuteur, Erreur, Manifeste, MessageDirect, Parrainage, Position, Post, Resultat,
+};
 
 /// Validity of an identity proof, to limit replay.
 pub const PREUVE_VALIDITE_MS: u64 = 5 * 60 * 1000;
@@ -47,6 +49,9 @@ pub enum Reponse {
         messages: Vec<MessageDirect>,
         /// Exact position, only for the family the author shares it with.
         position: Option<Position>,
+        /// Votation ballots: the requester's own votations' ballots I hold, and the
+        /// ballots of my votations it can see.
+        bulletins: Vec<Bulletin>,
     },
     Refus(String),
 }
@@ -85,6 +90,10 @@ pub trait Source {
     }
     fn position_pour(&self, _demandeur: &CleAuteur) -> Resultat<Option<Position>> {
         Ok(None)
+    }
+    /// Votation ballots for this requester (none by default).
+    fn bulletins_pour(&self, _demandeur: &CleAuteur) -> Resultat<Vec<Bulletin>> {
+        Ok(vec![])
     }
 }
 
@@ -131,12 +140,13 @@ fn repondre_ou_erreur(
         }
     }
     let parrainages = if muet { vec![] } else { source.parrainages()? };
-    let (messages, position) = if muet {
-        (vec![], None)
+    let (messages, position, bulletins) = if muet {
+        (vec![], None, vec![])
     } else {
         (
             source.messages_pour(&demande.demandeur, demande.messages_depuis)?,
             source.position_pour(&demande.demandeur)?,
+            source.bulletins_pour(&demande.demandeur)?,
         )
     };
     Ok(Reponse::Contenu {
@@ -145,6 +155,7 @@ fn repondre_ou_erreur(
         parrainages,
         messages,
         position,
+        bulletins,
     })
 }
 

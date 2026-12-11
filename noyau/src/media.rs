@@ -312,11 +312,7 @@ mod tests {
             debut.elapsed()
         );
         assert_eq!(media.type_media, TypeMedia::Image);
-        assert!(
-            media.donnees.len() <= IMAGE_MAX_OCTETS,
-            "{} bytes",
-            media.donnees.len()
-        );
+        assert!(media.donnees.len() <= IMAGE_MAX_OCTETS, "{} bytes", media.donnees.len());
         assert!(media.largeur.max(media.hauteur) <= IMAGE_MAX_COTE);
         assert!(media.verifier().is_ok());
     }

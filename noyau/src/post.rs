@@ -11,8 +11,12 @@ use std::fmt;
 use ed25519_dalek::Signature;
 use serde::{Deserialize, Serialize};
 
-use crate::limites::{NIVEAUX, RELAIS_MAX, TEXTE_MAX_CARACTERES, VITRINE_MAX};
-use crate::{maintenant_ms, CleAuteur, Erreur, Identite, Media, Resultat};
+use crate::limites::{
+    ARTICLE_MAX_CARACTERES, DUREE_VIE_ARTICLE_MS, DUREE_VIE_MS, NIVEAUX, RELAIS_MAX, TEXTE_MAX_CARACTERES,
+    TITRE_MAX_CARACTERES, VITRINE_MAX, VOTATION_DUREE_MAX_MS, VOTATION_DUREE_MIN_MS, VOTATION_OPTIONS_MAX,
+    VOTATION_OPTION_MAX_CARACTERES, VOTATION_QUESTION_MAX_CARACTERES,
+};
+use crate::{maintenant_ms, CleAuteur, Erreur, Identite, Langue, Media, Resultat};
 
 /// The groups in which contacts are filed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -157,6 +161,63 @@ impl Audience {
     }
 }
 
+/// Kind of publication. Everyone can write posts and replies; discussions, articles and
+/// votations are unlocked by the experience score and limited per week (see `score.rs`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Genre {
+    /// Short post (500 characters), the default.
+    #[default]
+    Post,
+    /// Opens a discussion thread (replacement for forum threads); `texte` is the opening message.
+    Discussion { titre: String },
+    /// A reply in a discussion: `discussion` is the id of the opening publication.
+    Reponse { discussion: String },
+    /// Long-form article (replacement for newsletters); `texte` is the body.
+    Article { titre: String },
+    /// A question put to an audience chosen by the author; `texte` is the question.
+    /// Votes are signed ballots (`Bulletin`), counted after `cloture`.
+    Votation { options: Vec<String>, cloture: u64 },
+}
+
+/// The advanced kinds, gated by score and quotas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum GenreAvance {
+    Discussion,
+    Article,
+    Votation,
+}
+
+impl GenreAvance {
+    pub const TOUS: [GenreAvance; 3] = [GenreAvance::Discussion, GenreAvance::Article, GenreAvance::Votation];
+}
+
+impl Genre {
+    pub fn avance(&self) -> Option<GenreAvance> {
+        match self {
+            Genre::Discussion { .. } => Some(GenreAvance::Discussion),
+            Genre::Article { .. } => Some(GenreAvance::Article),
+            Genre::Votation { .. } => Some(GenreAvance::Votation),
+            Genre::Post | Genre::Reponse { .. } => None,
+        }
+    }
+
+    pub fn titre(&self) -> Option<&str> {
+        match self {
+            Genre::Discussion { titre } | Genre::Article { titre } => Some(titre),
+            _ => None,
+        }
+    }
+
+    /// Maximum length of the text for this kind.
+    pub fn texte_max(&self) -> usize {
+        match self {
+            Genre::Article { .. } => ARTICLE_MAX_CARACTERES,
+            Genre::Votation { .. } => VOTATION_QUESTION_MAX_CARACTERES,
+            _ => TEXTE_MAX_CARACTERES,
+        }
+    }
+}
+
 /// The signed part of a post.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ContenuPost {
@@ -174,6 +235,9 @@ pub struct ContenuPost {
     pub relais_de: Option<Box<Post>>,
     /// If this post is a new version: the identifier of the version it replaces.
     pub remplace: Option<String>,
+    /// Language announced by the author (`None` for a relay: the original's language counts).
+    pub langue: Option<Langue>,
+    pub genre: Genre,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -189,6 +253,8 @@ pub struct Brouillon<'a> {
     pub relayable: bool,
     pub audience: Audience,
     pub remplace: Option<String>,
+    pub langue: Option<Langue>,
+    pub genre: Genre,
 }
 
 impl Post {
@@ -204,6 +270,8 @@ impl Post {
             brouillon.audience,
             None,
             brouillon.remplace,
+            brouillon.langue,
+            brouillon.genre,
         )
     }
 
@@ -240,6 +308,8 @@ impl Post {
             audience,
             Some(Box::new(original.clone())),
             remplace,
+            None,
+            Genre::Post,
         )
     }
 
@@ -253,6 +323,8 @@ impl Post {
         audience: Audience,
         relais_de: Option<Box<Post>>,
         remplace: Option<String>,
+        langue: Option<Langue>,
+        genre: Genre,
     ) -> Resultat<Self> {
         let contenu = ContenuPost {
             auteur: identite.cle_publique(),
@@ -266,6 +338,8 @@ impl Post {
             audience,
             relais_de,
             remplace,
+            langue,
+            genre,
         };
         valider_contenu(&contenu)?;
         let signature = identite.signer(&postcard::to_stdvec(&contenu)?);
@@ -314,6 +388,26 @@ impl Post {
         }
         noms.reverse();
         noms
+    }
+
+    /// Lifetime of this publication: 7 days, 30 for an article, and a votation lives
+    /// until a week after it closes. A relay lives as long as its original would.
+    pub fn duree_vie(&self) -> u64 {
+        match &self.racine().contenu.genre {
+            Genre::Article { .. } => DUREE_VIE_ARTICLE_MS,
+            Genre::Votation { cloture, .. } => cloture.saturating_sub(self.racine().contenu.horodatage) + DUREE_VIE_MS,
+            _ => DUREE_VIE_MS,
+        }
+    }
+
+    /// Has this publication outlived its lifetime (ignoring the showcase)?
+    pub fn expire(&self, maintenant: u64) -> bool {
+        self.contenu.horodatage.saturating_add(self.duree_vie()) < maintenant
+    }
+
+    /// Language that counts for the feed filter: the original's.
+    pub fn langue(&self) -> Option<Langue> {
+        self.racine().contenu.langue
     }
 
     pub fn est_relais(&self) -> bool {
@@ -372,9 +466,10 @@ pub fn hashtags(texte: &str) -> Vec<String> {
 
 fn valider_contenu(contenu: &ContenuPost) -> Resultat<()> {
     let longueur = contenu.texte.chars().count();
-    if longueur > TEXTE_MAX_CARACTERES {
+    if longueur > contenu.genre.texte_max() {
         return Err(Erreur::TexteTropLong(longueur));
     }
+    valider_genre(contenu)?;
     if contenu.relais_de.is_some() {
         if contenu.media.is_some() {
             return Err(Erreur::MediaRefuse("un relais ne porte pas de média propre".into()));
@@ -384,6 +479,58 @@ fn valider_contenu(contenu: &ContenuPost) -> Resultat<()> {
     }
     if let Some(media) = &contenu.media {
         media.verifier()?;
+    }
+    Ok(())
+}
+
+fn valider_genre(contenu: &ContenuPost) -> Resultat<()> {
+    let refus = |m: &str| Err(Erreur::Refus(m.into()));
+    if contenu.relais_de.is_some() && contenu.genre != Genre::Post {
+        return refus("un relais est un post simple");
+    }
+    if let Some(titre) = contenu.genre.titre() {
+        let n = titre.trim().chars().count();
+        if n == 0 || n > TITRE_MAX_CARACTERES {
+            return refus("titre vide ou trop long");
+        }
+        if contenu.texte.is_empty() {
+            return refus("il faut un texte");
+        }
+    }
+    match &contenu.genre {
+        Genre::Reponse { discussion } => {
+            if discussion.is_empty() {
+                return refus("réponse sans discussion");
+            }
+            if contenu.relayable {
+                return refus("une réponse ne se relaie pas");
+            }
+        }
+        Genre::Votation { options, cloture } => {
+            if contenu.relayable {
+                return refus("une votation ne se relaie pas");
+            }
+            if contenu.texte.is_empty() {
+                return refus("il faut une question");
+            }
+            if options.len() < 2 || options.len() > VOTATION_OPTIONS_MAX {
+                return refus("une votation a de 2 à 5 réponses possibles");
+            }
+            for o in options {
+                let n = o.trim().chars().count();
+                if n == 0 || n > VOTATION_OPTION_MAX_CARACTERES {
+                    return refus("réponse possible vide ou trop longue");
+                }
+            }
+            let duree = cloture.saturating_sub(contenu.horodatage);
+            if !(VOTATION_DUREE_MIN_MS..=VOTATION_DUREE_MAX_MS).contains(&duree) {
+                return refus("une votation dure de 1 à 14 jours");
+            }
+            if !contenu.audience.sujets.is_empty() && contenu.audience.reservee_aux_cercles() {
+                return refus("audience invalide");
+            }
+        }
+        _ => {}
     }
     Ok(())
 }
@@ -476,6 +623,8 @@ mod tests {
             relayable,
             audience: Audience::tous(),
             remplace: None,
+            langue: Some(Langue::Francais),
+            genre: Genre::Post,
         }
     }
 
@@ -539,6 +688,8 @@ mod tests {
             relayable,
             audience: Audience::cercle(Groupe::Famille, 2),
             remplace: None,
+            langue: None,
+            genre: Genre::Post,
         };
         let ferme = Post::creer(&alice, 1, brouillon(false)).unwrap();
         assert!(matches!(

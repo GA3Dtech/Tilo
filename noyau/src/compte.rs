@@ -3,7 +3,7 @@
 //! what expires, what is displayed.
 
 use crate::depot::{Contact, Depot, Liste, Statut};
-use crate::limites::{DUREE_VIE_MS, NIVEAUX, RELAIS_MAX};
+use crate::limites::{NIVEAUX, RELAIS_MAX};
 use crate::post::{Brouillon, EntreeManifeste};
 use crate::synchro::{self, Acces, Demande, Hebergement, Reponse, Source};
 use crate::{
@@ -65,6 +65,8 @@ pub struct Bilan {
     pub rejetes: usize,
     /// Direct messages received.
     pub messages: usize,
+    /// Votation ballots received.
+    pub bulletins: usize,
 }
 
 impl Compte {
@@ -264,6 +266,8 @@ impl Compte {
             relayable,
             audience,
             remplace: None,
+            langue: Some(self.langue()?),
+            genre: crate::Genre::Post,
         };
         self.verifier_pas_bloque()?;
         let post = Post::creer(&self.identite, self.prochaine_sequence()?, brouillon)?;
@@ -280,6 +284,9 @@ impl Compte {
         if ancien.est_relais() {
             return Err(Erreur::Refus("un relais ne se modifie pas : retirez-le".into()));
         }
+        if matches!(ancien.contenu.genre, crate::Genre::Votation { .. }) {
+            return Err(Erreur::Refus("une votation ne se modifie pas : retirez-la".into()));
+        }
         let statut = self.depot.statut(id)?.unwrap_or(Statut::Actif);
         let brouillon = Brouillon {
             texte,
@@ -287,6 +294,8 @@ impl Compte {
             relayable: ancien.contenu.relayable,
             audience: ancien.contenu.audience.clone(),
             remplace: Some(id.to_string()),
+            langue: ancien.contenu.langue,
+            genre: ancien.contenu.genre.clone(),
         };
         let nouveau = Post::creer(&self.identite, self.prochaine_sequence()?, brouillon)?;
         self.enregistrer_le_mien(&nouveau, statut)?;
@@ -463,11 +472,13 @@ impl Compte {
     /// without the muted people. Nothing else: no algorithm.
     pub fn fil(&self, limite: usize) -> Resultat<Vec<Post>> {
         let masques = self.depot.liste(Liste::Masques)?;
+        let langues = self.filtre_langues()?;
         Ok(self
             .depot
             .posts(usize::MAX)?
             .into_iter()
             .filter(|p| !masques.contains(&p.contenu.auteur) && !masques.contains(&p.racine().contenu.auteur))
+            .filter(|p| crate::langue::passe_le_filtre(p, &langues))
             .take(limite)
             .collect())
     }
@@ -548,7 +559,7 @@ impl Compte {
         if !statut.is_some_and(|s| s.visible()) {
             return Ok(false);
         }
-        if statut != Some(Statut::Vitrine) && post.contenu.horodatage < maintenant_ms().saturating_sub(DUREE_VIE_MS) {
+        if statut != Some(Statut::Vitrine) && post.expire(maintenant_ms()) {
             return Ok(false);
         }
         // For a relay, the radius is measured from the original author's zone.
@@ -578,10 +589,10 @@ impl Compte {
 
     /// Deletes posts older than their lifetime, except those in the showcase.
     pub fn purger(&mut self) -> Resultat<usize> {
-        let limite = maintenant_ms().saturating_sub(DUREE_VIE_MS);
+        let maintenant = maintenant_ms();
         let mut supprimes = 0;
         for post in self.depot.posts(usize::MAX)? {
-            if post.contenu.horodatage < limite && !self.en_vitrine(&post)? {
+            if post.expire(maintenant) && !self.en_vitrine(&post)? {
                 let id = post.id();
                 self.depot.supprimer_post(&id)?;
                 if post.contenu.auteur == self.cle() {
@@ -640,14 +651,15 @@ impl Compte {
     /// Integrates the response from the device that serves `auteur`. Everything is verified.
     /// What the manifest no longer mentions is erased; my relays follow.
     pub fn integrer(&mut self, auteur: CleAuteur, reponse: Reponse) -> Resultat<Bilan> {
-        let (manifeste, posts, parrainages, messages, position) = match reponse {
+        let (manifeste, posts, parrainages, messages, position, bulletins) = match reponse {
             Reponse::Contenu {
                 manifeste,
                 posts,
                 parrainages,
                 messages,
                 position,
-            } => (manifeste, posts, parrainages, messages, position),
+                bulletins,
+            } => (manifeste, posts, parrainages, messages, position, bulletins),
             Reponse::Refus(raison) => return Err(Erreur::Refus(raison)),
         };
         let Some(mut contact) = self.depot.contact(&auteur)? else {
@@ -699,6 +711,8 @@ impl Compte {
         if bilan.retires > 0 || bilan.nouveaux > 0 {
             self.maintenir_relais()?;
         }
+        // After the posts: a ballot is kept only if its votation is known.
+        bilan.bulletins = self.recevoir_bulletins(&auteur, bulletins)?;
         Ok(bilan)
     }
 
@@ -870,6 +884,10 @@ impl Source for Compte {
     fn position_pour(&self, demandeur: &CleAuteur) -> Resultat<Option<crate::Position>> {
         Compte::position_pour(self, demandeur)
     }
+
+    fn bulletins_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::Bulletin>> {
+        Compte::bulletins_pour(self, demandeur)
+    }
 }
 
 #[cfg(test)]
@@ -877,6 +895,7 @@ mod tests {
     use super::*;
     use crate::depot::StockageMemoire;
     use crate::horloge::regler_heure_simulee;
+    use crate::limites::DUREE_VIE_MS;
 
     fn compte(nom: &str) -> Compte {
         Compte::creer(Box::new(StockageMemoire::nouveau()), nom, 46.52, 6.63).unwrap()
@@ -1240,7 +1259,11 @@ mod tests {
             .publier("Pour la famille", None, true, Audience::cercle(Groupe::Famille, 1))
             .unwrap();
         let publications = alice.publications(&crate::Canal::Quartier).unwrap();
-        assert_eq!(publications.len(), 1, "only the \"around me\" post goes to the neighbourhood");
+        assert_eq!(
+            publications.len(),
+            1,
+            "only the \"around me\" post goes to the neighbourhood"
+        );
         // Not registered: nothing. Registered: received, marked "neighbour".
         assert_eq!(
             voisin
@@ -1367,11 +1390,7 @@ mod tests {
                 .publier(&format!("Post {i}"), None, true, Audience::tous())
                 .unwrap();
         }
-        assert_eq!(
-            alice.score().unwrap().points,
-            crate::score::PLAFOND_JOUR,
-            "daily cap"
-        );
+        assert_eq!(alice.score().unwrap().points, crate::score::PLAFOND_JOUR, "daily cap");
         regler_heure_simulee(Some(maintenant_ms() + 24 * 3600 * 1000));
         alice.publier("Le lendemain", None, true, Audience::tous()).unwrap();
         assert_eq!(alice.score().unwrap().points, crate::score::PLAFOND_JOUR + 3);

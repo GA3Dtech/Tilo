@@ -10,9 +10,10 @@ pub struct StockageSqlite {
     base: Connection,
 }
 
-/// Schema version. Version 3 introduces manifests, statuses, groups and levels: the posts
-/// and contacts of previous prototypes are erased (incompatible format), the account is kept.
-const VERSION_SCHEMA: i64 = 3;
+/// Schema version. Version 3 introduced manifests, statuses, groups and levels; version 4
+/// adds the language and kind of publications. On upgrade, the posts and contacts of previous
+/// prototypes are erased (incompatible format), the account is kept.
+const VERSION_SCHEMA: i64 = 4;
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS identite (

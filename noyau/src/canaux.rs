@@ -10,7 +10,7 @@
 
 use crate::compte::{cle_auteur_sujet, Bilan};
 use crate::depot::{Liste, Statut};
-use crate::limites::{DUREE_VIE_MS, RAYONS_KM};
+use crate::limites::RAYONS_KM;
 use crate::{geohash, maintenant_ms, CleAuteur, Compte, Erreur, Post, PublicationSujet, Resultat};
 
 const REGLAGE_SUJETS: &str = "sujets_suivis";
@@ -163,13 +163,13 @@ impl Compte {
         if self.en_pause()? {
             return Ok(vec![]);
         }
-        let limite = maintenant_ms().saturating_sub(DUREE_VIE_MS);
+        let maintenant = maintenant_ms();
         let parrainages = self.parrainages_recus()?;
         let mut liste = Vec::new();
         for post in self.mes_posts()? {
             let statut = self.depot.statut(&post.id())?;
             let vitrine = statut == Some(Statut::Vitrine);
-            let vivant = vitrine || (statut == Some(Statut::Actif) && post.contenu.horodatage >= limite);
+            let vivant = vitrine || (statut == Some(Statut::Actif) && !post.expire(maintenant));
             let audience = &post.contenu.audience;
             let dedans = match canal {
                 Canal::Sujet(s) => audience.sujets.contains(s),
