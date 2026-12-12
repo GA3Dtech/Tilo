@@ -224,6 +224,8 @@ impl Compte {
             .into_iter()
             .flat_map(|(_, b)| postcard::from_bytes::<Vec<crate::Bulletin>>(&b).unwrap_or_default())
             .collect();
+        // Jury decisions the node received travel to the phone with the first response.
+        let (mut decisions, mut contestations) = self.decisions_a_transmettre(&[])?;
         for contact in self.contacts()? {
             let Some(manifeste) = self.depot.manifeste(&contact.cle)? else {
                 continue;
@@ -261,6 +263,12 @@ impl Compte {
                     appareils: self.appareils_de(&contact.cle)?,
                     resultats: self.resultats_recus_de(&contact.cle)?,
                     rencontres: contact.rencontre.clone().into_iter().collect(),
+                    attestations: self.attestations_de(&contact.cle)?.map(|(a, _)| a),
+                    attestations_tiers: vec![],
+                    decisions: std::mem::take(&mut decisions),
+                    contestations: std::mem::take(&mut contestations),
+                    courrier: vec![],
+                    refus: vec![],
                 },
             ));
         }
@@ -277,6 +285,8 @@ impl Compte {
                 total.rejetes += b.rejetes;
                 total.messages += b.messages;
                 total.bulletins += b.bulletins;
+                total.rejetes_palier += b.rejetes_palier;
+                total.decisions += b.decisions;
             }
         }
         Ok(total)

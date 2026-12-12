@@ -514,11 +514,6 @@ impl Compte {
     pub fn palier_observe(&self, cle: &crate::CleAuteur) -> Resultat<Palier> {
         Ok(self.score_observe(cle)?.palier())
     }
-
-    /// Penalties from the jury decisions I hold against this person (filled by `jury.rs`).
-    pub(crate) fn sanctions_observees(&self, _cle: &crate::CleAuteur) -> Resultat<Vec<(u64, i64)>> {
-        Ok(vec![])
-    }
 }
 
 #[cfg(test)]
