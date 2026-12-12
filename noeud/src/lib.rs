@@ -1,6 +1,6 @@
 //! Network layer: peer-to-peer post synchronisation with Iroh (QUIC).
 //!
-//! Protocol `reseau-local/sync/0`, one question and one answer per stream:
+//! Protocol `tilo/sync/1`, one question and one answer per stream:
 //! 1. The requester proves its identity: it signs the network identifiers of
 //!    both devices with its account key.
 //! 2. For each author it is interested in, it states the next sequence
