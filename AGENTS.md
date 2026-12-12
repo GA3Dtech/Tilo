@@ -154,6 +154,9 @@ Next steps, roughly in order:
 12. Security: `docs/THREAT_MODEL.md`, and the designs `docs/design/preuve-de-rencontre.md` (P0-4, P1-4),
     `docs/design/score-verifiable.md` (P0-5) and `docs/design/jury.md` (P1-1) are **awaiting the
     owner's validation**; do not implement them before.
+13. Adoption: Tilo points (signed public QR objects for places and things), passage contacts,
+    verifiable institutions and rotating assembly QR are designed in `docs/design/points-tilo.md`,
+    with the phased field-test roadmap in `docs/ADOPTION.md` — **awaiting the owner's validation**.
 
 ## 9. Decision log
 
