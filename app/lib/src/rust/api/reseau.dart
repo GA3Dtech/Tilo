@@ -58,6 +58,16 @@ Future<ContactVue> ajouterContact({required String invitation}) =>
 Future<List<ContactVue>> contacts() =>
     RustLib.instance.api.crateApiReseauContacts();
 
+/// Sets my private hashtags on a contact (Pro or Acquaintances). Returns them normalised.
+Future<List<String>> definirEtiquettes(
+        {required String cle, required List<String> etiquettes}) =>
+    RustLib.instance.api
+        .crateApiReseauDefinirEtiquettes(cle: cle, etiquettes: etiquettes);
+
+/// My hashtags in use, most used first.
+Future<List<String>> etiquettesUtilisees() =>
+    RustLib.instance.api.crateApiReseauEtiquettesUtilisees();
+
 /// Files a contact into a group (or none), at level 1 to 3.
 Future<void> classer(
         {required String cle, String? groupeNom, required int niveau}) =>
@@ -214,7 +224,7 @@ Future<void> suivreQuartier({int? rayonKm}) =>
 Future<String> empreinteLiaison({required String code}) =>
     RustLib.instance.api.crateApiReseauEmpreinteLiaison(code: code);
 
-/// Links the computer (after comparing fingerprints) for 30 days.
+/// Links the computer (after comparing fingerprints): 30 days read-only, 7 days with full rights.
 Future<AppareilLieVue> lierOrdinateur(
         {required String code, required bool lectureSeule}) =>
     RustLib.instance.api
@@ -378,6 +388,18 @@ class ContactVue {
   /// Restricted: they receive nothing from me any more.
   final bool restreint;
 
+  /// My private hashtags on them (Pro and Acquaintances only; never sent to anyone).
+  final List<String> etiquettes;
+
+  /// Can carry hashtags (filed in Pro or Acquaintances).
+  final bool etiquetable;
+
+  /// When I added them (milliseconds), if known.
+  final PlatformInt64? ajouteLeMs;
+
+  /// Never filed by hand yet.
+  final bool aClasser;
+
   const ContactVue({
     required this.nom,
     required this.zone,
@@ -392,6 +414,10 @@ class ContactVue {
     required this.rencontreEnVrai,
     required this.masque,
     required this.restreint,
+    required this.etiquettes,
+    required this.etiquetable,
+    this.ajouteLeMs,
+    required this.aClasser,
   });
 
   @override
@@ -408,7 +434,11 @@ class ContactVue {
       parraineParMoi.hashCode ^
       rencontreEnVrai.hashCode ^
       masque.hashCode ^
-      restreint.hashCode;
+      restreint.hashCode ^
+      etiquettes.hashCode ^
+      etiquetable.hashCode ^
+      ajouteLeMs.hashCode ^
+      aClasser.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -427,7 +457,11 @@ class ContactVue {
           parraineParMoi == other.parraineParMoi &&
           rencontreEnVrai == other.rencontreEnVrai &&
           masque == other.masque &&
-          restreint == other.restreint;
+          restreint == other.restreint &&
+          etiquettes == other.etiquettes &&
+          etiquetable == other.etiquetable &&
+          ajouteLeMs == other.ajouteLeMs &&
+          aClasser == other.aClasser;
 }
 
 class ConversationVue {

@@ -259,6 +259,12 @@ select,.audience input,.profil input{font:14px "Instrument Sans",sans-serif;min-
 .journal li.message span::before{content:"✉ ";color:var(--bleu)}
 /* 0.4: icon tabs, street, messages, network, explore, score */
 .note.erreur{color:var(--rouge);font-weight:600}
+.filtres-contacts{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.puce{min-height:32px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.puce.active{background:var(--vert);color:var(--bg);border-color:var(--vert)}
+.contacts .tags{display:flex;flex-wrap:wrap;gap:8px;color:var(--vert)}
+.edition-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.edition-tags input{flex:1 1 160px;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--trait);background:var(--surface);color:var(--ink)}
 .rue-soir{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .rue-soir{display:block}:root:not([data-theme=light]) .rue-jour{display:none}}
 :root[data-theme=dark] .rue-soir{display:block}:root[data-theme=dark] .rue-jour{display:none}

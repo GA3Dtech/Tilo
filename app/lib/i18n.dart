@@ -1640,6 +1640,83 @@ const Map<String, List<String>> _traductions = {
     'Dark',
     'Oscuro'
   ],
+  'Hashtags pour {0}': [
+    'Hashtag per {0}',
+    'Hashtags für {0}',
+    'Hashtags für {0}',
+    'Hashtags for {0}',
+    'Hashtags para {0}'
+  ],
+  'Pour retrouver ce contact plus tard (#plombier, #chorale…). Ils restent sur votre téléphone : personne ne les voit, pas même la personne.': [
+    'Per ritrovare questo contatto più tardi (#idraulico, #coro…). Restano sul tuo telefono: nessuno li vede, nemmeno la persona.',
+    'Um diesen Kontakt später wiederzufinden (#Sanitär, #Chor…). Sie bleiben auf Ihrem Telefon: Niemand sieht sie, auch nicht die Person selbst.',
+    'Zum dä Kontakt spöter wieder finde (#Sanitär, #Chor…). Si bliibed uf dim Telefon: Niemer gseht si, au nöd d Person sälber.',
+    'To find this contact again later (#plumber, #choir…). They stay on your phone: nobody sees them, not even the person.',
+    'Para encontrar este contacto más tarde (#fontanero, #coro…). Se quedan en tu teléfono: nadie los ve, ni siquiera la persona.'
+  ],
+  'Hashtags enregistrés': [
+    'Hashtag salvati',
+    'Hashtags gespeichert',
+    'Hashtags gspicheret',
+    'Hashtags saved',
+    'Hashtags guardados'
+  ],
+  'Trier par nom': [
+    'Ordina per nome',
+    'Nach Name sortieren',
+    'Nach Name sortiere',
+    'Sort by name',
+    'Ordenar por nombre'
+  ],
+  'Les plus récents d\'abord': [
+    'Prima i più recenti',
+    'Neueste zuerst',
+    'Neuschti zerscht',
+    'Newest first',
+    'Los más recientes primero'
+  ],
+  'Aucun contact dans ce filtre.': [
+    'Nessun contatto in questo filtro.',
+    'Keine Kontakte in diesem Filter.',
+    'Kei Kontakt i dem Filter.',
+    'No contact in this filter.',
+    'Ningún contacto en este filtro.'
+  ],
+  'Tous': [
+    'Tutti',
+    'Alle',
+    'Alli',
+    'All',
+    'Todos'
+  ],
+  'Récents ({0})': [
+    'Recenti ({0})',
+    'Neu ({0})',
+    'Neu ({0})',
+    'Recent ({0})',
+    'Recientes ({0})'
+  ],
+  'À classer ({0})': [
+    'Da classificare ({0})',
+    'Einzuordnen ({0})',
+    'Zum Iiordne ({0})',
+    'To file ({0})',
+    'Por clasificar ({0})'
+  ],
+  'à classer': [
+    'da classificare',
+    'einzuordnen',
+    'zum iiordne',
+    'to file',
+    'por clasificar'
+  ],
+  'Hashtags…': [
+    'Hashtag…',
+    'Hashtags…',
+    'Hashtags…',
+    'Hashtags…',
+    'Hashtags…'
+  ],
   'Glissez pour remonter la rue.': [
     'Scorri per risalire la via.',
     'Wischen Sie, um die Gasse entlangzugehen.',

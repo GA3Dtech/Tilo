@@ -1813,10 +1813,15 @@ fn Contacts(
     discussion: RwSignal<Option<usize>>,
 ) -> impl IntoView {
     let etat = expect_context::<Etat>();
+    // Filter: "tous", "recents", "a_classer", "g:<group>" or "#<hashtag>"; newest first or by name.
+    let filtre = RwSignal::new(String::from("tous"));
+    let tri_recent = RwSignal::new(false);
+    let edition_tags: RwSignal<Option<(usize, String)>> = RwSignal::new(None);
     view! {
         <div class="contacts">
             {move || {
                 etat.suivre();
+                let tags_connus = lire(|m| m.etiquettes_utilisees(personne));
                 let (contacts, a_rencontrer, propositions, moi) = lire(|m| {
                     let contacts = m.contacts(personne);
                     let a_rencontrer: Vec<(usize, String)> = (0..NOMBRE)
@@ -1839,8 +1844,41 @@ fn Contacts(
                     })}
                     <h3>{tf("Contacts ({0})", &[&contacts.len()])}</h3>
                     {contacts.is_empty().then(|| view! { <p class="note">{t("On n'ajoute que des gens rencontrés en vrai, ou acceptés depuis un sujet.")}</p> })}
+                    {
+                        let recents = contacts.iter().filter(|c| c.recent).count();
+                        let a_classer = contacts.iter().filter(|c| c.a_classer).count();
+                        let mut puces: Vec<(String, String)> = vec![("tous".into(), t("Tous").into())];
+                        if recents > 0 { puces.push(("recents".into(), tf("Récents ({0})", &[&recents]))); }
+                        if a_classer > 0 { puces.push(("a_classer".into(), tf("À classer ({0})", &[&a_classer]))); }
+                        for g in Groupe::TOUS { puces.push((format!("g:{}", g.nom()), t(g.nom()).into())); }
+                        for e in &tags_connus { puces.push((format!("#{e}"), format!("#{e}"))); }
+                        view! {
+                            <div class="filtres-contacts">
+                                {puces.into_iter().map(|(valeur, libelle)| {
+                                    let v = valeur.clone();
+                                    view! { <button class="puce" class:active=move || filtre.get() == valeur on:click=move |_| filtre.set(v.clone())>{libelle}</button> }
+                                }).collect_view()}
+                                <button class="puce discret" on:click=move |_| tri_recent.update(|r| *r = !*r)>
+                                    {move || if tri_recent.get() { t("Trier par nom") } else { t("Les plus récents d'abord") }}
+                                </button>
+                            </div>
+                        }
+                    }
                     <ul>
-                        {contacts
+                        {{
+                            let f = filtre.get();
+                            let mut contacts: Vec<_> = contacts.into_iter().filter(|c| match f.as_str() {
+                                "recents" => c.recent,
+                                "a_classer" => c.a_classer,
+                                g if g.starts_with("g:") => c.groupe.map(|x| x.nom()) == Some(&g[2..]),
+                                e if e.starts_with('#') => c.etiquettes.iter().any(|x| *x == e[1..]),
+                                _ => true,
+                            }).collect();
+                            if tri_recent.get() || f == "recents" {
+                                contacts.sort_by(|a, b| b.ajoute_le.cmp(&a.ajoute_le));
+                            }
+                            contacts
+                        }
                             .into_iter()
                             .map(|c| {
                                 let cible = c.personne;
@@ -1849,11 +1887,13 @@ fn Contacts(
                                 let distance = c.distance_km.map(|d| format!(" · {:.0} km", d)).unwrap_or_default();
                                 let deja_garant = c.parrains.iter().any(|p| *p == moi);
                                 let (masque, restreint, en_vrai, groupe, niveau) = (c.masque, c.restreint, c.en_vrai, c.groupe, c.niveau);
+                                let (tags, etiquetable) = (c.etiquettes.clone(), c.etiquetable);
                                 let etiquettes = [
                                     (!en_vrai).then_some(t("connu·e en ligne")),
                                     c.en_pause.then_some(t("profil en pause")),
                                     masque.then_some(t("masqué·e")),
                                     restreint.then_some(t("restreint·e")),
+                                    c.a_classer.then_some(t("à classer")),
                                 ]
                                 .into_iter()
                                 .flatten()
@@ -1866,6 +1906,43 @@ fn Contacts(
                                             <strong>{c.nom.clone()}</strong>
                                             <small>{format!("{}{distance} · {parrains}", c.ville)}</small>
                                             {(!etiquettes.is_empty()).then(|| view! { <small class="protege">{etiquettes}</small> })}
+                                            {(!tags.is_empty()).then(|| view! {
+                                                <small class="tags">
+                                                    {tags.iter().map(|e| {
+                                                        let v = format!("#{e}");
+                                                        view! { <button class="lien-bouton" on:click=move |_| filtre.set(v.clone())>{format!("#{e}")}</button> }
+                                                    }).collect_view()}
+                                                </small>
+                                            })}
+                                            {cible.filter(|_| etiquetable).map(|cible| {
+                                                let initial = tags.iter().map(|e| format!("#{e}")).collect::<Vec<_>>().join(" ");
+                                                view! {
+                                                    {move || match edition_tags.get() {
+                                                        Some((qui, texte)) if qui == cible => view! {
+                                                            <div class="edition-tags">
+                                                                <input
+                                                                    placeholder="#plombier #chorale"
+                                                                    aria-label=t("Hashtags…")
+                                                                    prop:value=texte
+                                                                    on:input=move |ev| edition_tags.set(Some((cible, event_target_value(&ev))))
+                                                                />
+                                                                <button class="principal" on:click=move |_| {
+                                                                    let texte = edition_tags.get().map(|(_, x)| x).unwrap_or_default();
+                                                                    let liste: Vec<String> = texte.split([' ', ',', ';']).filter(|x| !x.trim().is_empty()).map(String::from).collect();
+                                                                    if etat.agir(move |m| m.definir_etiquettes(personne, cible, &liste)).is_some() {
+                                                                        edition_tags.set(None);
+                                                                    }
+                                                                }>{t("Enregistrer")}</button>
+                                                                <small class="note">{t("Pour retrouver ce contact plus tard (#plombier, #chorale…). Ils restent sur votre téléphone : personne ne les voit, pas même la personne.")}</small>
+                                                            </div>
+                                                        }.into_any(),
+                                                        _ => {
+                                                            let initial = initial.clone();
+                                                            view! { <button class="lien-bouton" on:click=move |_| edition_tags.set(Some((cible, initial.clone())))>{t("Hashtags…")}</button> }.into_any()
+                                                        }
+                                                    }}
+                                                }
+                                            })}
                                         </div>
                                         {cible.map(|cible| {
                                             view! {
