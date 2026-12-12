@@ -27,6 +27,12 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   listed (and not revoked) by a domain is "verified via <domain>" for 30 days. A verified
   institution may open places and questions without waiting for a tier (own quotas: 10 a
   week, 30 live).
+- **Signer card** (`carte.rs`, anti fake sticker): name as signed, three-word fingerprint
+  (256-word lists in the six languages, same row = same idea; printed under every QR), how I
+  know the signer (me, contact, verified via a domain, known via a contact, sponsored by a
+  contact, unknown), since when the key is known (first scan here, or sponsorships by people I
+  know), "New account" under 30 days, and sticker memory: a shop window or place signed by
+  another key than the one first scanned there raises a warning.
 - **Incompatible wire change**: `Audience` gained `points`, so posts signed before this change
   no longer decode (0.7 is already incompatible with 0.6).
 

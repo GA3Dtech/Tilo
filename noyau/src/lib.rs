@@ -8,6 +8,7 @@
 
 pub mod appareils;
 pub mod canaux;
+pub mod carte;
 pub mod compte;
 pub mod depot;
 pub mod erreur;
@@ -19,6 +20,7 @@ pub mod langue;
 pub mod limites;
 pub mod media;
 pub mod messages;
+pub mod mots;
 pub mod pilotage;
 pub mod points;
 pub mod points_compte;
@@ -34,6 +36,7 @@ pub mod synchro;
 
 pub use appareils::{AppareilsSignes, Collecte, Instantane};
 pub use canaux::{Canal, Vitrine};
+pub use carte::{CarteSignataire, LienSignataire};
 pub use compte::{Bilan, Compte, Confiance, Lien};
 pub use depot::{Contact, Depot, Liste, Statut, StockageMemoire};
 pub use ed25519_dalek::Signature;
@@ -44,6 +47,11 @@ pub use langue::Langue;
 pub use media::{Media, TypeMedia};
 pub use messages::{Conversation, MessageDirect};
 pub use pilotage::{ClientPilote, Commande, DemandeLiaison, Droits, OrdreSigne, ReponsePilote};
+pub use points::{
+    BrouillonPoint, FormatQr, GenreLieu, GenrePoint, IdPoint, MotifRetrait, Point, PointPartage, QuoiRecherche,
+    RetraitPoint, TypePoint,
+};
+pub use points_compte::{DroitPoint, EtatPoint, PointConnu};
 pub use position::Position;
 pub use post::{
     hashtags, normaliser_sujet, Audience, Brouillon, Cercle, ContenuPost, EntreeManifeste, Genre, GenreAvance, Groupe,
