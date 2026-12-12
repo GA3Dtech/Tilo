@@ -29,7 +29,6 @@ use crate::{maintenant_ms, Audience, CleAuteur, Compte, Erreur, Groupe, Media, P
 
 const PREFIXE_LIAISON: &str = "lien1";
 const PREFIXE_REGLAGE: &str = "appareil_lie:";
-const DOMAINE: &[u8] = b"tilo/pilotage/1";
 
 /// Default duration of a link.
 pub const DUREE_LIAISON_MS: u64 = 30 * 24 * 3600 * 1000;
@@ -158,9 +157,7 @@ impl ClientPilote {
 }
 
 fn message(contenu: &ContenuOrdre) -> Resultat<Vec<u8>> {
-    let mut m = DOMAINE.to_vec();
-    m.extend(postcard::to_stdvec(contenu)?);
-    Ok(m)
+    crate::identite::message_signe(crate::identite::contexte::PILOTAGE, contenu)
 }
 
 // --- What circulates ---

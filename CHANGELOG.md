@@ -10,6 +10,16 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   `PARRAINAGES_COMPTES_PAR_PERIODE` (3) counted per direction every 30 days, once per person,
   and divided by `1 + shared sponsors` in dense rings. A ring of 21 colluding accounts no longer
   reaches Tilleul within 30 days (it reached Grand tilleul on day one).
+- **Domain-separated signatures** (P0-3): every signed object is signed over
+  `len(context) || context || postcard(content)` with a versioned context (`tilo/post/1`,
+  `tilo/manifeste/1`, `tilo/parrainage/1`, `tilo/message/1`, `tilo/bulletin/1`,
+  `tilo/appareils/1`, `tilo/pilotage/2`, `tilo/preuve/3`), and verified with `verify_strict`.
+  A signature made for one kind of object is rejected for every other.
+- **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
+  protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
+  `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new
+  version on every phone and node; received sponsorships must be given again, posts from
+  before the update stop travelling (they expire within 7 days anyway).
 
 ## 0.6 (in progress)
 

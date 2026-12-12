@@ -70,7 +70,7 @@ impl Bulletin {
     pub fn verifier(&self) -> Resultat<()> {
         self.contenu
             .votant
-            .verifier(&postcard::to_stdvec(&self.contenu)?, &self.signature)
+            .verifier_avec_contexte(crate::identite::contexte::BULLETIN, &self.contenu, &self.signature)
     }
 }
 
@@ -331,7 +331,7 @@ impl Compte {
             choix,
             horodatage: maintenant_ms(),
         };
-        let signature = self.identite.signer(&postcard::to_stdvec(&contenu)?);
+        let signature = self.identite.signer_avec_contexte(crate::identite::contexte::BULLETIN, &contenu)?;
         let bulletin = Bulletin { contenu, signature };
         bulletins.push(bulletin.clone());
         self.enregistrer_bulletins(&id, &bulletins)?;

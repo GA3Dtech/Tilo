@@ -16,6 +16,7 @@ use crate::limites::{
     TITRE_MAX_CARACTERES, VITRINE_MAX, VOTATION_DUREE_MAX_MS, VOTATION_DUREE_MIN_MS, VOTATION_OPTIONS_MAX,
     VOTATION_OPTION_MAX_CARACTERES, VOTATION_QUESTION_MAX_CARACTERES,
 };
+use crate::identite::contexte;
 use crate::{maintenant_ms, CleAuteur, Erreur, Identite, Langue, Media, Resultat};
 
 /// The groups in which contacts are filed.
@@ -342,15 +343,16 @@ impl Post {
             genre,
         };
         valider_contenu(&contenu)?;
-        let signature = identite.signer(&postcard::to_stdvec(&contenu)?);
+        let signature = identite.signer_avec_contexte(contexte::POST, &contenu)?;
         Ok(Post { contenu, signature })
     }
 
     /// Checks the signature, the limits and the whole relay chain.
     pub fn verifier(&self) -> Resultat<()> {
         valider_contenu(&self.contenu)?;
-        let message = postcard::to_stdvec(&self.contenu)?;
-        self.contenu.auteur.verifier(&message, &self.signature)?;
+        self.contenu
+            .auteur
+            .verifier_avec_contexte(contexte::POST, &self.contenu, &self.signature)?;
         if let Some(original) = &self.contenu.relais_de {
             original.verifier()?;
             if !self.racine().contenu.relayable {
@@ -576,13 +578,14 @@ impl Manifeste {
             profil_actif,
             entrees,
         };
-        let signature = identite.signer(&postcard::to_stdvec(&contenu)?);
+        let signature = identite.signer_avec_contexte(contexte::MANIFESTE, &contenu)?;
         Ok(Manifeste { contenu, signature })
     }
 
     pub fn verifier(&self) -> Resultat<()> {
-        let message = postcard::to_stdvec(&self.contenu)?;
-        self.contenu.auteur.verifier(&message, &self.signature)
+        self.contenu
+            .auteur
+            .verifier_avec_contexte(contexte::MANIFESTE, &self.contenu, &self.signature)
     }
 
     pub fn contient(&self, id: &str) -> bool {

@@ -42,7 +42,7 @@ impl MessageDirect {
         }
         self.contenu
             .de
-            .verifier(&postcard::to_stdvec(&self.contenu)?, &self.signature)
+            .verifier_avec_contexte(crate::identite::contexte::MESSAGE, &self.contenu, &self.signature)
     }
 
     pub fn id(&self) -> String {
@@ -92,7 +92,7 @@ impl Compte {
             horodatage: maintenant_ms(),
             texte: texte.trim().to_string(),
         };
-        let signature = self.identite.signer(&postcard::to_stdvec(&contenu)?);
+        let signature = self.identite.signer_avec_contexte(crate::identite::contexte::MESSAGE, &contenu)?;
         let message = MessageDirect { contenu, signature };
         message.verifier()?;
         let mut fil = self.conversation(a)?;

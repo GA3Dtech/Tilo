@@ -61,7 +61,9 @@ pub enum Reponse {
 
 /// What is proven by signing: "I, the requester, am talking to this device, now".
 pub fn message_preuve(contexte_serveur: &[u8], contexte_demandeur: &[u8], horodatage: u64) -> Vec<u8> {
-    let mut message = b"reseau-local/preuve/2".to_vec();
+    let contexte = crate::identite::contexte::PREUVE;
+    let mut message = vec![contexte.len() as u8];
+    message.extend_from_slice(contexte.as_bytes());
     for partie in [contexte_serveur, contexte_demandeur] {
         message.extend_from_slice(&(partie.len() as u32).to_be_bytes());
         message.extend_from_slice(partie);

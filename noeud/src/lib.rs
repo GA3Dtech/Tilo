@@ -25,13 +25,13 @@ use noyau::{
 };
 use serde::{Deserialize, Serialize};
 
-pub const ALPN: &[u8] = b"reseau-local/sync/0";
+pub const ALPN: &[u8] = b"tilo/sync/1";
 /// Commands from a linked computer to the phone.
-pub const ALPN_PILOTAGE: &[u8] = b"tilo/pilotage/0";
+pub const ALPN_PILOTAGE: &[u8] = b"tilo/pilotage/1";
 /// Link confirmation, from the phone to the computer.
-pub const ALPN_LIAISON: &[u8] = b"tilo/liaison/0";
+pub const ALPN_LIAISON: &[u8] = b"tilo/liaison/1";
 /// Phone ↔ personal node (same owner): pairing, then snapshot / collection exchanges.
-pub const ALPN_PERSO: &[u8] = b"tilo/noeud-perso/0";
+pub const ALPN_PERSO: &[u8] = b"tilo/noeud-perso/1";
 /// Prefix of the pairing code shown by a personal node.
 const PREFIXE_CODE_NOEUD: &str = "tilo-noeud1.";
 /// On a personal node: the network identifiers of the paired phones, one per line.
