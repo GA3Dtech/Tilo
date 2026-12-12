@@ -25,7 +25,9 @@ use noyau::{
 };
 use serde::{Deserialize, Serialize};
 
+mod boite;
 mod rencontre;
+pub use boite::{ALPN_BOITE, BoiteCommunautaire, VisiteBoite};
 pub use rencontre::{ALPN_RENCONTRE, RencontreEntrante, RencontreSortante};
 
 pub const ALPN: &[u8] = b"tilo/sync/1";
@@ -255,6 +257,10 @@ impl Noeud {
             if adresses.is_empty() {
                 self.noter(false, format!("{}: no network address", contact.nom));
             }
+        }
+        // Community mailboxes of my points and of my passage contacts' points.
+        if let Err(e) = self.echanger_avec_boites().await {
+            self.noter(false, format!("mailboxes: {e:#}"));
         }
         Ok(total)
     }

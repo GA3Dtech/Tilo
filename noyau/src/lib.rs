@@ -7,6 +7,7 @@
 //! The real transport (Iroh) lives in the `noeud` crate, the simulation in `simulation`.
 
 pub mod appareils;
+pub mod boite;
 pub mod canaux;
 pub mod carte;
 pub mod compte;
@@ -39,6 +40,7 @@ pub mod stockage;
 pub mod synchro;
 
 pub use appareils::{AppareilsSignes, Collecte, Instantane};
+pub use boite::{AnnonceBoite, Boite, DemandeBoite, Releve, ReponseBoite};
 pub use canaux::{Canal, Vitrine};
 pub use carte::{CarteSignataire, LienSignataire};
 pub use compte::{Bilan, Compte, Confiance, Lien};

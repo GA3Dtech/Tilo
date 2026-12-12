@@ -344,9 +344,7 @@ impl Compte {
             .point(&passage.point)?
             .map(|c| c.point().contenu.boites.clone())
             .unwrap_or_default();
-        // My own point's mailbox does not carry my answers to the scanner (it only serves
-        // envelopes for the point's author); they go by sync carriers.
-        let boites = if passage.mon_point { vec![] } else { boites };
+        // The point's mailbox carries both ways: the scanner collects there too.
         let enveloppe = self.poster(&retour, &boites)?;
         self.ajouter_au_fil(cle, retour)?;
         Ok(enveloppe)
