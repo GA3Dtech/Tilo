@@ -97,6 +97,7 @@ pub fn Rue(personne: usize, page: RwSignal<Option<usize>>) -> impl IntoView {
                 }
                 .into_any()
             }}
+            {move || page.get().is_none().then(|| view! { <crate::points::PointsRue personne=personne /> })}
         </div>
     }
 }

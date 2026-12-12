@@ -33,6 +33,15 @@ pub struct VuePoint {
     pub nouvelles: Vec<String>,
 }
 
+/// A point printed by someone, visible in the street (not scanned yet).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Affiche {
+    pub auteur: usize,
+    pub id: IdPoint,
+    pub titre: String,
+    pub genre: GenrePoint,
+}
+
 fn motif_texte(m: MotifRetrait) -> &'static str {
     match m {
         MotifRetrait::Vendu => "vendu",
@@ -190,6 +199,39 @@ impl Monde {
                 }
             })
             .collect()
+    }
+
+    /// Posters and stickers in the street around `personne` (within 15 km): live points of
+    /// other people that this person has not scanned yet. This is the demo's "camera".
+    pub fn affiches_autour(&self, personne: usize) -> Vec<Affiche> {
+        let ma_zone = self.zone(personne);
+        let connus: Vec<IdPoint> = self
+            .compte(personne)
+            .points_connus()
+            .unwrap_or_default()
+            .iter()
+            .map(|c| c.id())
+            .collect();
+        let maintenant = noyau::maintenant_ms();
+        let mut liste = Vec::new();
+        for auteur in 0..self.personnes.len() {
+            if auteur == personne || self.personnes[auteur].debranchee {
+                continue;
+            }
+            for c in self.compte(auteur).mes_points().unwrap_or_default() {
+                let p = &c.point().contenu;
+                let proche = noyau::geohash::distance_km(&p.zone, &ma_zone).is_some_and(|d| d <= 15.0);
+                if c.vivant(maintenant) && proche && !connus.contains(&c.id()) {
+                    liste.push(Affiche {
+                        auteur,
+                        id: c.id(),
+                        titre: p.titre.clone(),
+                        genre: p.genre.clone(),
+                    });
+                }
+            }
+        }
+        liste
     }
 
     pub fn point_de(&self, personne: usize, id: &IdPoint) -> Resultat<VuePoint> {

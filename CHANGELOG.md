@@ -38,6 +38,15 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   the linden (Linden tier), a book box open to sponsored neighbours, a fake sticker over a
   shop window. Point rooms are simulated like topics (revisions and withdrawals included). New
   guided-tour step "Tilo points in the street".
+- **Demo: points in the arcaded street** (Street tab): shop windows under the arches, market
+  stalls, notices on the fountain, a question under the linden, a book box; a simulated camera
+  scans the posters around the person and shows the signer card first; follow / unfollow,
+  mark sold / found / withdrawn, news in a point's channel, and "Print a point" with the QR
+  code, the three-word fingerprint and the three promises. Six languages.
+- **Web viewer** (`voir-web/`): a static page that reads `#pt1.…` from the URL, checks the
+  point with the core compiled to WebAssembly (about 150 kB gzipped) and shows the signer card,
+  the point and the promises; nothing is sent anywhere (an optional, explicit check of a
+  claimed domain's `tilo.json` aside). `voir-web/construire.sh` prints the wasm SHA-256.
 - **Incompatible wire change**: `Audience` gained `points`, so posts signed before this change
   no longer decode (0.7 is already incompatible with 0.6).
 

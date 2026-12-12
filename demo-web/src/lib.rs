@@ -6,6 +6,7 @@ mod i18n;
 mod medias;
 mod nouveaux;
 mod ordinateur;
+mod points;
 mod visite;
 
 use i18n::{t, t_dyn, tf};

@@ -12,6 +12,7 @@ mod avance;
 mod ordinateur;
 mod plus;
 mod points;
+pub use points::{lien_texte, Affiche, VuePoint};
 pub mod scenario;
 
 pub use ordinateur::{Navigateur, ORDINATEUR};
