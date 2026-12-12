@@ -151,6 +151,9 @@ Next steps, roughly in order:
 9. Web client for the linked computer (Iroh in WASM).
 10. `noeud` CLI: `--langue` on `publier`, commands for discussions, articles and votations.
 11. Native-speaker review of the it/de/gsw/es translations.
+12. Security: `docs/THREAT_MODEL.md`, and the designs `docs/design/preuve-de-rencontre.md` (P0-4, P1-4),
+    `docs/design/score-verifiable.md` (P0-5) and `docs/design/jury.md` (P1-1) are **awaiting the
+    owner's validation**; do not implement them before.
 
 ## 9. Decision log
 
