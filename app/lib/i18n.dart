@@ -1542,6 +1542,13 @@ const Map<String, List<String>> _traductions = {
     'The street is still empty: no showcase among your contacts or neighbours.',
     'La calle sigue vacía: ningún escaparate entre tus contactos o vecinos.'
   ],
+  'Glissez pour remonter la rue.': [
+    'Scorri per risalire la via.',
+    'Wischen Sie, um die Gasse entlangzugehen.',
+    'Wüsch zum d Gass ufelaufe.',
+    'Swipe to walk up the street.',
+    'Desliza para recorrer la calle.'
+  ],
   'Les vitrines de vos contacts et, si vous suivez « Autour de moi », des voisins. Touchez un nom pour entrer.': [
     'Le vetrine dei tuoi contatti e, se segui « Intorno a me », dei vicini. Tocca un nome per entrare.',
     'Die Schaufenster Ihrer Kontakte und, wenn Sie «In meiner Nähe» folgen, der Nachbarn. Tippen Sie auf einen Namen, um einzutreten.',

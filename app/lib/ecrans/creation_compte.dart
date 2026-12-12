@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -152,8 +153,7 @@ class _CreationCompteState extends State<CreationCompte> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ListView(
             children: [
               Align(
                 alignment: Alignment.centerRight,
@@ -170,9 +170,27 @@ class _CreationCompteState extends State<CreationCompte> {
                   },
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(t('Bienvenue'),
-                  style: Theme.of(context).textTheme.headlineMedium),
+              const SizedBox(height: 8),
+              // The arcaded street with the linden at its head: where Tilo lives.
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox(
+                  height: 170,
+                  child: SvgPicture.asset(
+                      Theme.of(context).brightness == Brightness.dark
+                          ? 'assets/rue/bandeau_soir.svg'
+                          : 'assets/rue/bandeau_jour.svg',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerLeft),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(children: [
+                SvgPicture.asset('assets/logo.svg', height: 44),
+                const SizedBox(width: 10),
+                Text(t('Bienvenue'),
+                    style: Theme.of(context).textTheme.headlineMedium),
+              ]),
               const SizedBox(height: 12),
               Text(
                 t('Ici, chacun utilise son vrai nom. Votre position sert seulement à '
