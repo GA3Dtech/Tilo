@@ -56,7 +56,7 @@ class _NoeudPersoState extends State<NoeudPerso> {
   Future<void> _scanner() async {
     final code = await Navigator.of(context).push<String>(MaterialPageRoute(
         builder: (_) => ScannerCode(
-            prefixe: 'tilo-noeud1.', titre: t('Scanner le code du nœud'))));
+            prefixes: const ['tilo-noeud1.'], titre: t('Scanner le code du nœud'))));
     if (code != null) await _appairer(code);
   }
 

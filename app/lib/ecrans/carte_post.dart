@@ -2,6 +2,29 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
+import 'corps_genre.dart';
+import 'score.dart';
+import 'vitrine.dart';
+
+/// First name: "Anna Muster" → "Anna".
+String prenom(String nom) => nom.split(' ').firstOrNull ?? nom;
+
+/// The trust line of a post: how I know its author, and who vouches for them.
+String ligneConfiance(PostVue post) {
+  final nom = post.lienNom ?? '';
+  final base = switch (post.lien) {
+    'moi' => t('Vous'),
+    'contact' => t('Contact direct'),
+    'en_ligne' => t('Connu·e en ligne'),
+    'via' => tf('Connu·e via {0}', [prenom(nom)]),
+    'sujet' => tf('Inconnu·e · via #{0}', [nom]),
+    'quartier' => t('Voisin·e · via « Autour de moi »'),
+    _ => t('Inconnu·e'),
+  };
+  if (post.parrains.isEmpty || post.lien == 'via') return base;
+  return tf(
+      '{0} · parrainé·e par {1}', [base, post.parrains.map(prenom).join(', ')]);
+}
 
 /// A feed post, with its trust chain and actions.
 class CartePost extends StatelessWidget {
@@ -47,7 +70,12 @@ class CartePost extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(t('Modifier le post')),
-        content: TextField(controller: champ, maxLines: 6, maxLength: 500),
+        content: TextField(
+            controller: champ,
+            maxLines: 6,
+            maxLength: post.genre == 'article'
+                ? limitesPublication().article
+                : limitesPublication().texte),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
@@ -90,8 +118,13 @@ class CartePost extends StatelessWidget {
                   style: discret?.copyWith(fontStyle: FontStyle.italic)),
             Row(
               children: [
-                Text(post.deMoi && !estRelais ? t('Vous') : post.auteur,
-                    style: theme.textTheme.titleSmall),
+                // Tap the author to open their page (showcase and current posts).
+                InkWell(
+                  onTap: () => ouvrirPersonne(context, post.cleAuteur),
+                  child: Text(
+                      post.deMoi && !estRelais ? t('Vous') : post.auteur,
+                      style: theme.textTheme.titleSmall),
+                ),
                 const SizedBox(width: 8),
                 Text('· ${_quand()}', style: discret),
                 const Spacer(),
@@ -132,7 +165,7 @@ class CartePost extends StatelessWidget {
               ],
             ),
             if (!(post.deMoi && !estRelais))
-              Text(post.confiance,
+              Text(ligneConfiance(post),
                   style: discret?.copyWith(
                       color: theme.colorScheme.primary,
                       fontWeight: FontWeight.w600)),
@@ -143,9 +176,20 @@ class CartePost extends StatelessWidget {
                   style: discret?.copyWith(
                       color: theme.colorScheme.error,
                       fontWeight: FontWeight.w700)),
+            if (post.genre != 'post') ...[
+              const SizedBox(height: 8),
+              Text(nomGenre(post.genre).toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.primary, letterSpacing: 1.2)),
+            ],
+            if (post.titre != null)
+              Text(post.titre!, style: theme.textTheme.titleMedium),
             if (post.texte.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(post.texte, style: theme.textTheme.bodyLarge),
+              if (post.genre == 'article')
+                TexteArticle(texte: post.texte)
+              else
+                Text(post.texte, style: theme.textTheme.bodyLarge),
             ],
             if (media != null) ...[
               const SizedBox(height: 10),
@@ -159,6 +203,10 @@ class CartePost extends StatelessWidget {
                 ),
               ),
             ],
+            if (post.genre == 'discussion')
+              FilDiscussion(post: post, aChange: aChange),
+            if (post.genre == 'votation')
+              BulletinVotation(post: post, aChange: aChange),
             if (expiration != null || post.modifie) ...[
               const SizedBox(height: 6),
               Text(
@@ -207,9 +255,10 @@ class CartePost extends StatelessWidget {
                     child: Text(t('Masquer')),
                   ),
                 if (post.deMoi && !estRelais) ...[
-                  TextButton(
-                      onPressed: () => _modifier(context),
-                      child: Text(t('Modifier'))),
+                  if (post.genre != 'votation')
+                    TextButton(
+                        onPressed: () => _modifier(context),
+                        child: Text(t('Modifier'))),
                   TextButton(
                     onPressed: () => _agir(
                       context,

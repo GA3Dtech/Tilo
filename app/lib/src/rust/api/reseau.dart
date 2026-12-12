@@ -6,10 +6,14 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `avec_noeud`, `cle_de`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
+// These functions are ignored because they are not marked as `pub`: `audience`, `avec_noeud`, `cle_de`, `code_genre`, `decoder_parrainage`, `encoder_parrainage`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
 
 /// Maximum post length, for the UI counter.
 int limiteTexte() => RustLib.instance.api.crateApiReseauLimiteTexte();
+
+/// Length limits for every publication kind, for the composer's counters.
+LimitesVue limitesPublication() =>
+    RustLib.instance.api.crateApiReseauLimitesPublication();
 
 /// Opens the account stored in `dossier` and starts the node.
 /// Returns `None` if no account exists yet (account creation screen).
@@ -24,6 +28,18 @@ Future<Profil> creerCompte(
         required double longitude}) =>
     RustLib.instance.api.crateApiReseauCreerCompte(
         dossier: dossier, nom: nom, latitude: latitude, longitude: longitude);
+
+/// Recreates the account from an encrypted backup file (see `sauvegarder`), on a
+/// phone that has no account yet, then starts the node.
+Future<Profil> restaurerCompte(
+        {required String dossier,
+        required String chemin,
+        required String phrase}) =>
+    RustLib.instance.api.crateApiReseauRestaurerCompte(
+        dossier: dossier, chemin: chemin, phrase: phrase);
+
+/// Minimum length of a backup passphrase.
+int phraseMin() => RustLib.instance.api.crateApiReseauPhraseMin();
 
 /// Your invitation, to display as a QR code.
 Future<String> monInvitation() =>
@@ -61,6 +77,43 @@ Future<PostVue> publier(
         rayonKm: rayonKm,
         sujets: sujets,
         langue: langue);
+
+/// Publishes an advanced kind, gated by the score tier and weekly quotas:
+/// `genre` is "discussion" (title + opening text), "article" (title + long text,
+/// optional picture) or "votation" (`texte` is the question, 2 to 5 `options`,
+/// open for `duree_jours`, 1 to 14). Discussions and votations are not relayable.
+Future<PostVue> publierAvance(
+        {required String genre,
+        required String titre,
+        required String texte,
+        required List<String> options,
+        required int dureeJours,
+        Uint8List? fichier,
+        required bool relayable,
+        required List<CercleVue> cercles,
+        int? rayonKm,
+        required List<String> sujets,
+        String? langue}) =>
+    RustLib.instance.api.crateApiReseauPublierAvance(
+        genre: genre,
+        titre: titre,
+        texte: texte,
+        options: options,
+        dureeJours: dureeJours,
+        fichier: fichier,
+        relayable: relayable,
+        cercles: cercles,
+        rayonKm: rayonKm,
+        sujets: sujets,
+        langue: langue);
+
+/// Replies in a discussion (`id`: the discussion, or a relay of it).
+Future<void> repondre({required String id, required String texte}) =>
+    RustLib.instance.api.crateApiReseauRepondre(id: id, texte: texte);
+
+/// Votes in a votation (`choix`: option index). One vote, final.
+Future<void> voter({required String id, required int choix}) =>
+    RustLib.instance.api.crateApiReseauVoter(id: id, choix: choix);
 
 /// Edits one of my posts: the new version replaces the old one everywhere.
 Future<PostVue> modifier({required String id, required String texte}) =>
@@ -119,6 +172,32 @@ Future<int> sauvegarder({required String chemin, required String phrase}) =>
 
 Future<ScoreVue> score() => RustLib.instance.api.crateApiReseauScore();
 
+/// The tier ladder, lowest first, with what each tier unlocks.
+Future<List<PalierVue>> paliers() =>
+    RustLib.instance.api.crateApiReseauPaliers();
+
+/// Rights and weekly quotas for discussions, articles and votations at my tier.
+Future<List<DroitVue>> droitsAvances() =>
+    RustLib.instance.api.crateApiReseauDroitsAvances();
+
+/// Topics I follow (normalised, without '#').
+Future<List<String>> sujetsSuivis() =>
+    RustLib.instance.api.crateApiReseauSujetsSuivis();
+
+/// Follows (or unfollows) a topic.
+Future<void> suivreSujet({required String sujet, required bool oui}) =>
+    RustLib.instance.api.crateApiReseauSuivreSujet(sujet: sujet, oui: oui);
+
+/// Topics I currently publish on.
+Future<List<String>> sujetsPublies() =>
+    RustLib.instance.api.crateApiReseauSujetsPublies();
+
+/// Radius of "Around me" I follow, or `None`.
+Future<int?> quartier() => RustLib.instance.api.crateApiReseauQuartier();
+
+/// The radii offered for "around me" (km).
+Uint16List rayonsKm() => RustLib.instance.api.crateApiReseauRayonsKm();
+
 /// Follow "Around me" within a radius (in km), or stop.
 Future<void> suivreQuartier({int? rayonKm}) =>
     RustLib.instance.api.crateApiReseauSuivreQuartier(rayonKm: rayonKm);
@@ -166,6 +245,42 @@ Future<void> appairerNoeudPerso({required String code}) =>
 /// Stops using the personal node (it keeps its copy until it is reset).
 Future<void> oublierNoeudPerso() =>
     RustLib.instance.api.crateApiReseauOublierNoeudPerso();
+
+/// Vouches for a contact met in person. Returns the signed sponsorship as a code
+/// (QR) to show them: they record it with `recevoir_parrainage`, and it then
+/// travels in their invitations and syncs ("sponsored by …").
+Future<String> parrainer({required String cle}) =>
+    RustLib.instance.api.crateApiReseauParrainer(cle: cle);
+
+/// Records a sponsorship someone gave me (the code from `parrainer`).
+/// Returns the sponsor's name.
+Future<String> recevoirParrainage({required String code}) =>
+    RustLib.instance.api.crateApiReseauRecevoirParrainage(code: code);
+
+/// Names of the people who vouch for me.
+Future<List<String>> mesParrains() =>
+    RustLib.instance.api.crateApiReseauMesParrains();
+
+/// Hides (or shows again) a person: their posts no longer show; they are not told.
+Future<void> masquer({required String cle, required bool oui}) =>
+    RustLib.instance.api.crateApiReseauMasquer(cle: cle, oui: oui);
+
+/// Restricts (or not) a contact: they receive nothing from me any more, and what
+/// they already have disappears at the next exchange.
+Future<void> restreindre({required String cle, required bool oui}) =>
+    RustLib.instance.api.crateApiReseauRestreindre(cle: cle, oui: oui);
+
+/// The main street: every showcase I know of, contacts and neighbours.
+Future<List<VitrineVue>> rueCentrale() =>
+    RustLib.instance.api.crateApiReseauRueCentrale();
+
+/// A person's page (`cle`: full key in hex), or mine with `None`.
+Future<PersonneVue> pagePersonne({String? cle}) =>
+    RustLib.instance.api.crateApiReseauPagePersonne(cle: cle);
+
+/// What the last sync rounds did, newest first.
+Future<List<EntreeJournalVue>> journalSynchro() =>
+    RustLib.instance.api.crateApiReseauJournalSynchro();
 
 class AppareilLieVue {
   final String cle;
@@ -236,6 +351,21 @@ class ContactVue {
   final bool enPause;
   final double? distanceKm;
 
+  /// Names of the people who vouch for this contact.
+  final List<String> parrains;
+
+  /// I vouch for them.
+  final bool parraineParMoi;
+
+  /// `false`: known online (via a topic), not met in person yet: cannot be sponsored.
+  final bool rencontreEnVrai;
+
+  /// Hidden: their posts no longer show (they are not told).
+  final bool masque;
+
+  /// Restricted: they receive nothing from me any more.
+  final bool restreint;
+
   const ContactVue({
     required this.nom,
     required this.zone,
@@ -245,6 +375,11 @@ class ContactVue {
     required this.niveau,
     required this.enPause,
     this.distanceKm,
+    required this.parrains,
+    required this.parraineParMoi,
+    required this.rencontreEnVrai,
+    required this.masque,
+    required this.restreint,
   });
 
   @override
@@ -256,7 +391,12 @@ class ContactVue {
       groupe.hashCode ^
       niveau.hashCode ^
       enPause.hashCode ^
-      distanceKm.hashCode;
+      distanceKm.hashCode ^
+      parrains.hashCode ^
+      parraineParMoi.hashCode ^
+      rencontreEnVrai.hashCode ^
+      masque.hashCode ^
+      restreint.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -270,7 +410,12 @@ class ContactVue {
           groupe == other.groupe &&
           niveau == other.niveau &&
           enPause == other.enPause &&
-          distanceKm == other.distanceKm;
+          distanceKm == other.distanceKm &&
+          parrains == other.parrains &&
+          parraineParMoi == other.parraineParMoi &&
+          rencontreEnVrai == other.rencontreEnVrai &&
+          masque == other.masque &&
+          restreint == other.restreint;
 }
 
 class ConversationVue {
@@ -300,6 +445,122 @@ class ConversationVue {
           nom == other.nom &&
           dernier == other.dernier &&
           nonLus == other.nonLus;
+}
+
+/// What I may publish now, for one advanced kind.
+class DroitVue {
+  /// "discussion", "article" or "votation".
+  final String genre;
+
+  /// Allowed per rolling week at my tier (0 = not unlocked yet).
+  final int quota;
+  final int utilises;
+  final int restants;
+
+  /// Tier from which this kind is available (French name).
+  final String palierRequis;
+  final PlatformInt64 pointsManquants;
+
+  const DroitVue({
+    required this.genre,
+    required this.quota,
+    required this.utilises,
+    required this.restants,
+    required this.palierRequis,
+    required this.pointsManquants,
+  });
+
+  @override
+  int get hashCode =>
+      genre.hashCode ^
+      quota.hashCode ^
+      utilises.hashCode ^
+      restants.hashCode ^
+      palierRequis.hashCode ^
+      pointsManquants.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DroitVue &&
+          runtimeType == other.runtimeType &&
+          genre == other.genre &&
+          quota == other.quota &&
+          utilises == other.utilises &&
+          restants == other.restants &&
+          palierRequis == other.palierRequis &&
+          pointsManquants == other.pointsManquants;
+}
+
+class EntreeJournalVue {
+  /// Milliseconds since the epoch.
+  final BigInt horodatage;
+  final bool ok;
+
+  /// Diagnostic text, in English.
+  final String texte;
+
+  const EntreeJournalVue({
+    required this.horodatage,
+    required this.ok,
+    required this.texte,
+  });
+
+  @override
+  int get hashCode => horodatage.hashCode ^ ok.hashCode ^ texte.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EntreeJournalVue &&
+          runtimeType == other.runtimeType &&
+          horodatage == other.horodatage &&
+          ok == other.ok &&
+          texte == other.texte;
+}
+
+/// Length limits for the composer.
+class LimitesVue {
+  final int texte;
+  final int article;
+  final int titre;
+  final int question;
+  final int option;
+  final int optionsMax;
+  final int reponsesParDiscussion;
+
+  const LimitesVue({
+    required this.texte,
+    required this.article,
+    required this.titre,
+    required this.question,
+    required this.option,
+    required this.optionsMax,
+    required this.reponsesParDiscussion,
+  });
+
+  @override
+  int get hashCode =>
+      texte.hashCode ^
+      article.hashCode ^
+      titre.hashCode ^
+      question.hashCode ^
+      option.hashCode ^
+      optionsMax.hashCode ^
+      reponsesParDiscussion.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LimitesVue &&
+          runtimeType == other.runtimeType &&
+          texte == other.texte &&
+          article == other.article &&
+          titre == other.titre &&
+          question == other.question &&
+          option == other.option &&
+          optionsMax == other.optionsMax &&
+          reponsesParDiscussion == other.reponsesParDiscussion;
 }
 
 class MediaVue {
@@ -354,6 +615,103 @@ class MessageVue {
           horodatageMs == other.horodatageMs;
 }
 
+/// One score tier and what it unlocks, for the ladder shown on the "Me" screen.
+class PalierVue {
+  /// French name (the UI translates it).
+  final String nom;
+
+  /// Lowest score of the tier (`None` for "on probation": any negative score).
+  final PlatformInt64? seuil;
+  final int capaciteVitrine;
+  final int discussionsSemaine;
+  final int articlesSemaine;
+  final int votationsSemaine;
+  final bool actuel;
+
+  const PalierVue({
+    required this.nom,
+    this.seuil,
+    required this.capaciteVitrine,
+    required this.discussionsSemaine,
+    required this.articlesSemaine,
+    required this.votationsSemaine,
+    required this.actuel,
+  });
+
+  @override
+  int get hashCode =>
+      nom.hashCode ^
+      seuil.hashCode ^
+      capaciteVitrine.hashCode ^
+      discussionsSemaine.hashCode ^
+      articlesSemaine.hashCode ^
+      votationsSemaine.hashCode ^
+      actuel.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PalierVue &&
+          runtimeType == other.runtimeType &&
+          nom == other.nom &&
+          seuil == other.seuil &&
+          capaciteVitrine == other.capaciteVitrine &&
+          discussionsSemaine == other.discussionsSemaine &&
+          articlesSemaine == other.articlesSemaine &&
+          votationsSemaine == other.votationsSemaine &&
+          actuel == other.actuel;
+}
+
+/// A person's page: their showcase and their current posts.
+class PersonneVue {
+  final String cle;
+  final String nom;
+  final String zone;
+  final bool moi;
+  final bool contact;
+  final double? distanceKm;
+  final List<PostVue> vitrine;
+
+  /// Current posts not in the showcase, newest first (replies excluded).
+  final List<PostVue> posts;
+
+  const PersonneVue({
+    required this.cle,
+    required this.nom,
+    required this.zone,
+    required this.moi,
+    required this.contact,
+    this.distanceKm,
+    required this.vitrine,
+    required this.posts,
+  });
+
+  @override
+  int get hashCode =>
+      cle.hashCode ^
+      nom.hashCode ^
+      zone.hashCode ^
+      moi.hashCode ^
+      contact.hashCode ^
+      distanceKm.hashCode ^
+      vitrine.hashCode ^
+      posts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PersonneVue &&
+          runtimeType == other.runtimeType &&
+          cle == other.cle &&
+          nom == other.nom &&
+          zone == other.zone &&
+          moi == other.moi &&
+          contact == other.contact &&
+          distanceKm == other.distanceKm &&
+          vitrine == other.vitrine &&
+          posts == other.posts;
+}
+
 class PostVue {
   final String id;
 
@@ -367,8 +725,17 @@ class PostVue {
   final bool local;
   final bool deMoi;
 
-  /// "Direct contact · sponsored by …" or "known via …" (UI text).
-  final String confiance;
+  /// Full key (hex) of the original author, to open their page.
+  final String cleAuteur;
+
+  /// How I know the original author: "moi", "contact", "en_ligne" (contact known
+  /// online), "via" (relayed by `lien_nom`), "sujet" (topic `lien_nom`), "quartier"
+  /// (neighbourhood) or "inconnu". The UI builds the translated trust line.
+  final String lien;
+  final String? lienNom;
+
+  /// Names of the author's known sponsors.
+  final List<String> parrains;
 
   /// First names of those who relayed it, from the origin to you.
   final List<String> chaine;
@@ -390,6 +757,18 @@ class PostVue {
   /// Language of the original post (code: fr, it, de, gsw, en, es); `None` for older posts.
   final String? langue;
 
+  /// Kind of the original: "post", "discussion", "reponse", "article" or "votation".
+  final String genre;
+
+  /// Title of a discussion or an article.
+  final String? titre;
+
+  /// Replies known for a discussion, oldest first.
+  final List<ReponseVue> reponses;
+
+  /// Ballot and count of a votation.
+  final VotationVue? votation;
+
   const PostVue({
     required this.id,
     required this.auteur,
@@ -400,7 +779,10 @@ class PostVue {
     required this.relayable,
     required this.local,
     required this.deMoi,
-    required this.confiance,
+    required this.cleAuteur,
+    required this.lien,
+    this.lienNom,
+    required this.parrains,
     required this.chaine,
     this.commentaire,
     required this.enVitrine,
@@ -411,6 +793,10 @@ class PostVue {
     required this.suspendu,
     this.etat,
     this.langue,
+    required this.genre,
+    this.titre,
+    required this.reponses,
+    this.votation,
   });
 
   @override
@@ -424,7 +810,10 @@ class PostVue {
       relayable.hashCode ^
       local.hashCode ^
       deMoi.hashCode ^
-      confiance.hashCode ^
+      cleAuteur.hashCode ^
+      lien.hashCode ^
+      lienNom.hashCode ^
+      parrains.hashCode ^
       chaine.hashCode ^
       commentaire.hashCode ^
       enVitrine.hashCode ^
@@ -434,7 +823,11 @@ class PostVue {
       modifie.hashCode ^
       suspendu.hashCode ^
       etat.hashCode ^
-      langue.hashCode;
+      langue.hashCode ^
+      genre.hashCode ^
+      titre.hashCode ^
+      reponses.hashCode ^
+      votation.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -450,7 +843,10 @@ class PostVue {
           relayable == other.relayable &&
           local == other.local &&
           deMoi == other.deMoi &&
-          confiance == other.confiance &&
+          cleAuteur == other.cleAuteur &&
+          lien == other.lien &&
+          lienNom == other.lienNom &&
+          parrains == other.parrains &&
           chaine == other.chaine &&
           commentaire == other.commentaire &&
           enVitrine == other.enVitrine &&
@@ -460,7 +856,11 @@ class PostVue {
           modifie == other.modifie &&
           suspendu == other.suspendu &&
           etat == other.etat &&
-          langue == other.langue;
+          langue == other.langue &&
+          genre == other.genre &&
+          titre == other.titre &&
+          reponses == other.reponses &&
+          votation == other.votation;
 }
 
 class Profil {
@@ -487,17 +887,93 @@ class Profil {
           cleCourte == other.cleCourte;
 }
 
+/// A reply in a discussion.
+class ReponseVue {
+  final String id;
+  final String auteur;
+  final bool deMoi;
+  final String texte;
+  final PlatformInt64 horodatageMs;
+
+  const ReponseVue({
+    required this.id,
+    required this.auteur,
+    required this.deMoi,
+    required this.texte,
+    required this.horodatageMs,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      auteur.hashCode ^
+      deMoi.hashCode ^
+      texte.hashCode ^
+      horodatageMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ReponseVue &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          auteur == other.auteur &&
+          deMoi == other.deMoi &&
+          texte == other.texte &&
+          horodatageMs == other.horodatageMs;
+}
+
+class SanctionVue {
+  final PlatformInt64 horodatageMs;
+
+  /// Reason, as written by the core (French).
+  final String motif;
+  final PlatformInt64 points;
+
+  const SanctionVue({
+    required this.horodatageMs,
+    required this.motif,
+    required this.points,
+  });
+
+  @override
+  int get hashCode => horodatageMs.hashCode ^ motif.hashCode ^ points.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SanctionVue &&
+          runtimeType == other.runtimeType &&
+          horodatageMs == other.horodatageMs &&
+          motif == other.motif &&
+          points == other.points;
+}
+
 class ScoreVue {
   final PlatformInt64 points;
+
+  /// Tier name in French (the reference language; the UI translates it).
   final String palier;
   final int capaciteVitrine;
+
+  /// Posts currently in my showcase.
+  final int vitrineUtilisee;
   final PlatformInt64? bloqueJusquMs;
+
+  /// Next tier (French name) and its threshold; `None` at the top tier.
+  final String? palierSuivant;
+  final PlatformInt64? seuilSuivant;
+  final List<SanctionVue> sanctions;
 
   const ScoreVue({
     required this.points,
     required this.palier,
     required this.capaciteVitrine,
+    required this.vitrineUtilisee,
     this.bloqueJusquMs,
+    this.palierSuivant,
+    this.seuilSuivant,
+    required this.sanctions,
   });
 
   @override
@@ -505,7 +981,11 @@ class ScoreVue {
       points.hashCode ^
       palier.hashCode ^
       capaciteVitrine.hashCode ^
-      bloqueJusquMs.hashCode;
+      vitrineUtilisee.hashCode ^
+      bloqueJusquMs.hashCode ^
+      palierSuivant.hashCode ^
+      seuilSuivant.hashCode ^
+      sanctions.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -515,5 +995,91 @@ class ScoreVue {
           points == other.points &&
           palier == other.palier &&
           capaciteVitrine == other.capaciteVitrine &&
-          bloqueJusquMs == other.bloqueJusquMs;
+          vitrineUtilisee == other.vitrineUtilisee &&
+          bloqueJusquMs == other.bloqueJusquMs &&
+          palierSuivant == other.palierSuivant &&
+          seuilSuivant == other.seuilSuivant &&
+          sanctions == other.sanctions;
+}
+
+/// A showcase in the main street.
+class VitrineVue {
+  final String cle;
+  final String nom;
+  final String zone;
+
+  /// A contact (otherwise a neighbour known through the neighbourhood).
+  final bool contact;
+  final List<PostVue> posts;
+
+  const VitrineVue({
+    required this.cle,
+    required this.nom,
+    required this.zone,
+    required this.contact,
+    required this.posts,
+  });
+
+  @override
+  int get hashCode =>
+      cle.hashCode ^
+      nom.hashCode ^
+      zone.hashCode ^
+      contact.hashCode ^
+      posts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VitrineVue &&
+          runtimeType == other.runtimeType &&
+          cle == other.cle &&
+          nom == other.nom &&
+          zone == other.zone &&
+          contact == other.contact &&
+          posts == other.posts;
+}
+
+/// A votation as this device sees it. Votes per option only once closed.
+class VotationVue {
+  final List<String> options;
+  final PlatformInt64 clotureMs;
+  final bool cloturee;
+  final int votants;
+
+  /// Votes per option; empty while the votation is open.
+  final Uint32List voix;
+
+  /// My own choice, if I voted.
+  final int? monChoix;
+
+  const VotationVue({
+    required this.options,
+    required this.clotureMs,
+    required this.cloturee,
+    required this.votants,
+    required this.voix,
+    this.monChoix,
+  });
+
+  @override
+  int get hashCode =>
+      options.hashCode ^
+      clotureMs.hashCode ^
+      cloturee.hashCode ^
+      votants.hashCode ^
+      voix.hashCode ^
+      monChoix.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VotationVue &&
+          runtimeType == other.runtimeType &&
+          options == other.options &&
+          clotureMs == other.clotureMs &&
+          cloturee == other.cloturee &&
+          votants == other.votants &&
+          voix == other.voix &&
+          monChoix == other.monChoix;
 }

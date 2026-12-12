@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'ecrans/accueil.dart';
+import 'ecrans/navigation.dart';
 import 'ecrans/creation_compte.dart';
 import 'i18n.dart';
 import 'src/rust/api/reseau.dart';
@@ -70,7 +70,7 @@ class _DemarrageState extends State<Demarrage> {
         if (profil == null) {
           return CreationCompte(dossier: widget.dossier);
         }
-        return Accueil(profil: profil);
+        return Racine(profil: profil);
       },
     );
   }

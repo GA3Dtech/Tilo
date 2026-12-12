@@ -5,12 +5,14 @@ import 'package:image_picker/image_picker.dart';
 
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
+import 'score.dart';
 
 const _groupes = ['Famille', 'Pro', 'Voisins', 'Connaissances'];
 const _rayons = [2, 5, 10, 20];
 
-/// Post composer: 500 characters, an image or a small GIF,
-/// and the choice of who sees it (groups and levels, radius, public topics).
+/// Composer: a post (500 characters, an image or a small GIF), or, when the
+/// score tier allows it, a discussion, an article or a votation; and the choice
+/// of who sees it (groups and levels, radius, public topics).
 class Rediger extends StatefulWidget {
   const Rediger({super.key});
 
@@ -21,7 +23,17 @@ class Rediger extends StatefulWidget {
 class _RedigerState extends State<Rediger> {
   final _texte = TextEditingController();
   final _sujets = TextEditingController();
-  final int _limite = limiteTexte();
+  final _titre = TextEditingController();
+  final List<TextEditingController> _options = [
+    TextEditingController(),
+    TextEditingController(),
+  ];
+  final LimitesVue _limites = limitesPublication();
+
+  /// "post", "discussion", "article" or "votation".
+  String _genre = 'post';
+  List<DroitVue> _droits = [];
+  int _duree = 7;
   Uint8List? _fichier;
   String? _nomFichier;
   bool _relayable = true;
@@ -33,6 +45,41 @@ class _RedigerState extends State<Rediger> {
   Langue _langue = langueUi.value;
 
   bool get _cerclesChoisis => _niveaux.values.any((n) => n > 0);
+
+  @override
+  void initState() {
+    super.initState();
+    droitsAvances().then((d) {
+      if (mounted) setState(() => _droits = d);
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_texte, _sujets, _titre, ..._options]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  int get _limite => switch (_genre) {
+        'article' => _limites.article,
+        'votation' => _limites.question,
+        _ => _limites.texte,
+      };
+
+  /// Discussions and votations cannot be relayed (the core decides it too).
+  bool get _relaisPossible =>
+      !_cerclesChoisis && (_genre == 'post' || _genre == 'article');
+
+  bool get _avecImage => _genre == 'post' || _genre == 'article';
+
+  bool _permis(DroitVue d) => d.quota > 0 && d.restants > 0;
+
+  List<String> get _optionsRemplies => [
+        for (final o in _options)
+          if (o.text.trim().isNotEmpty) o.text.trim()
+      ];
 
   String get _resume {
     final parties = <String>[
@@ -67,19 +114,37 @@ class _RedigerState extends State<Rediger> {
 
   Future<void> _publier() async {
     setState(() => _enCours = true);
+    final cercles = [
+      for (final e in _niveaux.entries)
+        if (e.value > 0) CercleVue(groupe: e.key, niveau: e.value),
+    ];
+    final sujets = _cerclesChoisis ? <String>[] : _listeSujets();
     try {
-      await publier(
-        texte: _texte.text,
-        fichier: _fichier,
-        relayable: _relayable && !_cerclesChoisis,
-        cercles: [
-          for (final e in _niveaux.entries)
-            if (e.value > 0) CercleVue(groupe: e.key, niveau: e.value),
-        ],
-        rayonKm: _rayon,
-        sujets: _cerclesChoisis ? [] : _listeSujets(),
-        langue: _langue.code,
-      );
+      if (_genre == 'post') {
+        await publier(
+          texte: _texte.text,
+          fichier: _fichier,
+          relayable: _relayable && _relaisPossible,
+          cercles: cercles,
+          rayonKm: _rayon,
+          sujets: sujets,
+          langue: _langue.code,
+        );
+      } else {
+        await publierAvance(
+          genre: _genre,
+          titre: _titre.text,
+          texte: _texte.text,
+          options: _optionsRemplies,
+          dureeJours: _duree,
+          fichier: _avecImage ? _fichier : null,
+          relayable: _relayable && _relaisPossible,
+          cercles: cercles,
+          rayonKm: _rayon,
+          sujets: sujets,
+          langue: _langue.code,
+        );
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted)
@@ -92,11 +157,22 @@ class _RedigerState extends State<Rediger> {
 
   @override
   Widget build(BuildContext context) {
-    final peutPublier =
-        !_enCours && (_texte.text.trim().isNotEmpty || _fichier != null);
+    final contenu = switch (_genre) {
+      'discussion' ||
+      'article' =>
+        _titre.text.trim().isNotEmpty && _texte.text.trim().isNotEmpty,
+      'votation' =>
+        _texte.text.trim().isNotEmpty && _optionsRemplies.length >= 2,
+      _ => _texte.text.trim().isNotEmpty || _fichier != null,
+    };
+    final peutPublier = !_enCours && contenu;
+    final discret = Theme.of(context)
+        .textTheme
+        .bodySmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('Nouveau post')),
+        title: Text(_genre == 'post' ? t('Nouveau post') : nomGenre(_genre)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -115,19 +191,122 @@ class _RedigerState extends State<Rediger> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Text(t('Type de publication'),
+              style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              ChoiceChip(
+                label: Text(t('Post')),
+                selected: _genre == 'post',
+                onSelected: (_) => setState(() => _genre = 'post'),
+              ),
+              for (final d in _droits)
+                ChoiceChip(
+                  avatar: _permis(d)
+                      ? null
+                      : const Icon(Icons.lock_outline, size: 16),
+                  label: Text(nomGenre(d.genre)),
+                  selected: _genre == d.genre,
+                  onSelected: _permis(d)
+                      ? (_) => setState(() => _genre = d.genre)
+                      : null,
+                ),
+            ],
+          ),
+          for (final d in _droits)
+            if (_genre == d.genre || !_permis(d))
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('${nomGenre(d.genre)} : ${explicationDroit(d)}',
+                    style: discret),
+              ),
+          const SizedBox(height: 12),
+          if (_genre == 'discussion' || _genre == 'article') ...[
+            TextField(
+              controller: _titre,
+              maxLength: _limites.titre,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: t('Titre'),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           TextField(
             controller: _texte,
             maxLength: _limite,
-            maxLines: 8,
-            minLines: 4,
-            autofocus: true,
+            maxLines: _genre == 'article' ? 16 : 8,
+            minLines: _genre == 'votation' ? 2 : 4,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: t(
-                  'Quoi de neuf ? Les #hashtags aident à retrouver vos posts.'),
+              hintText: switch (_genre) {
+                'discussion' =>
+                  t('Lancez la discussion : votre question ou votre idée.'),
+                'article' => t('Votre article…'),
+                'votation' => t('Votre question au groupe choisi'),
+                _ =>
+                  t('Quoi de neuf ? Les #hashtags aident à retrouver vos posts.'),
+              },
               border: const OutlineInputBorder(),
             ),
           ),
+          if (_genre == 'votation') ...[
+            for (var i = 0; i < _options.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TextField(
+                  controller: _options[i],
+                  maxLength: _limites.option,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: tf('Réponse possible {0}', [i + 1]),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                    counterText: '',
+                    suffixIcon: _options.length > 2
+                        ? IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () =>
+                                setState(() => _options.removeAt(i).dispose()),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+            if (_options.length < _limites.optionsMax)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.add),
+                  label: Text(t('Ajouter une réponse possible')),
+                  onPressed: () =>
+                      setState(() => _options.add(TextEditingController())),
+                ),
+              ),
+            SizedBox(
+              width: 200,
+              child: DropdownButtonFormField<int>(
+                initialValue: _duree,
+                decoration: InputDecoration(
+                    labelText: t('Durée'),
+                    border: const OutlineInputBorder(),
+                    isDense: true),
+                items: [
+                  for (var j = 1; j <= 14; j++)
+                    DropdownMenuItem(
+                        value: j,
+                        child:
+                            Text(tf(j == 1 ? '{0} jour' : '{0} jours', [j]))),
+                ],
+                onChanged: (v) => setState(() => _duree = v ?? 7),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           SizedBox(
             width: 240,
             child: DropdownButtonFormField<Langue>(
@@ -144,7 +323,9 @@ class _RedigerState extends State<Rediger> {
             ),
           ),
           const SizedBox(height: 12),
-          if (_fichier != null)
+          if (!_avecImage)
+            const SizedBox.shrink()
+          else if (_fichier != null)
             Stack(
               children: [
                 ClipRRect(
@@ -171,7 +352,7 @@ class _RedigerState extends State<Rediger> {
               label: Text(t('Ajouter une image ou un GIF')),
               onPressed: _choisirImage,
             ),
-          if (_nomFichier != null)
+          if (_nomFichier != null && _avecImage)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
@@ -237,15 +418,17 @@ class _RedigerState extends State<Rediger> {
           const SizedBox(height: 8),
           Text(tf('Destinataires : {0}', [_resume]),
               style: Theme.of(context).textTheme.bodySmall),
-          SwitchListTile(
-            title: Text(t('Autoriser le relais')),
-            subtitle: Text(_cerclesChoisis
-                ? t('Réservé à des groupes : pas de relais')
-                : t('Vos contacts pourront le relayer plus loin')),
-            value: _relayable && !_cerclesChoisis,
-            onChanged:
-                _cerclesChoisis ? null : (v) => setState(() => _relayable = v),
-          ),
+          if (_genre == 'post' || _genre == 'article')
+            SwitchListTile(
+              title: Text(t('Autoriser le relais')),
+              subtitle: Text(_cerclesChoisis
+                  ? t('Réservé à des groupes : pas de relais')
+                  : t('Vos contacts pourront le relayer plus loin')),
+              value: _relayable && _relaisPossible,
+              onChanged: _relaisPossible
+                  ? (v) => setState(() => _relayable = v)
+                  : null,
+            ),
         ],
       ),
     );

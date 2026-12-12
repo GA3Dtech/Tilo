@@ -5,7 +5,8 @@ import 'package:geolocator/geolocator.dart';
 
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
-import 'accueil.dart';
+import 'navigation.dart';
+import 'sauvegarde.dart';
 
 /// Account creation: real name and location, reduced to a 5 km area on the Rust side.
 class CreationCompte extends StatefulWidget {
@@ -56,7 +57,58 @@ class _CreationCompteState extends State<CreationCompte> {
       await definirLangue(code: langueUi.value.code);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => Accueil(profil: profil)),
+        MaterialPageRoute(builder: (_) => Racine(profil: profil)),
+      );
+    } catch (e) {
+      setState(() => _erreur = '$e');
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
+  }
+
+  /// Lost phone: recreate the account from a backup file and its passphrase.
+  Future<void> _restaurer() async {
+    final champ = TextEditingController(text: await cheminSauvegarde());
+    if (!mounted) return;
+    final chemin = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t('Restaurer une sauvegarde')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(t(
+                'Copiez d\'abord le fichier de sauvegarde sur ce téléphone, puis indiquez son chemin.')),
+            TextField(
+                controller: champ,
+                maxLines: 3,
+                decoration: InputDecoration(labelText: t('Fichier'))),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t('Annuler'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, champ.text.trim()),
+              child: Text(t('Continuer'))),
+        ],
+      ),
+    );
+    if (chemin == null || chemin.isEmpty || !mounted) return;
+    final phrase = await demanderPhrase(context, confirmer: false);
+    if (phrase == null || !mounted) return;
+    setState(() {
+      _enCours = true;
+      _erreur = null;
+    });
+    try {
+      final profil = await restaurerCompte(
+          dossier: widget.dossier, chemin: chemin, phrase: phrase);
+      await definirLangue(code: langueUi.value.code);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => Racine(profil: profil)),
       );
     } catch (e) {
       setState(() => _erreur = '$e');
@@ -145,6 +197,12 @@ class _CreationCompteState extends State<CreationCompte> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(t('Créer mon compte')),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: _enCours ? null : _restaurer,
+                child: Text(
+                    t('J\'ai perdu mon téléphone : restaurer une sauvegarde')),
               ),
               if (_erreur != null) ...[
                 const SizedBox(height: 16),

@@ -3,12 +3,12 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../i18n.dart';
 
-/// Full-screen QR scanner. Returns the first code starting with [prefixe].
+/// Full-screen QR scanner. Returns the first code starting with one of [prefixes].
 class ScannerCode extends StatefulWidget {
-  const ScannerCode({super.key, required this.prefixe, required this.titre});
+  const ScannerCode({super.key, required this.prefixes, required this.titre});
 
-  /// Expected start of the code (`inv1` for an invitation, `tilo-noeud1.` for a node…).
-  final String prefixe;
+  /// Expected starts of the code (`inv1` invitation, `par1` sponsorship, `tilo-noeud1.` node…).
+  final List<String> prefixes;
   final String titre;
 
   @override
@@ -34,7 +34,7 @@ class _ScannerCodeState extends State<ScannerCode> {
     for (final code in capture.barcodes) {
       final valeur = code.rawValue?.trim();
       if (valeur == null || _trouve) continue;
-      if (valeur.startsWith(widget.prefixe)) {
+      if (widget.prefixes.any(valeur.startsWith)) {
         _trouve = true;
         Navigator.of(context).pop(valeur);
         return;
