@@ -1,6 +1,22 @@
 # Changelog
 
-## 0.5 (in progress)
+## 0.6 (in progress)
+
+- **Personal node on the real network** (Raspberry Pi, PC at home): `noeud appairer` shows a QR
+  code, the phone scans it (⋮ → Personal node) and hands over its identity and a copy of
+  everything; then, at each sync round, the phone sends what changed and receives what the node
+  collected from contacts while the phone slept. Guide: `docs/NOEUD_PERSO.md`; cross-compiling
+  script and systemd service in `noeud/pi/`.
+- **Signed device list**: contacts learn the addresses of your phone and your node through the
+  normal sync and try both at once.
+- **Sturdier QR scanning** in the app (QR only, torch, camera switch, explicit errors) and shorter
+  invitations (compact network address `a1.…`; JSON addresses are still read).
+- **Sync journal** for testers, and an exploratory testing method: `docs/TESTS_EXPLORATOIRES.md`.
+- Android release build: the crashing release lint (JDK 17) is skipped.
+- **Incompatible wire change**: the sync response gains the device list (`Reponse::Contenu.appareils`);
+  every device must run 0.6. Stored data is unchanged.
+
+## 0.5
 
 - Project renamed from **Tilleul** to **Tilo** (protocol identifiers `tilo/pilotage/0`,
   `tilo/liaison/0`, backup header `TILO-SAUVEGARDE-1`; older backups and device links are not compatible).
