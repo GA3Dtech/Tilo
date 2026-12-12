@@ -199,3 +199,5 @@ Append, newest last. One line each: date — decision — reason.
   a sponsorship carries that meeting (`tilo/parrainage/2`); contacts met before 0.7 re-confirm at
   the next meeting; `inv2` invitations (≤ 30 days) create online contacts only; public QR codes
   never carry a personal network address. — A screenshot of an `inv1` QR created a "met" contact.
+- 2026-12-12 — Live Tilo points per tier: 0 (probation) / 3 / 6 / 12 / 20, and 30 for verified
+  institutions. — Owner confirmed the agent's reading of the design's caps.
