@@ -9,6 +9,7 @@
 //! reporter, a jury drawn around the author receives the case by sealed mail over the normal
 //! sync, and the decision travels back the same way.
 
+mod assemblee;
 mod avance;
 mod jury;
 mod ordinateur;
@@ -216,8 +217,11 @@ pub struct Monde {
     pub navigateur: Navigateur,
     /// The neighbourhood's community mailbox for Tilo points (run by the community relay).
     pub boite_quartier: noyau::Boite,
+    /// The assembly in progress (rotating presence QR), if any.
+    pub assemblee: Option<assemblee::Assemblee>,
 }
 
+pub use assemblee::{Assemblee, VueAssemblee};
 pub use avance::{VueGenre, VueReponse, VueVotation};
 
 /// Fixed indices of the demo world.
@@ -256,6 +260,7 @@ impl Monde {
             navigateur: Navigateur::nouveau(),
             boite_quartier: noyau::Boite::nouvelle(points::BOITE_QUARTIER, noyau::limites::ENVELOPPE_TRAVAIL_BITS)
                 .expect("valid mailbox URL"),
+            assemblee: None,
         };
         let gens = [
             ("Alice", "Alice Martin", true, "Lausanne", 46.5197, 6.6323),
