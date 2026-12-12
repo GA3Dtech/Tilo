@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `audience`, `avec_noeud`, `cle_de`, `cle_hex`, `code_genre`, `decoder_parrainage`, `encoder_parrainage`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_apercu`, `vue_contact`, `vue_lie`, `vue`
+// These functions are ignored because they are not marked as `pub`: `audience`, `avec_noeud`, `cle_de`, `cle_hex`, `code_choix`, `code_genre`, `code_motif`, `decoder_parrainage`, `encoder_parrainage`, `groupe`, `id_dossier`, `lancer`, `langue_de`, `motif_de`, `synchroniser_interne`, `trouver`, `vue_apercu`, `vue_contact`, `vue_lie`, `vue`
 
 /// Maximum post length, for the UI counter.
 int limiteTexte() => RustLib.instance.api.crateApiReseauLimiteTexte();
@@ -348,6 +348,36 @@ Future<PersonneVue> pagePersonne({String? cle}) =>
 Future<List<EntreeJournalVue>> journalSynchro() =>
     RustLib.instance.api.crateApiReseauJournalSynchro();
 
+/// Reason codes, in display order.
+Future<List<String>> motifsSignalement() =>
+    RustLib.instance.api.crateApiReseauMotifsSignalement();
+
+/// Reports a post: it disappears for me at once, and if enough independent people live
+/// around its author, a jury is drawn and convened by sealed mail. Returns `jury:N` (N the
+/// jury size), `pas_de_jury`, `deja_en_cours` or `deja_juge`.
+Future<String> signaler(
+        {required String id,
+        required String motif,
+        required String precision}) =>
+    RustLib.instance.api
+        .crateApiReseauSignaler(id: id, motif: motif, precision: precision);
+
+/// The cases I was drawn to judge, still open.
+Future<List<DossierVue>> dossiersAJuger() =>
+    RustLib.instance.api.crateApiReseauDossiersAJuger();
+
+/// My verdict on a case: "maintenir", "retirer" or "modifier" (with what to change).
+Future<void> juger(
+        {required String dossier,
+        required String choix,
+        String? modification}) =>
+    RustLib.instance.api.crateApiReseauJuger(
+        dossier: dossier, choix: choix, modification: modification);
+
+/// Jury decisions about my posts, most recent first.
+Future<List<DecisionVue>> decisionsSurMesPosts() =>
+    RustLib.instance.api.crateApiReseauDecisionsSurMesPosts();
+
 /// "Who signed this and since when": what my phone can verify itself about the other person.
 class ApercuVue {
   /// Full key (hex).
@@ -615,6 +645,115 @@ class ConversationVue {
           nom == other.nom &&
           dernier == other.dernier &&
           nonLus == other.nonLus;
+}
+
+/// A jury decision about one of my posts.
+class DecisionVue {
+  final String id;
+  final String texte;
+
+  /// "maintenir", "retirer" or "modifier".
+  final String issue;
+
+  /// What the jury asks me to change (for "modifier").
+  final String? modification;
+  final PlatformInt64 dateMs;
+  final int jures;
+
+  /// A valid contestation voids it.
+  final bool contestee;
+
+  const DecisionVue({
+    required this.id,
+    required this.texte,
+    required this.issue,
+    this.modification,
+    required this.dateMs,
+    required this.jures,
+    required this.contestee,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      texte.hashCode ^
+      issue.hashCode ^
+      modification.hashCode ^
+      dateMs.hashCode ^
+      jures.hashCode ^
+      contestee.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DecisionVue &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          texte == other.texte &&
+          issue == other.issue &&
+          modification == other.modification &&
+          dateMs == other.dateMs &&
+          jures == other.jures &&
+          contestee == other.contestee;
+}
+
+/// A case I was drawn to judge. The reporter is never shown.
+class DossierVue {
+  /// Case id (hex).
+  final String id;
+  final String auteur;
+  final String texte;
+  final String? titre;
+
+  /// Reason code: "haine", "harcelement", "arnaque", "fausse_information", "violence", "autre".
+  final String motif;
+  final String precision;
+
+  /// 5, or 3 when few independent people live around the author.
+  final int taille;
+  final PlatformInt64 ouvertLeMs;
+
+  /// My verdict if I already gave one: "maintenir", "retirer" or "modifier".
+  final String? monChoix;
+
+  const DossierVue({
+    required this.id,
+    required this.auteur,
+    required this.texte,
+    this.titre,
+    required this.motif,
+    required this.precision,
+    required this.taille,
+    required this.ouvertLeMs,
+    this.monChoix,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      auteur.hashCode ^
+      texte.hashCode ^
+      titre.hashCode ^
+      motif.hashCode ^
+      precision.hashCode ^
+      taille.hashCode ^
+      ouvertLeMs.hashCode ^
+      monChoix.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DossierVue &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          auteur == other.auteur &&
+          texte == other.texte &&
+          titre == other.titre &&
+          motif == other.motif &&
+          precision == other.precision &&
+          taille == other.taille &&
+          ouvertLeMs == other.ouvertLeMs &&
+          monChoix == other.monChoix;
 }
 
 /// What I may publish now, for one advanced kind.
@@ -939,6 +1078,10 @@ class PostVue {
   /// Ballot and count of a votation.
   final VotationVue? votation;
 
+  /// For my advanced publications: contacts that told me they did not accept it (their
+  /// view of my tier or quota, P0-5).
+  final int refus;
+
   const PostVue({
     required this.id,
     required this.auteur,
@@ -967,6 +1110,7 @@ class PostVue {
     this.titre,
     required this.reponses,
     this.votation,
+    required this.refus,
   });
 
   @override
@@ -997,7 +1141,8 @@ class PostVue {
       genre.hashCode ^
       titre.hashCode ^
       reponses.hashCode ^
-      votation.hashCode;
+      votation.hashCode ^
+      refus.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1030,7 +1175,8 @@ class PostVue {
           genre == other.genre &&
           titre == other.titre &&
           reponses == other.reponses &&
-          votation == other.votation;
+          votation == other.votation &&
+          refus == other.refus;
 }
 
 class Profil {

@@ -66,6 +66,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConversationVue dco_decode_conversation_vue(dynamic raw);
 
   @protected
+  DecisionVue dco_decode_decision_vue(dynamic raw);
+
+  @protected
+  DossierVue dco_decode_dossier_vue(dynamic raw);
+
+  @protected
   DroitVue dco_decode_droit_vue(dynamic raw);
 
   @protected
@@ -94,6 +100,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ConversationVue> dco_decode_list_conversation_vue(dynamic raw);
+
+  @protected
+  List<DecisionVue> dco_decode_list_decision_vue(dynamic raw);
+
+  @protected
+  List<DossierVue> dco_decode_list_dossier_vue(dynamic raw);
 
   @protected
   List<DroitVue> dco_decode_list_droit_vue(dynamic raw);
@@ -255,6 +267,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConversationVue sse_decode_conversation_vue(SseDeserializer deserializer);
 
   @protected
+  DecisionVue sse_decode_decision_vue(SseDeserializer deserializer);
+
+  @protected
+  DossierVue sse_decode_dossier_vue(SseDeserializer deserializer);
+
+  @protected
   DroitVue sse_decode_droit_vue(SseDeserializer deserializer);
 
   @protected
@@ -285,6 +303,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   List<ConversationVue> sse_decode_list_conversation_vue(
       SseDeserializer deserializer);
+
+  @protected
+  List<DecisionVue> sse_decode_list_decision_vue(SseDeserializer deserializer);
+
+  @protected
+  List<DossierVue> sse_decode_list_dossier_vue(SseDeserializer deserializer);
 
   @protected
   List<DroitVue> sse_decode_list_droit_vue(SseDeserializer deserializer);
@@ -458,6 +482,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       ConversationVue self, SseSerializer serializer);
 
   @protected
+  void sse_encode_decision_vue(DecisionVue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_dossier_vue(DossierVue self, SseSerializer serializer);
+
+  @protected
   void sse_encode_droit_vue(DroitVue self, SseSerializer serializer);
 
   @protected
@@ -491,6 +521,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_conversation_vue(
       List<ConversationVue> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_decision_vue(
+      List<DecisionVue> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_dossier_vue(
+      List<DossierVue> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_droit_vue(List<DroitVue> self, SseSerializer serializer);

@@ -385,13 +385,6 @@ const Map<String, List<String>> _traductions = {
     'Suspended: invisible to others',
     'Suspendido: invisible para los demás'
   ],
-  'Signalé : en examen par vos parrains': [
-    'Segnalato: in esame dai tuoi padrini',
-    'Gemeldet: wird von deinen Paten geprüft',
-    'Gmäldet: wird vo dine Götti prüeft',
-    'Reported: under review by your sponsors',
-    'Denunciado: en revisión por tus padrinos'
-  ],
   'Langue : {0}': [
     'Lingua: {0}',
     'Sprache: {0}',
@@ -2266,6 +2259,287 @@ const Map<String, List<String>> _traductions = {
     'Öies Träffe bestätige',
     'Confirm our meeting',
     'Confirmar nuestro encuentro'
+  ],
+  // Random jury (P1-1) and observed tier (P0-5)
+  'Un jury demande une modification : invisible pour les autres': [
+    'Una giuria chiede una modifica: invisibile per gli altri',
+    'Eine Jury verlangt eine Änderung: für andere unsichtbar',
+    'E Jury verlangt e Änderig: für anderi unsichtbar',
+    'A jury asks for an edit: invisible to others',
+    'Un jurado pide una modificación: invisible para los demás'
+  ],
+  'Pas accepté par {0} contact(s) : votre palier ou votre quota, vu de chez eux, ne le permet pas encore': [
+    'Non accettato da {0} contatto/i: il tuo livello o la tua quota, visti da loro, non lo permettono ancora',
+    'Von {0} Kontakt(en) nicht angenommen: Ihre Stufe oder Ihr Kontingent erlaubt es aus deren Sicht noch nicht',
+    'Vo {0} Kontakt(e) nöd aagnoh: dini Stuefe oder dis Kontingent erlaubt das us ihrer Sicht no nöd',
+    'Not accepted by {0} contact(s): your tier or quota, as they see it, does not allow it yet',
+    'No aceptado por {0} contacto(s): tu nivel o tu cuota, vistos por ellos, aún no lo permiten'
+  ],
+  'Signaler': [
+    'Segnala',
+    'Melden',
+    'Mälde',
+    'Report',
+    'Denunciar'
+  ],
+  'Signaler ce post': [
+    'Segnala questo post',
+    'Diesen Beitrag melden',
+    'Dä Bitrag mälde',
+    'Report this post',
+    'Denunciar esta publicación'
+  ],
+  'Il disparaîtra pour vous seul·e. Un jury tiré au sort autour de son auteur le jugera, sans savoir qui l\'a signalé.': [
+    'Sparirà solo per te. Una giuria estratta a sorte attorno al suo autore lo giudicherà, senza sapere chi l\'ha segnalato.',
+    'Er verschwindet nur für Sie. Eine um seinen Autor ausgeloste Jury beurteilt ihn, ohne zu wissen, wer ihn gemeldet hat.',
+    'Er verschwindet nur für dich. E Jury, wo um de Autor usgloost wird, beurteilt en, ohni z wüsse, wer en gmeldet hät.',
+    'It will disappear for you only. A jury drawn by lot around its author will judge it, without knowing who reported it.',
+    'Desaparecerá solo para ti. Un jurado sorteado alrededor de su autor la juzgará, sin saber quién la denunció.'
+  ],
+  'Précision (facultatif)': [
+    'Precisazione (facoltativa)',
+    'Präzisierung (freiwillig)',
+    'Präzisierig (freiwillig)',
+    'Details (optional)',
+    'Precisión (opcional)'
+  ],
+  'Haine ou mépris': [
+    'Odio o disprezzo',
+    'Hass oder Verachtung',
+    'Hass oder Verachtig',
+    'Hate or contempt',
+    'Odio o desprecio'
+  ],
+  'Harcèlement': [
+    'Molestie',
+    'Belästigung',
+    'Belästigung',
+    'Harassment',
+    'Acoso'
+  ],
+  'Arnaque': [
+    'Truffa',
+    'Betrug',
+    'Betrug',
+    'Scam',
+    'Estafa'
+  ],
+  'Fausse information': [
+    'Informazione falsa',
+    'Falschinformation',
+    'Falschi Information',
+    'False information',
+    'Información falsa'
+  ],
+  'Violence': [
+    'Violenza',
+    'Gewalt',
+    'Gwalt',
+    'Violence',
+    'Violencia'
+  ],
+  'Autre': [
+    'Altro',
+    'Anderes',
+    'Öppis anders',
+    'Other',
+    'Otro'
+  ],
+  'Jugé acceptable': [
+    'Giudicato accettabile',
+    'Als akzeptabel beurteilt',
+    'Als akzeptabel beurteilt',
+    'Judged acceptable',
+    'Juzgado aceptable'
+  ],
+  'Retiré par un jury': [
+    'Rimosso da una giuria',
+    'Von einer Jury entfernt',
+    'Vo ere Jury entfernt',
+    'Removed by a jury',
+    'Retirado por un jurado'
+  ],
+  'Modification demandée : « {0} »': [
+    'Modifica richiesta: «{0}»',
+    'Änderung verlangt: «{0}»',
+    'Änderig verlangt: «{0}»',
+    'Edit requested: “{0}”',
+    'Modificación pedida: «{0}»'
+  ],
+  'Signalé : un jury de {0} personnes est convoqué par courrier scellé. Le post disparaît pour vous ; la décision arrivera en quelques heures.': [
+    'Segnalato: una giuria di {0} persone è convocata per posta sigillata. Il post sparisce per te; la decisione arriverà in poche ore.',
+    'Gemeldet: Eine Jury aus {0} Personen wird per versiegelter Post einberufen. Der Beitrag verschwindet für Sie; die Entscheidung kommt in einigen Stunden.',
+    'Gmeldet: E Jury vo {0} Persone wird per versiglete Poscht ufbote. De Bitrag verschwindet für dich; d Entscheidig chunnt i es paar Stund.',
+    'Reported: a jury of {0} people is convened by sealed mail. The post disappears for you; the decision will come within hours.',
+    'Denunciado: un jurado de {0} personas es convocado por correo sellado. La publicación desaparece para ti; la decisión llegará en unas horas.'
+  ],
+  'Signalé : trop peu de personnes indépendantes autour de l\'auteur pour former un jury. Le post disparaît pour vous seul·e, personne n\'est sanctionné.': [
+    'Segnalato: troppo poche persone indipendenti attorno all\'autore per formare una giuria. Il post sparisce solo per te, nessuno viene sanzionato.',
+    'Gemeldet: zu wenige unabhängige Personen um den Autor, um eine Jury zu bilden. Der Beitrag verschwindet nur für Sie, niemand wird bestraft.',
+    'Gmeldet: z wenig unabhängigi Persone um de Autor, zum e Jury z bilde. De Bitrag verschwindet nur für dich, niemer wird bestraft.',
+    'Reported: too few independent people around the author to form a jury. The post disappears for you only, nobody is sanctioned.',
+    'Denunciado: demasiado pocas personas independientes alrededor del autor para formar un jurado. La publicación desaparece solo para ti, nadie es sancionado.'
+  ],
+  'Déjà signalé : le post reste masqué pour vous.': [
+    'Già segnalato: il post resta nascosto per te.',
+    'Bereits gemeldet: Der Beitrag bleibt für Sie ausgeblendet.',
+    'Scho gmeldet: De Bitrag bliibt für dich versteckt.',
+    'Already reported: the post stays hidden for you.',
+    'Ya denunciado: la publicación sigue oculta para ti.'
+  ],
+  'Déjà jugé : il n\'est pas rejugé, mais il disparaît pour vous.': [
+    'Già giudicato: non viene rigiudicato, ma sparisce per te.',
+    'Bereits beurteilt: Er wird nicht erneut beurteilt, verschwindet aber für Sie.',
+    'Scho beurteilt: Er wird nöd nomal beurteilt, verschwindet aber für dich.',
+    'Already judged: it is not judged again, but it disappears for you.',
+    'Ya juzgado: no se vuelve a juzgar, pero desaparece para ti.'
+  ],
+  'Demander une modification': [
+    'Chiedi una modifica',
+    'Änderung verlangen',
+    'Änderig verlange',
+    'Ask for an edit',
+    'Pedir una modificación'
+  ],
+  'Que faudrait-il changer ?': [
+    'Cosa bisognerebbe cambiare?',
+    'Was müsste geändert werden?',
+    'Was müesst me ändere?',
+    'What should be changed?',
+    '¿Qué habría que cambiar?'
+  ],
+  'Verdict signé : il repart, scellé, vers qui a ouvert le dossier.': [
+    'Verdetto firmato: riparte, sigillato, verso chi ha aperto il fascicolo.',
+    'Urteil signiert: Es geht versiegelt an die Person zurück, die den Fall eröffnet hat.',
+    'Urteil signiert: Es gaht versiglet zrugg zu dere Person, wo de Fall eröffnet hät.',
+    'Verdict signed: it travels back, sealed, to whoever opened the case.',
+    'Veredicto firmado: vuelve, sellado, a quien abrió el caso.'
+  ],
+  'Jury': [
+    'Giuria',
+    'Jury',
+    'Jury',
+    'Jury',
+    'Jurado'
+  ],
+  'Dossiers à juger': [
+    'Fascicoli da giudicare',
+    'Fälle zu beurteilen',
+    'Fäll zum Beurteile',
+    'Cases to judge',
+    'Casos por juzgar'
+  ],
+  'Vous avez été tiré·e au sort parmi les personnes à deux rencontres de l\'auteur, sans lien avec lui ni avec qui a signalé. Jugez le contenu : 72 heures pour répondre.': [
+    'Sei stato estratto a sorte tra le persone a due incontri dall\'autore, senza legami né con lui né con chi ha segnalato. Giudica il contenuto: 72 ore per rispondere.',
+    'Sie wurden unter den Personen ausgelost, die zwei Begegnungen vom Autor entfernt sind, ohne Verbindung zu ihm oder zur meldenden Person. Beurteilen Sie den Inhalt: 72 Stunden für die Antwort.',
+    'Du bisch under de Persone usgloost worde, wo zwöi Begegnige vom Autor ewäg sind, ohni Verbindig zu ihm oder zu dere Person, wo gmeldet hät. Beurteil de Inhalt: 72 Stund zum Antworte.',
+    'You were drawn by lot among the people two meetings away from the author, with no tie to them or to the reporter. Judge the content: 72 hours to answer.',
+    'Te ha tocado por sorteo entre las personas a dos encuentros del autor, sin vínculo con él ni con quien denunció. Juzga el contenido: 72 horas para responder.'
+  ],
+  'Aucun dossier. Un jour, vous serez peut-être tiré·e au sort pour juger le post de quelqu\'un que vous ne connaissez pas directement.': [
+    'Nessun fascicolo. Un giorno forse sarai estratto a sorte per giudicare il post di qualcuno che non conosci direttamente.',
+    'Kein Fall. Eines Tages werden Sie vielleicht ausgelost, um den Beitrag von jemandem zu beurteilen, den Sie nicht direkt kennen.',
+    'Kein Fall. Eines Tages wirsch vilicht usgloost, zum de Bitrag vo öpperem z beurteile, wo du nöd diräkt kennsch.',
+    'No case. One day you may be drawn by lot to judge the post of someone you do not know directly.',
+    'Ningún caso. Algún día quizá te toque por sorteo juzgar la publicación de alguien a quien no conoces directamente.'
+  ],
+  'Motif : {0} · jury de {1} personnes': [
+    'Motivo: {0} · giuria di {1} persone',
+    'Grund: {0} · Jury aus {1} Personen',
+    'Grund: {0} · Jury vo {1} Persone',
+    'Reason: {0} · jury of {1} people',
+    'Motivo: {0} · jurado de {1} personas'
+  ],
+  'Signalé par quelqu\'un qui a reçu ce post : son nom ne vous est jamais montré.': [
+    'Segnalato da qualcuno che ha ricevuto questo post: il suo nome non ti viene mai mostrato.',
+    'Gemeldet von jemandem, der diesen Beitrag erhalten hat: Sein Name wird Ihnen nie gezeigt.',
+    'Gmeldet vo öpperem, wo dä Bitrag übercho hät: Sin Name wird dir nie zeigt.',
+    'Reported by someone who received this post: their name is never shown to you.',
+    'Denunciado por alguien que recibió esta publicación: su nombre nunca se te muestra.'
+  ],
+  'Votre verdict : {0}': [
+    'Il tuo verdetto: {0}',
+    'Ihr Urteil: {0}',
+    'Dis Urteil: {0}',
+    'Your verdict: {0}',
+    'Tu veredicto: {0}'
+  ],
+  'Maintenir': [
+    'Mantieni',
+    'Beibehalten',
+    'Behalte',
+    'Keep',
+    'Mantener'
+  ],
+  'Retirer': [
+    'Rimuovi',
+    'Entfernen',
+    'Entferne',
+    'Remove',
+    'Retirar'
+  ],
+  'Décisions sur mes posts': [
+    'Decisioni sui miei post',
+    'Entscheidungen zu meinen Beiträgen',
+    'Entscheidige zu mine Biiträg',
+    'Decisions about my posts',
+    'Decisiones sobre mis publicaciones'
+  ],
+  'Aucune décision sur vos posts.': [
+    'Nessuna decisione sui tuoi post.',
+    'Keine Entscheidung zu Ihren Beiträgen.',
+    'Kei Entscheidig zu dine Biiträg.',
+    'No decision about your posts.',
+    'Ninguna decisión sobre tus publicaciones.'
+  ],
+  'Contestée : sans effet': [
+    'Contestata: senza effetto',
+    'Angefochten: ohne Wirkung',
+    'Aagfochte: ohni Wirkig',
+    'Contested: no effect',
+    'Impugnada: sin efecto'
+  ],
+  'jury de {0} personnes': [
+    'giuria di {0} persone',
+    'Jury aus {0} Personen',
+    'Jury vo {0} Persone',
+    'jury of {0} people',
+    'jurado de {0} personas'
+  ],
+  '{0} dossier(s) à juger': [
+    '{0} fascicolo/i da giudicare',
+    '{0} Fall/Fälle zu beurteilen',
+    '{0} Fall/Fäll zum Beurteile',
+    '{0} case(s) to judge',
+    '{0} caso(s) por juzgar'
+  ],
+  'Dossiers à juger et décisions sur vos posts': [
+    'Fascicoli da giudicare e decisioni sui tuoi post',
+    'Fälle zu beurteilen und Entscheidungen zu Ihren Beiträgen',
+    'Fäll zum Beurteile und Entscheidige zu dine Biiträg',
+    'Cases to judge and decisions about your posts',
+    'Casos por juzgar y decisiones sobre tus publicaciones'
+  ],
+  'post retiré par un jury': [
+    'post rimosso da una giuria',
+    'Beitrag von einer Jury entfernt',
+    'Bitrag vo ere Jury entfernt',
+    'post removed by a jury',
+    'publicación retirada por un jurado'
+  ],
+  'modification demandée par un jury': [
+    'modifica richiesta da una giuria',
+    'Änderung von einer Jury verlangt',
+    'Änderig vo ere Jury verlangt',
+    'edit required by a jury',
+    'modificación pedida por un jurado'
+  ],
+  'post retiré de votre filleul·e par un jury': [
+    'post della persona che garantisci rimosso da una giuria',
+    'Beitrag Ihres Schützlings von einer Jury entfernt',
+    'Bitrag vo dim Schützling vo ere Jury entfernt',
+    'post of your sponsee removed by a jury',
+    'publicación de tu ahijado/a retirada por un jurado'
   ],
 };
 

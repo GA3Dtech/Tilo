@@ -365,8 +365,14 @@ impl Noeud {
         if bilan.rejetes > 0 {
             self.noter(
                 false,
-                format!("{} post(s) rejected (invalid signature or manifest)", bilan.rejetes),
+                format!(
+                    "{} post(s) rejected (invalid, removed by a jury, or author blocked), of which {} for the author's tier or quota",
+                    bilan.rejetes, bilan.rejetes_palier
+                ),
             );
+        }
+        if bilan.decisions > 0 {
+            self.noter(true, format!("{} jury decision(s) received", bilan.decisions));
         }
         compte.purger()?;
         Ok(bilan.nouveaux)
