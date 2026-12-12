@@ -706,4 +706,48 @@ const Map<String, List<String>> _traductions = {
     'Area {0} · key {1}',
     'Zona {0} · clave {1}'
   ],
+
+  // Direct messages (messages.dart)
+  'Aucun message': [
+    'Nessun messaggio',
+    'Keine Nachricht',
+    'Kei Nachricht',
+    'No messages',
+    'Ningún mensaje'
+  ],
+  'Envoyer': [
+    'Invia',
+    'Senden',
+    'Schicke',
+    'Send',
+    'Enviar'
+  ],
+  'Les messages partent à la prochaine synchronisation avec cette personne.': [
+    'I messaggi partono alla prossima sincronizzazione con questa persona.',
+    'Nachrichten gehen bei der nächsten Synchronisierung mit dieser Person raus.',
+    'D Nachrichte gönd bi de nächschte Synchronisierig mit dere Person use.',
+    'Messages go out at the next sync with this person.',
+    'Los mensajes salen en la próxima sincronización con esta persona.'
+  ],
+  'Messages': [
+    'Messaggi',
+    'Nachrichten',
+    'Nachrichte',
+    'Messages',
+    'Mensajes'
+  ],
+  'Pas encore de contacts : ajoutez des proches depuis l\'onglet Réseau pour leur écrire.': [
+    'Ancora nessun contatto: aggiungi le persone care dalla scheda Rete per scrivere loro.',
+    'Noch keine Kontakte: Füge Nahestehende über den Reiter Netzwerk hinzu, um ihnen zu schreiben.',
+    'No kei Kontäkt: Füeg dini Liebschte über de Reiter Netzwärch hinzue, zum ene schriibe.',
+    'No contacts yet: add people close to you from the Network tab to write to them.',
+    'Aún no tienes contactos: añade a tus allegados desde la pestaña Red para escribirles.'
+  ],
+  'Votre message…': [
+    'Il tuo messaggio…',
+    'Deine Nachricht…',
+    'Dini Nachricht…',
+    'Your message…',
+    'Tu mensaje…'
+  ],
 };

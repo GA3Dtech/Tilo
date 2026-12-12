@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 import 'accueil.dart';
+import 'messages.dart';
 import 'moi.dart';
 import 'reseau.dart';
 
@@ -62,6 +63,7 @@ class _RacineState extends State<Racine> {
         index: _onglet,
         children: [
           Accueil(profil: widget.profil),
+          Messages(lus: _compterNonLus),
           const Reseau(),
           Moi(profil: widget.profil),
         ],
@@ -77,6 +79,16 @@ class _RacineState extends State<Racine> {
               icon: const Icon(Icons.dynamic_feed_outlined),
               selectedIcon: const Icon(Icons.dynamic_feed),
               label: t('Fil')),
+          NavigationDestination(
+              icon: Badge(
+                  isLabelVisible: _nonLus > 0,
+                  label: Text('$_nonLus'),
+                  child: const Icon(Icons.chat_bubble_outline)),
+              selectedIcon: Badge(
+                  isLabelVisible: _nonLus > 0,
+                  label: Text('$_nonLus'),
+                  child: const Icon(Icons.chat_bubble)),
+              label: t('Messages')),
           NavigationDestination(
               icon: const Icon(Icons.people_outline),
               selectedIcon: const Icon(Icons.people),
