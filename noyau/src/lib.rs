@@ -19,6 +19,7 @@ pub mod limites;
 pub mod media;
 pub mod messages;
 pub mod pilotage;
+pub mod points;
 pub mod position;
 pub mod post;
 pub mod publications;

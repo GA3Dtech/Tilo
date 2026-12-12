@@ -4,6 +4,15 @@
 
 Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
 
+- **Tilo points** (`docs/design/points-tilo.md`, core): signed public objects attached to a
+  place or a thing (listing, lost / found, shop window, place channel, place question, article
+  flyer), `noyau/src/points.rs`. New signature contexts `tilo/point/1` and
+  `tilo/point-retrait/1`. A QR holds `https://…/p#pt1.<base64url(deflate(postcard))>`: the
+  payload is in the fragment, accepted whatever the host, and checked offline. Per-kind
+  lifetimes and renewals, size classes (sticker 450, A6 800, poster 1 200 characters); a point
+  never carries an invitation (`inv1`/`inv2`) or a personal network address (IP literals,
+  `a1.…`, tickets, `http://` are refused in mailbox hints, mirrors and text).
+
 - **Sponsoring requires a contact met in person** (P0-1): a stranger's invitation used to be
   accepted, with +10 points.
 - **Sponsorship points are capped** (P0-2): only from / to contacts met in person, at most

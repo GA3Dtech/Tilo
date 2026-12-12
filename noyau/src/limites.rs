@@ -84,3 +84,66 @@ pub const PARTAGE_POSITION_DUREE_MS: u64 = 30 * 24 * 3600 * 1000;
 pub const PARRAINAGES_COMPTES_PAR_PERIODE: usize = 3;
 /// Period over which counted sponsorships are capped.
 pub const PERIODE_PARRAINAGE_MS: u64 = 30 * 24 * 3600 * 1000;
+
+// --- Tilo points (docs/design/points-tilo.md) ---
+
+/// Display name of a point's author, title and inline text, in characters. The text must fit
+/// in a printed QR code, so it is much shorter than a post.
+pub const POINT_NOM_MAX_CARACTERES: usize = 60;
+pub const POINT_TITRE_MAX_CARACTERES: usize = 80;
+pub const POINT_TEXTE_MAX_CARACTERES: usize = 280;
+/// Opening hours of a shop window, in characters.
+pub const POINT_HORAIRES_MAX_CARACTERES: usize = 80;
+/// Mailbox hints (community relays) listed in a point.
+pub const POINT_BOITES_MAX: usize = 2;
+/// Length of a mailbox hint, a mirror URL or a domain.
+pub const POINT_ADRESSE_MAX_CARACTERES: usize = 120;
+/// Sponsorships of the author carried with a point (so a scanner may know a sponsor).
+pub const POINT_PARRAINAGES_MAX: usize = 2;
+/// Options of a place question.
+pub const POINT_OPTIONS_MIN: usize = 2;
+
+/// Lifetimes per kind of point. A renewal is a new revision that pushes the expiry further;
+/// the whole life since the first revision is bounded by `duree × (1 + renewals)`.
+pub const DUREE_VIE_ANNONCE_MS: u64 = 7 * 24 * 3600 * 1000;
+pub const ANNONCE_RENOUVELLEMENTS: u64 = 2;
+pub const DUREE_VIE_RECHERCHE_MS: u64 = 14 * 24 * 3600 * 1000;
+pub const RECHERCHE_RENOUVELLEMENTS: u64 = 1;
+/// Shop windows and places live up to a year, re-signed by an active author.
+pub const DUREE_VIE_LIEU_MS: u64 = 365 * 24 * 3600 * 1000;
+pub const LIEU_RENOUVELLEMENTS: u64 = 10;
+/// An event (fete, concert) lives at most this long.
+pub const DUREE_VIE_EVENEMENT_MS: u64 = 30 * 24 * 3600 * 1000;
+/// A place question's result is kept this long after closing.
+pub const QUESTION_RESULTAT_GARDE_MS: u64 = 30 * 24 * 3600 * 1000;
+
+/// What a printed QR may hold, in characters of the `pt1.…` code.
+pub const QR_AUTOCOLLANT_MAX: usize = 450;
+pub const QR_A6_MAX: usize = 800;
+pub const QR_AFFICHE_MAX: usize = 1_200;
+pub const QR_ECRAN_MAX: usize = 800;
+/// Hard limit when decoding a scanned point (decompression bomb guard).
+pub const POINT_DECODE_MAX_OCTETS: usize = 8 * 1024;
+
+/// Lost / found points per rolling week (any tier from Sprout).
+pub const RECHERCHES_SEMAINE: usize = 1;
+/// Shop window updates (posts in its channel) per day, checked by receivers too.
+pub const VITRINE_POSTS_JOUR: usize = 3;
+/// Broadcast radius of anything published in a point's channel; a point is local by design.
+pub const POINT_RAYON_MAX_KM: u16 = 5;
+/// "Tonight's unsold goods" alerts: radius.
+pub const ALERTE_RAYON_MAX_KM: u16 = 2;
+/// Points of one kind a receiver accepts from one author per rolling week, whatever the tier
+/// they claim (receiver-side guard until scores are verifiable, P0-5).
+pub const POINTS_RECUS_SEMAINE_MAX: usize = 12;
+/// Live points a receiver keeps from one author.
+pub const POINTS_RECUS_ACTIFS_MAX: usize = 30;
+/// Verified institutions: points per rolling week and live at once.
+pub const INSTITUTION_POINTS_SEMAINE: usize = 10;
+pub const INSTITUTION_POINTS_ACTIFS_MAX: usize = 30;
+/// A domain verification (`.well-known/tilo.json`) is trusted this long, then re-checked.
+pub const INSTITUTION_VERIFICATION_MS: u64 = 30 * 24 * 3600 * 1000;
+/// Size of a `tilo.json` file accepted for parsing.
+pub const INSTITUTION_JSON_MAX_OCTETS: usize = 64 * 1024;
+/// A signer key seen for less than this gets the "new account" banner.
+pub const COMPTE_RECENT_MS: u64 = 30 * 24 * 3600 * 1000;

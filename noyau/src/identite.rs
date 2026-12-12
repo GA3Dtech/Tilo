@@ -28,8 +28,14 @@ pub mod contexte {
     /// Sync proof of identity ("I am talking to this device, now"); its message is built by
     /// `synchro::message_preuve`.
     pub const PREUVE: &str = "tilo/preuve/3";
+    /// A Tilo point (`points::ContenuPoint`), signed by its author.
+    pub const POINT: &str = "tilo/point/1";
+    /// Withdrawal of a point (sold, found, withdrawn), signed by its author.
+    pub const POINT_RETRAIT: &str = "tilo/point-retrait/1";
 
-    pub const TOUS: [&str; 9] = [POST, MANIFESTE, PARRAINAGE, MESSAGE, BULLETIN, APPAREILS, RESULTAT, PILOTAGE, PREUVE];
+    pub const TOUS: [&str; 11] = [
+        POST, MANIFESTE, PARRAINAGE, MESSAGE, BULLETIN, APPAREILS, RESULTAT, PILOTAGE, PREUVE, POINT, POINT_RETRAIT,
+    ];
 }
 
 /// The bytes actually signed for `contenu` under `contexte`.
