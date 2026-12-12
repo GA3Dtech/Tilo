@@ -1,7 +1,7 @@
-//! The guided tour: twenty steps showing each idea of the concept in action.
+//! The guided tour: twenty-odd steps showing each idea of the concept in action.
 //! Used by the web demo and by the tests (the same scenario, verified on every build).
 
-use noyau::{Audience, Erreur, Groupe, Resultat};
+use noyau::{Audience, BrouillonPoint, Erreur, GenrePoint, Groupe, MotifRetrait, QuoiRecherche, Resultat};
 
 use crate::qui::*;
 use crate::{Monde, Vote, JOUR, MINUTE};
@@ -333,6 +333,41 @@ pub const ETAPES: &[Etape] = &[
             })?;
             let bob = m.compte(BOB).cle();
             m.piloter(noyau::Commande::EnvoyerMessage { a: bob, texte: "Merci pour samedi, le vélo a trouvé preneuse !".into() })?;
+            m.avancer(MINUTE);
+            Ok(())
+        },
+    },
+    Etape {
+        titre: "Des points Tilo dans la rue",
+        texte: "Carole colle un autocollant sur la poussette qu'elle vend : un point Tilo, signé, sans aucune adresse. Gaëlle, qui ne la connaît pas, \
+                le scanne dans la rue : la carte du signataire passe avant tout (nom, trois mots, qui s'en porte garant, compte récent ou non). \
+                Elle suit le point. Emma affiche « Chat perdu » sur la fontaine, Hugo le scanne. Carole vend la poussette : le point s'éteint chez Gaëlle. \
+                Voyez les étals et la fontaine dans l'onglet Rue.",
+        bouton: "Carole et Emma impriment des points",
+        action: |m| {
+            m.regler_en_ligne(crate::Monde::telephone_de(CAROLE), true);
+            let poussette = m.creer_point(
+                CAROLE,
+                BrouillonPoint::nouveau(
+                    "Poussette à vendre, 60 francs",
+                    "Pliable, très bon état. À voir devant chez moi le soir.",
+                    GenrePoint::Annonce { prix_centimes: Some(6_000), don: false, pret: false },
+                ),
+            )?;
+            m.scanner_point_de(GAELLE, CAROLE, &poussette)?;
+            m.suivre_point(GAELLE, &poussette, true)?;
+            let chat = m.creer_point(
+                EMMA,
+                BrouillonPoint::nouveau(
+                    "Chat perdu : Filou",
+                    "Tigré, collier rouge, très peureux. Vu près de la fontaine.",
+                    GenrePoint::Recherche { quoi: QuoiRecherche::Animal, perdu: true },
+                ),
+            )?;
+            m.scanner_point_de(HUGO, EMMA, &chat)?;
+            m.suivre_point(HUGO, &chat, true)?;
+            m.avancer(MINUTE);
+            m.retirer_point(CAROLE, &poussette, MotifRetrait::Vendu)?;
             m.avancer(MINUTE);
             Ok(())
         },

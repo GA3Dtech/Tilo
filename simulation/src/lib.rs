@@ -11,6 +11,8 @@
 mod avance;
 mod ordinateur;
 mod plus;
+mod points;
+pub use points::{lien_texte, Affiche, VuePoint};
 pub mod scenario;
 
 pub use ordinateur::{Navigateur, ORDINATEUR};
@@ -1258,6 +1260,7 @@ impl Monde {
         self.synchro_interne();
         self.synchro_hebergements();
         self.synchro_contacts();
+        self.synchro_points();
         self.synchro_sujets();
         self.expirations();
         let tour = self.tour;
@@ -1505,6 +1508,13 @@ impl Monde {
             if self.quartier(lecteur).is_some() {
                 canaux.push(Canal::Quartier);
             }
+            canaux.extend(
+                self.compte(lecteur)
+                    .points_suivis()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(Canal::Point),
+            );
             for canal in canaux {
                 for auteur in 0..self.personnes.len() {
                     if auteur == lecteur {
@@ -1541,6 +1551,13 @@ impl Monde {
                                     self.prenom(lecteur),
                                     pluriel(bilan.nouveaux, "post", "posts"),
                                     de(&self.prenom(auteur))
+                                ),
+                                Canal::Point(id) => format!(
+                                    "{} reçoit {} {} dans le point « {} ».",
+                                    self.prenom(lecteur),
+                                    pluriel(bilan.nouveaux, "post", "posts"),
+                                    de(&self.prenom(auteur)),
+                                    self.titre_point(lecteur, id)
                                 ),
                             };
                             self.noter(GenreEvenement::Sujet, texte);
@@ -1881,6 +1898,7 @@ fn formater_confiance(c: &noyau::Confiance) -> String {
         ),
         Lien::ViaSujet(s) => format!("Inconnu·e · via #{s}{parrains}"),
         Lien::ViaQuartier => format!("Voisin·e · via « Autour de moi »{parrains}"),
+        Lien::ViaPoint(t) => format!("Inconnu·e · via le point « {t} »{parrains}"),
         Lien::Inconnu => "Inconnu·e".into(),
     }
 }

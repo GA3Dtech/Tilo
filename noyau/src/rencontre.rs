@@ -669,6 +669,15 @@ pub fn se_rencontrer(a: &mut Compte, b: &mut Compte) -> Resultat<(Rencontre, Str
     Ok((rencontre, code))
 }
 
+/// Tests only: a valid meeting between two bare identities (no account involved).
+#[cfg(test)]
+pub(crate) fn rencontre_entre(a: &Identite, b: &Identite) -> Rencontre {
+    let maintenant = maintenant_ms();
+    let ia = InvitationEphemere::creer(a, nonce_aleatoire(), maintenant, None).unwrap();
+    let ib = InvitationEphemere::creer(b, nonce_aleatoire(), maintenant, None).unwrap();
+    DemiRencontre::creer(b, &ia, &ib, maintenant).unwrap().completer(a).unwrap()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -183,6 +183,36 @@ button.danger{background:transparent;color:var(--rouge);border-color:color-mix(i
 .signalement p{margin:0;font-size:12.5px;width:100%}
 .badge.sujet{background:color-mix(in srgb,#d1497b 16%,transparent)}
 .badge.juge{background:color-mix(in srgb,var(--feuille) 25%,transparent)}
+.points-rue{margin-top:16px;border-top:1px solid var(--trait);padding-top:10px}
+.camera{background:var(--surface);border:1px dashed var(--trait);border-radius:12px;padding:8px;margin:6px 0}
+.camera .puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.coller-code{display:flex;gap:6px;margin:6px 0}.coller-code input{flex:1}
+.points-rue input,.imprimer-point textarea{font:15px/1.4 "Instrument Sans",sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--trait);background:var(--surface);color:var(--ink)}
+.elements-rue{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.element{background:var(--surface);border-radius:12px;border-left:5px solid var(--feuille);overflow:hidden}
+.element.vitrine-arche{border-left-color:#a6a98c}.element.etal{border-left-color:#a9573a}.element.fontaine{border-left-color:var(--bleu)}
+.element.tilleul{border-left-color:var(--vert)}.element.cave{border-left-color:#7a5a3a}.element.lieu{border-left-color:var(--fleur)}
+.element.eteint{opacity:.62}
+.element-tete{width:100%;border:0;border-radius:0;justify-content:flex-start;text-align:left;background:transparent;min-height:48px}
+.element-tete .icone{font-size:22px}.element-tete>span:last-child{display:flex;flex-direction:column}
+.element-tete small{color:var(--doux);font-weight:400;font-size:12px;line-height:1.3}
+.element-corps{padding:0 10px 10px}.element-corps p{margin:4px 0}
+.carte-signataire{border-radius:12px;padding:10px;background:var(--bg);border:2px solid var(--vert);display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.carte-signataire.prudence{border-color:var(--fleur)}.carte-signataire.alerte{border-color:var(--rouge)}
+.carte-signataire p{margin:0}.carte-signataire small{color:var(--doux)}
+.signataire{font-family:Fraunces,Georgia,serif;font-size:20px}
+.empreinte-mots{font:700 15px ui-monospace,monospace;color:var(--vert)}
+.bandeau-alerte{background:color-mix(in srgb,var(--rouge) 16%,transparent);color:var(--rouge);border-radius:8px;padding:6px 8px;font-weight:600}
+.bandeau-prudence{background:color-mix(in srgb,var(--fleur) 25%,transparent);border-radius:8px;padding:6px 8px}
+.affiche{background:#fffdf7;color:#1e3b17;border:1px solid var(--trait);border-radius:10px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;margin-top:8px}
+.affiche .qr{width:min(100%,220px)}.affiche .qr svg{width:100%;height:auto;display:block}
+.affiche .note{color:#4f7a3a}
+.promesses-point{list-style:none;padding:0;margin:4px 0;font-size:12px}
+.code-point{display:block;word-break:break-all;font-size:10.5px;text-align:left}
+.imprimer-point{margin-top:10px}.imprimer-point summary{cursor:pointer;font-weight:600}
+.imprimer-point input,.imprimer-point textarea{width:100%;margin:4px 0}
+.imprimer-point .puces{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.nouvelles{margin:4px 0;padding-left:18px;font-size:13px}
 </style>
 
 <style>

@@ -16,6 +16,7 @@ mod textes_html;
 mod textes_lib;
 mod textes_nouveaux;
 mod textes_ordinateur;
+mod textes_points;
 mod textes_visite;
 
 use std::cell::{Cell, OnceCell};
@@ -45,6 +46,7 @@ fn table<R>(f: impl FnOnce(&HashMap<&'static str, &'static [&'static str; 5]>) -
                 textes_lib::TEXTES,
                 textes_nouveaux::TEXTES,
                 textes_ordinateur::TEXTES,
+                textes_points::TEXTES,
                 textes_visite::TEXTES,
             ] {
                 for (fr, autres) in tableau {

@@ -36,7 +36,12 @@ pub mod contexte {
     /// Long-lived online invitation (`inv2`).
     pub const INVITATION_DURABLE: &str = "tilo/invitation-durable/1";
 
-    pub const TOUS: [&str; 12] = [
+    /// A Tilo point (`points::ContenuPoint`), signed by its author.
+    pub const POINT: &str = "tilo/point/1";
+    /// Withdrawal of a point (sold, found, withdrawn), signed by its author.
+    pub const POINT_RETRAIT: &str = "tilo/point-retrait/1";
+
+    pub const TOUS: [&str; 14] = [
         POST,
         MANIFESTE,
         PARRAINAGE,
@@ -49,6 +54,8 @@ pub mod contexte {
         INVITATION,
         RENCONTRE,
         INVITATION_DURABLE,
+        POINT,
+        POINT_RETRAIT,
     ];
 }
 

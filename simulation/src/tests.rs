@@ -175,6 +175,14 @@ fn verifier(m: &Monde, titre: &str) {
                 .any(|x| x.texte.starts_with("Merci pour samedi")));
             assert_eq!(m.appareils_lies(ALICE).len(), 1);
         }
+        "Des points Tilo dans la rue" => {
+            let p = m.points(GAELLE);
+            let poussette = p.iter().find(|v| v.titre.starts_with("Poussette")).expect("Gaëlle scanned it");
+            assert!(poussette.suivi);
+            assert_eq!(poussette.retrait, Some(noyau::MotifRetrait::Vendu), "sold: the point is out");
+            assert!(!m.est_contact(GAELLE, CAROLE), "no contact needed");
+            assert!(m.points(HUGO).iter().any(|v| v.titre.starts_with("Chat perdu") && v.vivant));
+        }
         "Partir, vraiment" => {
             assert!(
                 m.fil(CAROLE, None).iter().all(|v| v.chaine.is_empty()),

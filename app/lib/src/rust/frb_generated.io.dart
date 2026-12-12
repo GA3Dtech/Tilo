@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/points.dart';
 import 'api/reseau.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -49,10 +50,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_u_16(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_8(dynamic raw);
 
   @protected
   VotationVue dco_decode_box_autoadd_votation_vue(dynamic raw);
+
+  @protected
+  CarteVue dco_decode_carte_vue(dynamic raw);
 
   @protected
   CercleVue dco_decode_cercle_vue(dynamic raw);
@@ -62,6 +69,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ConversationVue dco_decode_conversation_vue(dynamic raw);
+
+  @protected
+  DroitPointVue dco_decode_droit_point_vue(dynamic raw);
 
   @protected
   DroitVue dco_decode_droit_vue(dynamic raw);
@@ -74,6 +84,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
+  ImpressionVue dco_decode_impression_vue(dynamic raw);
 
   @protected
   LimitesVue dco_decode_limites_vue(dynamic raw);
@@ -94,6 +107,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ConversationVue> dco_decode_list_conversation_vue(dynamic raw);
 
   @protected
+  List<DroitPointVue> dco_decode_list_droit_point_vue(dynamic raw);
+
+  @protected
   List<DroitVue> dco_decode_list_droit_vue(dynamic raw);
 
   @protected
@@ -104,6 +120,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PalierVue> dco_decode_list_palier_vue(dynamic raw);
+
+  @protected
+  List<PointVue> dco_decode_list_point_vue(dynamic raw);
 
   @protected
   List<PostVue> dco_decode_list_post_vue(dynamic raw);
@@ -154,6 +173,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
 
   @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
 
   @protected
@@ -169,6 +191,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PersonneVue dco_decode_personne_vue(dynamic raw);
 
   @protected
+  PointVue dco_decode_point_vue(dynamic raw);
+
+  @protected
   PostVue dco_decode_post_vue(dynamic raw);
 
   @protected
@@ -182,6 +207,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SanctionVue dco_decode_sanction_vue(dynamic raw);
+
+  @protected
+  ScanVue dco_decode_scan_vue(dynamic raw);
 
   @protected
   ScoreVue dco_decode_score_vue(dynamic raw);
@@ -238,10 +266,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_8(SseDeserializer deserializer);
 
   @protected
   VotationVue sse_decode_box_autoadd_votation_vue(SseDeserializer deserializer);
+
+  @protected
+  CarteVue sse_decode_carte_vue(SseDeserializer deserializer);
 
   @protected
   CercleVue sse_decode_cercle_vue(SseDeserializer deserializer);
@@ -251,6 +285,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ConversationVue sse_decode_conversation_vue(SseDeserializer deserializer);
+
+  @protected
+  DroitPointVue sse_decode_droit_point_vue(SseDeserializer deserializer);
 
   @protected
   DroitVue sse_decode_droit_vue(SseDeserializer deserializer);
@@ -263,6 +300,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  ImpressionVue sse_decode_impression_vue(SseDeserializer deserializer);
 
   @protected
   LimitesVue sse_decode_limites_vue(SseDeserializer deserializer);
@@ -285,6 +325,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<DroitPointVue> sse_decode_list_droit_point_vue(
+      SseDeserializer deserializer);
+
+  @protected
   List<DroitVue> sse_decode_list_droit_vue(SseDeserializer deserializer);
 
   @protected
@@ -296,6 +340,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PalierVue> sse_decode_list_palier_vue(SseDeserializer deserializer);
+
+  @protected
+  List<PointVue> sse_decode_list_point_vue(SseDeserializer deserializer);
 
   @protected
   List<PostVue> sse_decode_list_post_vue(SseDeserializer deserializer);
@@ -347,6 +394,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
 
   @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
 
   @protected
@@ -363,6 +413,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PersonneVue sse_decode_personne_vue(SseDeserializer deserializer);
 
   @protected
+  PointVue sse_decode_point_vue(SseDeserializer deserializer);
+
+  @protected
   PostVue sse_decode_post_vue(SseDeserializer deserializer);
 
   @protected
@@ -376,6 +429,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SanctionVue sse_decode_sanction_vue(SseDeserializer deserializer);
+
+  @protected
+  ScanVue sse_decode_scan_vue(SseDeserializer deserializer);
 
   @protected
   ScoreVue sse_decode_score_vue(SseDeserializer deserializer);
@@ -439,11 +495,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_votation_vue(
       VotationVue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_carte_vue(CarteVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_cercle_vue(CercleVue self, SseSerializer serializer);
@@ -454,6 +516,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_conversation_vue(
       ConversationVue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_droit_point_vue(DroitPointVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_droit_vue(DroitVue self, SseSerializer serializer);
@@ -467,6 +532,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_impression_vue(ImpressionVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_limites_vue(LimitesVue self, SseSerializer serializer);
@@ -491,6 +559,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<ConversationVue> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_droit_point_vue(
+      List<DroitPointVue> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_droit_vue(List<DroitVue> self, SseSerializer serializer);
 
   @protected
@@ -504,6 +576,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_palier_vue(
       List<PalierVue> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_point_vue(List<PointVue> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_post_vue(List<PostVue> self, SseSerializer serializer);
@@ -564,6 +639,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
 
   @protected
@@ -581,6 +659,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_personne_vue(PersonneVue self, SseSerializer serializer);
 
   @protected
+  void sse_encode_point_vue(PointVue self, SseSerializer serializer);
+
+  @protected
   void sse_encode_post_vue(PostVue self, SseSerializer serializer);
 
   @protected
@@ -594,6 +675,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sanction_vue(SanctionVue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_scan_vue(ScanVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_score_vue(ScoreVue self, SseSerializer serializer);

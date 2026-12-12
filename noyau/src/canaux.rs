@@ -4,13 +4,16 @@
 //! - the **neighbourhood** (`quartier`) ("Around me"): a post published only "around me"
 //!   (`à la ronde`) also circulates there, to the neighbours registered within its radius.
 //!
-//! Only sponsored authors are accepted there. In the real app, each channel is
+//! - a **Tilo point** (`Canal::Point`): a shop window, a place, a listing; see `points_compte.rs`.
+//!
+//! Only sponsored authors are accepted there (and, in a point's channel, the point's author). In the real app, each channel is
 //! a peer-to-peer room (Iroh topic broadcast; for the neighbourhood, one room per
 //! geographic cell and its neighbours). Here, the transport is left to the caller.
 
 use crate::compte::{cle_auteur_sujet, Bilan};
 use crate::depot::{Liste, Statut};
 use crate::limites::RAYONS_KM;
+use crate::points::IdPoint;
 use crate::{geohash, maintenant_ms, CleAuteur, Compte, Erreur, Post, PublicationSujet, Resultat};
 
 const REGLAGE_SUJETS: &str = "sujets_suivis";
@@ -21,6 +24,8 @@ const REGLAGE_QUARTIER: &str = "quartier_rayon";
 pub enum Canal {
     Sujet(String),
     Quartier,
+    /// The channel of a Tilo point (shop window, place, listing…).
+    Point(IdPoint),
 }
 
 impl Canal {
@@ -28,6 +33,7 @@ impl Canal {
         match self {
             Canal::Sujet(s) => format!("#{s}"),
             Canal::Quartier => "Autour de moi".into(),
+            Canal::Point(id) => format!("◎ {}", &id.hex()[..8]),
         }
     }
 }
@@ -97,6 +103,7 @@ impl Compte {
         Ok(match canal {
             Canal::Sujet(s) => self.sujets_suivis()?.contains(s),
             Canal::Quartier => self.quartier()?.is_some(),
+            Canal::Point(id) => self.points_suivis()?.contains(id),
         })
     }
 
@@ -106,6 +113,12 @@ impl Compte {
         let suivis = self.sujets_suivis()?;
         if audience.sujets.iter().any(|s| suivis.contains(s)) {
             return Ok(true);
+        }
+        if !audience.points.is_empty() {
+            let points = self.points_suivis()?;
+            if audience.points.iter().any(|p| points.contains(p)) {
+                return Ok(true);
+            }
         }
         if let (true, Some(mon_rayon), Some(son_rayon)) =
             (audience.publie_au_quartier(), self.quartier()?, audience.rayon_km)
@@ -174,6 +187,7 @@ impl Compte {
             let dedans = match canal {
                 Canal::Sujet(s) => audience.sujets.contains(s),
                 Canal::Quartier => audience.publie_au_quartier() && !post.est_relais(),
+                Canal::Point(id) => audience.points.contains(id) && !post.est_relais(),
             };
             if vivant && dedans {
                 liste.push(PublicationSujet {
@@ -233,7 +247,11 @@ impl Compte {
         let dans_canal = |p: &Post| match canal {
             Canal::Sujet(s) => p.contenu.audience.sujets.contains(s),
             Canal::Quartier => p.contenu.audience.publie_au_quartier(),
+            Canal::Point(id) => p.contenu.audience.points.contains(id),
         };
+        // Oldest first, so per-day caps (shop windows) always keep the same posts.
+        let mut publications = publications;
+        publications.sort_by_key(|p| p.post.contenu.horodatage);
         let mut memo = self.memo_inconnu(&auteur)?.unwrap_or_default();
         let mut ids = Vec::new();
         for publication in publications {
@@ -242,8 +260,12 @@ impl Compte {
                 .parrainages
                 .iter()
                 .any(|p| p.contenu.filleul == auteur && p.verifier().is_ok());
+            let admis = match canal {
+                Canal::Point(id) => self.admis_dans_point(id, &post, parraine)?,
+                _ => parraine,
+            };
             if post.contenu.auteur != auteur
-                || !parraine
+                || !admis
                 || !dans_canal(&post)
                 || post.verifier().is_err()
                 || !self.admis_par_canal(&post)?
@@ -277,6 +299,7 @@ impl Compte {
             match canal {
                 Canal::Sujet(s) => memo.sujet = s.clone(),
                 Canal::Quartier => memo.quartier = true,
+                Canal::Point(_) => {}
             }
         }
         if !memo.parrains.is_empty() {

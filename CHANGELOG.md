@@ -73,6 +73,63 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   version on every phone and node; received sponsorships must be given again, posts from
   before the update stop travelling (they expire within 7 days anyway).
 
+### Tilo points (adoption, `docs/design/points-tilo.md`)
+
+- **Tilo points** (`docs/design/points-tilo.md`, core): signed public objects attached to a
+  place or a thing (listing, lost / found, shop window, place channel, place question, article
+  flyer), `noyau/src/points.rs`. New signature contexts `tilo/point/1` and
+  `tilo/point-retrait/1`. A QR holds `https://…/p#pt1.<base64url(deflate(postcard))>`: the
+  payload is in the fragment, accepted whatever the host, and checked offline. Per-kind
+  lifetimes and renewals, size classes (sticker 450, A6 800, poster 1 200 characters); a point
+  never carries an invitation (`inv1`/`inv2`) or a personal network address (IP literals,
+  `a1.…`, tickets, `http://` are refused in mailbox hints, mirrors and text).
+- **Point quotas and tier gates** (`score.rs`, `points_compte.rs`): listings and lost / found
+  from Sprout (listings 3 / 5 / 8 / 12 a week by tier, lost / found 1), shop windows and open
+  places from Young linden, questions and article flyers from Linden; live points 3 / 6 / 12 /
+  20; renewals count in the quota. Receivers keep at most 12 points of one kind per author and
+  week and 30 live points per author, whatever tier is claimed.
+- **Points as channels**: `Canal::Point`, new audience field `Audience.points` (posts in a
+  point's channel), `Lien::ViaPoint`. The point's author may always post in it (shop windows:
+  3 posts a day, checked by receivers too); open places accept sponsored authors. Revisions
+  replace older ones (same kind and creation date), signed withdrawals (sold, found,
+  withdrawn) end a point everywhere; known points are stored in the account settings
+  (memory and SQLite), forgotten after expiry.
+- **Institution keys from `.well-known/tilo.json`** (`institution.rs`, network free): a key
+  listed (and not revoked) by a domain is "verified via <domain>" for 30 days. A verified
+  institution may open places and questions without waiting for a tier (own quotas: 10 a
+  week, 30 live).
+- **Signer card** (`carte.rs`, anti fake sticker): name as signed, three-word fingerprint
+  (256-word lists in the six languages, same row = same idea; printed under every QR), how I
+  know the signer (me, contact, verified via a domain, known via a contact, sponsored by a
+  contact, unknown), since when the key is known (first scan here, or sponsorships by people I
+  know), "New account" under 30 days, and sticker memory: a shop window or place signed by
+  another key than the one first scanned there raises a warning.
+- **Simulation: points scenarios** (`simulation/src/points.rs`): a bike for sale scanned by a
+  stranger and marked sold, a lost cat with updates to its followers, a place question under
+  the linden (Linden tier), a book box open to sponsored neighbours, a fake sticker over a
+  shop window. Point rooms are simulated like topics (revisions and withdrawals included). New
+  guided-tour step "Tilo points in the street".
+- **Demo: points in the arcaded street** (Street tab): shop windows under the arches, market
+  stalls, notices on the fountain, a question under the linden, a book box; a simulated camera
+  scans the posters around the person and shows the signer card first; follow / unfollow,
+  mark sold / found / withdrawn, news in a point's channel, and "Print a point" with the QR
+  code, the three-word fingerprint and the three promises. Six languages.
+- **Web viewer** (`voir-web/`): a static page that reads `#pt1.…` from the URL, checks the
+  point with the core compiled to WebAssembly (about 150 kB gzipped) and shows the signer card,
+  the point and the promises; nothing is sent anywhere (an optional, explicit check of a
+  claimed domain's `tilo.json` aside). `voir-web/construire.sh` prints the wasm SHA-256.
+- **App: Tilo points** (Network → Points): scan a point (`#pt1.…` from any host; the scanner
+  takes an extra acceptance rule), signer card first, follow, create within the tier's quotas,
+  renew, withdraw, post news, print a sticker or a poster as PNG (QR, signer, three-word
+  fingerprint, dates, promises), check a claimed domain's `tilo.json`. Android App Links for
+  `https://ga3dtech.github.io/Tilo/p…`: opening the app from a point lands on it, already
+  followed, with the neighbourhood (5 km) offered pre-ticked; a fresh account is offered once
+  to read a copied point code from the clipboard. Bridge: `app/rust/src/api/points.rs`.
+- Remaining for points: replies, sealed envelopes and passage contacts, assembly sessions,
+  community mailbox and gossip rooms (`docs/design/points-tilo.md` §17).
+- **Incompatible wire change**: `Audience` gained `points`, so posts signed before this change
+  no longer decode (0.7 is already incompatible with 0.6).
+
 ## 0.6 (in progress)
 
 - **Personal node on the real network** (Raspberry Pi, PC at home): `noeud appairer` shows a QR

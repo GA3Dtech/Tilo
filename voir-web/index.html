@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Point Tilo</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1e8,#11160d);--surface:light-dark(#fffdf7,#1a2114);--ink:light-dark(#1f2618,#eef0e4);--doux:light-dark(#5b6450,#a9b29a);
+--trait:light-dark(#d6d0bd,#36402c);--vert:light-dark(#2f5a24,#9cc66a);--fleur:#e9c440;--rouge:light-dark(#b23a2a,#ff8a75)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-family:Georgia,serif;font-size:26px;line-height:1.15;margin:.2em 0}
+.carte{background:var(--surface);border:2px solid var(--vert);border-radius:14px;padding:14px;margin:12px 0}
+.carte.prudence{border-color:var(--fleur)}
+.nom{font-family:Georgia,serif;font-size:22px;font-weight:700}
+.mots{font:700 17px ui-monospace,monospace;color:var(--vert);margin:4px 0}
+.doux{color:var(--doux);font-size:14px}
+.bandeau{border-radius:10px;padding:8px 10px;margin:8px 0;background:color-mix(in srgb,var(--fleur) 25%,transparent)}
+.bandeau.rouge{background:color-mix(in srgb,var(--rouge) 16%,transparent);color:var(--rouge);font-weight:600}
+.point{background:var(--surface);border-radius:14px;padding:14px}
+.point p{margin:.4em 0}
+ul.options{padding-left:20px}
+.boutons{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button,a.bouton{font:600 15px system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--trait);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.principal{background:var(--vert)!important;color:var(--bg)!important;border-color:var(--vert)!important}
+.promesses{list-style:none;padding:0;margin:16px 0 4px;font-size:14px}
+.promesses li::before{content:"🌿 "}
+select{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--trait);border-radius:8px;padding:4px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<main>
+  <header><strong>Tilo</strong><select id="langue" aria-label="Langue"></select></header>
+  <div id="contenu"><p class="doux">…</p></div>
+  <ul class="promesses" id="promesses"></ul>
+  <p class="doux" id="discret"></p>
+</main>
+<script type="module">
+import init, { lire_point, verifier_domaine, url_tilo_json } from "./voir_web.js";
+
+// French is the reference; the others follow the app's informal tone (native review later).
+const T = {
+  fr: {
+    titre: "Point Tilo", signe: "Signé par", empreinte: "Empreinte (trois mots tirés de la clé)", affiche: "Sur l'affiche : {0}",
+    parrain: "Parrainé·e par {0} (signature vérifiée)", inconnu: "Personne ne s'en porte garant dans ce code. Ouvrez-le dans Tilo pour savoir si vous connaissez cette personne.",
+    signe_le: "Signé le {0}", expire_le: "Expire le {0}", expire: "Expiré le {0}", instantane: "Tel que signé le {0} ; il a pu être modifié ou retiré depuis.",
+    zone: "Zone {0} (environ 5 km)", vente: "À vendre : CHF {0}", don: "À donner", pret: "À prêter", perdu_animal: "Animal perdu", trouve_animal: "Animal trouvé",
+    perdu_objet: "Objet perdu", trouve_objet: "Objet trouvé", vitrine: "Vitrine de magasin", horaires: "Horaires : {0}", lieu: "Lieu : {0}", ferme: "réservé aux membres",
+    question: "Question consultative, clôture le {0}", article: "Article (le texte complet est dans Tilo)", photo: "Une photo l'accompagne : ouvrez le point dans Tilo.",
+    lieux: { immeuble: "immeuble", sentier: "sentier", cabane: "cabane", boite_a_livres: "boîte à livres", pilier: "pilier public", evenement: "fête", club: "club", autre: "lieu" },
+    verifier: "Vérifier {0}", verification: "Vérification auprès de {0}… (cela interroge le site de {0})", verifie: "Vérifié via {0}", non_verifie: "Non vérifié via {0} : {1}",
+    obtenir: "Obtenir Tilo", copier: "Copier le code", copie: "Code copié : après l'installation, l'appli propose de le lire une fois.",
+    agir: "Pour contacter, voter ou suivre, il faut l'appli : agir demande une clé.", rien: "Cette page n'envoie rien : le point est dans le lien lui-même, vérifié dans votre navigateur.",
+    pas_de_point: "Ce lien ne contient pas de point Tilo.", invalide: "Ce point ne se vérifie pas : il a peut-être été modifié.",
+    promesses: ["Pas de publicité.", "Vos données restent sur votre téléphone.", "Des publications qui s'effacent après 7 jours."], cta: "Scannez pour voir, sans rien installer.",
+  },
+  it: {
+    titre: "Punto Tilo", signe: "Firmato da", empreinte: "Impronta (tre parole ricavate dalla chiave)", affiche: "Sul manifesto: {0}",
+    parrain: "Garantito/a da {0} (firma verificata)", inconnu: "In questo codice nessuno se ne fa garante. Aprilo in Tilo per sapere se conosci questa persona.",
+    signe_le: "Firmato il {0}", expire_le: "Scade il {0}", expire: "Scaduto il {0}", instantane: "Come firmato il {0}; nel frattempo può essere stato modificato o ritirato.",
+    zone: "Zona {0} (circa 5 km)", vente: "In vendita: CHF {0}", don: "Da regalare", pret: "Da prestare", perdu_animal: "Animale smarrito", trouve_animal: "Animale trovato",
+    perdu_objet: "Oggetto smarrito", trouve_objet: "Oggetto trovato", vitrine: "Vetrina di negozio", horaires: "Orari: {0}", lieu: "Luogo: {0}", ferme: "riservato ai membri",
+    question: "Domanda consultiva, chiusura il {0}", article: "Articolo (il testo completo è in Tilo)", photo: "C'è una foto: apri il punto in Tilo.",
+    lieux: { immeuble: "palazzo", sentier: "sentiero", cabane: "capanna", boite_a_livres: "casetta dei libri", pilier: "colonna pubblica", evenement: "festa", club: "club", autre: "luogo" },
+    verifier: "Verifica {0}", verification: "Verifica presso {0}… (interroga il sito di {0})", verifie: "Verificato tramite {0}", non_verifie: "Non verificato tramite {0}: {1}",
+    obtenir: "Scarica Tilo", copier: "Copia il codice", copie: "Codice copiato: dopo l'installazione, l'app propone di leggerlo una volta.",
+    agir: "Per contattare, votare o seguire serve l'app: agire richiede una chiave.", rien: "Questa pagina non invia nulla: il punto è nel link stesso, verificato nel tuo browser.",
+    pas_de_point: "Questo link non contiene un punto Tilo.", invalide: "Questo punto non si verifica: forse è stato modificato.",
+    promesses: ["Nessuna pubblicità.", "I tuoi dati restano sul tuo telefono.", "Post che svaniscono dopo 7 giorni."], cta: "Scansiona per vedere, senza installare nulla.",
+  },
+  de: {
+    titre: "Tilo-Punkt", signe: "Signiert von", empreinte: "Fingerabdruck (drei Wörter aus dem Schlüssel)", affiche: "Auf dem Plakat: {0}",
+    parrain: "Verbürgt von {0} (Signatur geprüft)", inconnu: "In diesem Code bürgt niemand dafür. Öffne ihn in Tilo, um zu sehen, ob du diese Person kennst.",
+    signe_le: "Signiert am {0}", expire_le: "Läuft ab am {0}", expire: "Abgelaufen am {0}", instantane: "So signiert am {0}; seither kann er geändert oder zurückgezogen worden sein.",
+    zone: "Zone {0} (etwa 5 km)", vente: "Zu verkaufen: CHF {0}", don: "Zu verschenken", pret: "Zum Ausleihen", perdu_animal: "Tier vermisst", trouve_animal: "Tier gefunden",
+    perdu_objet: "Gegenstand verloren", trouve_objet: "Gegenstand gefunden", vitrine: "Ladenschaufenster", horaires: "Öffnungszeiten: {0}", lieu: "Ort: {0}", ferme: "nur für Mitglieder",
+    question: "Konsultative Frage, Schluss am {0}", article: "Artikel (der ganze Text ist in Tilo)", photo: "Dazu gibt es ein Foto: Öffne den Punkt in Tilo.",
+    lieux: { immeuble: "Haus", sentier: "Wanderweg", cabane: "Hütte", boite_a_livres: "Bücherschrank", pilier: "Litfasssäule", evenement: "Fest", club: "Verein", autre: "Ort" },
+    verifier: "{0} prüfen", verification: "Prüfung bei {0}… (dabei wird die Website von {0} abgefragt)", verifie: "Bestätigt über {0}", non_verifie: "Nicht bestätigt über {0}: {1}",
+    obtenir: "Tilo holen", copier: "Code kopieren", copie: "Code kopiert: Nach der Installation bietet die App an, ihn einmal zu lesen.",
+    agir: "Zum Kontaktieren, Abstimmen oder Folgen braucht es die App: Handeln braucht einen Schlüssel.", rien: "Diese Seite sendet nichts: Der Punkt steckt im Link selbst und wird in deinem Browser geprüft.",
+    pas_de_point: "Dieser Link enthält keinen Tilo-Punkt.", invalide: "Dieser Punkt lässt sich nicht prüfen: Vielleicht wurde er verändert.",
+    promesses: ["Keine Werbung.", "Deine Daten bleiben auf deinem Handy.", "Beiträge, die nach 7 Tagen verblassen."], cta: "Scannen und ansehen, ohne etwas zu installieren.",
+  },
+  gsw: {
+    titre: "Tilo-Punkt", signe: "Signiert vo", empreinte: "Fingerabdruck (drü Wörter us em Schlüssel)", affiche: "Uf em Plakat: {0}",
+    parrain: "Verbürgt vo {0} (Signatur prüeft)", inconnu: "I däm Code bürgt niemer defür. Mach ne i Tilo uf, zum gseh, öb du die Person kennsch.",
+    signe_le: "Signiert am {0}", expire_le: "Lauft ab am {0}", expire: "Abgloffe am {0}", instantane: "So signiert am {0}; sitdem chan er gänderet oder zruggzoge worde sii.",
+    zone: "Zone {0} (öppe 5 km)", vente: "Z verchaufe: CHF {0}", don: "Zum Verschänke", pret: "Zum Uslehne", perdu_animal: "Tier vermisst", trouve_animal: "Tier gfunde",
+    perdu_objet: "Öppis verlore", trouve_objet: "Öppis gfunde", vitrine: "Ladeschaufänschter", horaires: "Öffnigsziite: {0}", lieu: "Ort: {0}", ferme: "nume für Mitglieder",
+    question: "Konsultativi Frag, Schluss am {0}", article: "Artikel (de ganz Text isch i Tilo)", photo: "S het e Foto derzue: Mach de Punkt i Tilo uf.",
+    lieux: { immeuble: "Huus", sentier: "Wanderwäg", cabane: "Hütte", boite_a_livres: "Büecherchaschte", pilier: "Litfasssüüle", evenement: "Fescht", club: "Verein", autre: "Ort" },
+    verifier: "{0} prüefe", verification: "Prüefig bi {0}… (das fragt d Websiite vo {0} ab)", verifie: "Bestätigt über {0}", non_verifie: "Nöd bestätigt über {0}: {1}",
+    obtenir: "Tilo hole", copier: "Code kopiere", copie: "Code kopiert: Nach de Installation bietet d App a, ne eimal z läse.",
+    agir: "Zum Kontaktiere, Abstimme oder Folge bruchts d App: Handle bruucht en Schlüssel.", rien: "Die Siite schickt nüt: De Punkt isch im Link sälber und wird i dim Browser prüeft.",
+    pas_de_point: "Dä Link het kein Tilo-Punkt.", invalide: "Dä Punkt laat sich nöd prüefe: Villicht isch er veränderet worde.",
+    promesses: ["Kei Wärbig.", "Dini Date bliibed uf dim Handy.", "Biiträg, wo nach 7 Täg verblassed."], cta: "Scanne und luege, ohni öppis z installiere.",
+  },
+  en: {
+    titre: "Tilo point", signe: "Signed by", empreinte: "Fingerprint (three words derived from the key)", affiche: "On the poster: {0}",
+    parrain: "Sponsored by {0} (signature checked)", inconnu: "Nobody vouches for them in this code. Open it in Tilo to see whether you know this person.",
+    signe_le: "Signed on {0}", expire_le: "Expires on {0}", expire: "Expired on {0}", instantane: "As signed on {0}; it may have been updated or withdrawn since.",
+    zone: "Zone {0} (about 5 km)", vente: "For sale: CHF {0}", don: "Free to take", pret: "To lend", perdu_animal: "Lost pet", trouve_animal: "Found animal",
+    perdu_objet: "Lost item", trouve_objet: "Found item", vitrine: "Shop window", horaires: "Opening hours: {0}", lieu: "Place: {0}", ferme: "members only",
+    question: "Consultative question, closes on {0}", article: "Article (the full text is in Tilo)", photo: "It comes with a photo: open the point in Tilo.",
+    lieux: { immeuble: "building", sentier: "trail", cabane: "hut", boite_a_livres: "book box", pilier: "public pillar", evenement: "fete", club: "club", autre: "place" },
+    verifier: "Check {0}", verification: "Checking with {0}… (this asks {0}'s website)", verifie: "Verified via {0}", non_verifie: "Not verified via {0}: {1}",
+    obtenir: "Get Tilo", copier: "Copy the code", copie: "Code copied: after installing, the app offers to read it once.",
+    agir: "To contact, vote or follow you need the app: acting needs a key.", rien: "This page sends nothing: the point is in the link itself, checked in your browser.",
+    pas_de_point: "This link holds no Tilo point.", invalide: "This point does not verify: it may have been altered.",
+    promesses: ["No ads.", "Your data stays on your phone.", "Posts that fade after 7 days."], cta: "Scan to look, nothing to install.",
+  },
+  es: {
+    titre: "Punto Tilo", signe: "Firmado por", empreinte: "Huella (tres palabras sacadas de la clave)", affiche: "En el cartel: {0}",
+    parrain: "Avalado/a por {0} (firma comprobada)", inconnu: "En este código nadie lo avala. Ábrelo en Tilo para saber si conoces a esta persona.",
+    signe_le: "Firmado el {0}", expire_le: "Caduca el {0}", expire: "Caducó el {0}", instantane: "Tal como se firmó el {0}; puede haberse modificado o retirado desde entonces.",
+    zone: "Zona {0} (unos 5 km)", vente: "Se vende: CHF {0}", don: "Se regala", pret: "Se presta", perdu_animal: "Animal perdido", trouve_animal: "Animal encontrado",
+    perdu_objet: "Objeto perdido", trouve_objet: "Objeto encontrado", vitrine: "Escaparate de tienda", horaires: "Horario: {0}", lieu: "Lugar: {0}", ferme: "solo para miembros",
+    question: "Pregunta consultiva, cierre el {0}", article: "Artículo (el texto completo está en Tilo)", photo: "Lleva una foto: abre el punto en Tilo.",
+    lieux: { immeuble: "edificio", sentier: "sendero", cabane: "refugio", boite_a_livres: "caja de libros", pilier: "columna pública", evenement: "fiesta", club: "club", autre: "lugar" },
+    verifier: "Comprobar {0}", verification: "Comprobando con {0}… (esto consulta el sitio de {0})", verifie: "Verificado a través de {0}", non_verifie: "No verificado a través de {0}: {1}",
+    obtenir: "Conseguir Tilo", copier: "Copiar el código", copie: "Código copiado: tras instalarla, la app propone leerlo una vez.",
+    agir: "Para contactar, votar o seguir hace falta la app: actuar requiere una clave.", rien: "Esta página no envía nada: el punto está en el propio enlace y se comprueba en tu navegador.",
+    pas_de_point: "Este enlace no contiene ningún punto Tilo.", invalide: "Este punto no se puede comprobar: quizá lo han modificado.",
+    promesses: ["Sin publicidad.", "Tus datos se quedan en tu teléfono.", "Publicaciones que se borran a los 7 días."], cta: "Escanea para ver, sin instalar nada.",
+  },
+};
+const NOMS = { fr: "Français", it: "Italiano", de: "Deutsch", gsw: "Schwiizerdütsch", en: "English", es: "Español" };
+const OBTENIR = "https://github.com/GA3Dtech/Tilo";
+
+function langueInitiale() {
+  try { const s = localStorage.getItem("tilo-langue"); if (s && T[s]) return s; } catch (_) {}
+  const n = (navigator.language || "fr").toLowerCase();
+  if (n === "gsw" || n.startsWith("de-ch")) return "gsw";
+  const b = n.split("-")[0];
+  return T[b] ? b : "fr";
+}
+let L = langueInitiale();
+const tr = (cle, ...v) => (T[L][cle] ?? T.fr[cle]).replace(/\{(\d)\}/g, (_, i) => v[+i]);
+const date = (ms) => new Date(ms).toLocaleDateString(L === "gsw" ? "de-CH" : L, { day: "numeric", month: "long", year: "numeric" });
+const el = (balise, attrs = {}, ...enfants) => {
+  const e = document.createElement(balise);
+  for (const [k, v] of Object.entries(attrs)) k === "class" ? (e.className = v) : e.setAttribute(k, v);
+  for (const c of enfants) if (c != null) e.append(c);
+  return e;
+};
+
+function genre(g) {
+  switch (g.type) {
+    case "annonce": return g.pret ? tr("pret") : g.prix_centimes != null ? tr("vente", (g.prix_centimes / 100).toFixed(2)) : tr("don");
+    case "recherche": return tr((g.perdu ? "perdu_" : "trouve_") + (g.animal ? "animal" : "objet"));
+    case "vitrine": return tr("vitrine") + (g.horaires ? " · " + tr("horaires", g.horaires) : "");
+    case "lieu": return tr("lieu", T[L].lieux[g.lieu] ?? g.lieu) + (g.ferme ? " · " + tr("ferme") : "");
+    case "question": return tr("question", date(g.cloture));
+    case "article": return tr("article");
+  }
+  return "";
+}
+
+function afficher() {
+  document.documentElement.lang = L;
+  document.title = tr("titre");
+  const contenu = document.getElementById("contenu");
+  contenu.replaceChildren();
+  const r = JSON.parse(lire_point(location.href, L));
+  if (!r.ok) {
+    const sans = !location.hash.includes("pt1.");
+    contenu.append(el("h1", {}, tr("titre")), el("p", { class: "bandeau rouge" }, sans ? tr("pas_de_point") : tr("invalide")));
+  } else {
+    const p = r.point, s = r.signataire;
+    // The signer card comes first (anti fake sticker).
+    const carte = el("section", { class: "carte prudence" },
+      el("div", { class: "doux" }, tr("signe")),
+      el("div", { class: "nom" }, s.nom),
+      el("div", { class: "mots", title: tr("empreinte") }, s.mots.join(" · ")),
+      s.mots.join() !== s.mots_affiche.join() ? el("div", { class: "doux" }, tr("affiche", s.mots_affiche.join(" · "))) : null,
+      ...(s.parrains.length ? s.parrains.map((x) => el("div", {}, tr("parrain", x.nom))) : [el("div", { class: "doux" }, tr("inconnu"))]),
+    );
+    if (p.domaine) {
+      const b = el("button", {}, tr("verifier", p.domaine));
+      const res = el("div", { class: "doux" });
+      b.onclick = async () => {
+        res.textContent = tr("verification", p.domaine);
+        try {
+          const rep = await fetch(url_tilo_json(p.domaine), { redirect: "error", credentials: "omit", referrerPolicy: "no-referrer" });
+          const v = JSON.parse(verifier_domaine(await rep.text(), p.domaine, s.cle));
+          res.textContent = v.ok ? tr("verifie", p.domaine) : tr("non_verifie", p.domaine, v.erreur);
+          if (v.ok) carte.classList.remove("prudence");
+        } catch (e) {
+          res.textContent = tr("non_verifie", p.domaine, String(e));
+        }
+      };
+      carte.append(b, res);
+    }
+    contenu.append(carte);
+    const point = el("section", { class: "point" },
+      el("h1", {}, p.titre),
+      el("p", { class: "doux" }, genre(p.genre)),
+      p.texte ? el("p", {}, p.texte) : null,
+    );
+    if (p.genre.type === "question") point.append(el("ul", { class: "options" }, ...p.genre.options.map((o) => el("li", {}, o))));
+    if (p.photo) point.append(el("p", { class: "doux" }, tr("photo")));
+    point.append(
+      el("p", { class: p.expire ? "bandeau rouge" : "doux" }, p.expire ? tr("expire", date(p.expire_le)) : tr("signe_le", date(p.signe_le)) + " · " + tr("expire_le", date(p.expire_le))),
+      el("p", { class: "doux" }, tr("instantane", date(p.signe_le))),
+      el("p", { class: "doux" }, tr("zone", p.zone)),
+    );
+    contenu.append(point);
+    const copier = el("button", {}, tr("copier"));
+    const note = el("p", { class: "doux" });
+    copier.onclick = async () => {
+      try { await navigator.clipboard.writeText(location.href); note.textContent = tr("copie"); } catch (_) {}
+    };
+    contenu.append(el("div", { class: "boutons" }, el("a", { class: "bouton principal", href: OBTENIR, rel: "noopener noreferrer" }, tr("obtenir")), copier), note, el("p", { class: "doux" }, tr("agir")));
+  }
+  const ul = document.getElementById("promesses");
+  ul.replaceChildren(...T[L].promesses.map((x) => el("li", {}, x)));
+  document.getElementById("discret").textContent = tr("rien");
+}
+
+const choix = document.getElementById("langue");
+for (const [code, nom] of Object.entries(NOMS)) choix.append(el("option", { value: code }, nom));
+choix.value = L;
+choix.onchange = () => { L = choix.value; try { localStorage.setItem("tilo-langue", L); } catch (_) {} afficher(); };
+addEventListener("hashchange", afficher);
+await init();
+afficher();
+</script>
+</body>
+</html>

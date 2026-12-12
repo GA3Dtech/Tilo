@@ -49,6 +49,8 @@ pub enum Lien {
     ViaSujet(String),
     /// Not a contact: a neighbour, published "around me" (`à la ronde`) near my home.
     ViaQuartier,
+    /// Not a contact: published in the channel of a Tilo point I follow (its title).
+    ViaPoint(String),
     Inconnu,
 }
 
@@ -320,6 +322,7 @@ impl Compte {
             genre: crate::Genre::Post,
         };
         self.verifier_pas_bloque()?;
+        self.verifier_publication_point(&brouillon.audience)?;
         let post = Post::creer(&self.identite, self.prochaine_sequence()?, brouillon)?;
         self.enregistrer_le_mien(&post, Statut::Actif)?;
         self.gagner(crate::score::Action::Publier)?;
@@ -591,6 +594,13 @@ impl Compte {
                 parrains: vec![],
             });
         }
+        if let Some(titre) = self.point_du_post(racine)? {
+            let parrains = self.memo_inconnu(&auteur)?.map(|a| a.parrains).unwrap_or_default();
+            return Ok(Confiance {
+                lien: Lien::ViaPoint(titre),
+                parrains,
+            });
+        }
         if let Some(brut) = self.depot.reglage(&cle_auteur_sujet(&auteur))? {
             if let Ok(a) = postcard::from_bytes::<AuteurDeSujet>(&brut) {
                 // How this post arrived: a topic I follow, otherwise the neighbourhood.
@@ -664,6 +674,7 @@ impl Compte {
                 supprimes += 1;
             }
         }
+        supprimes += self.purger_points()?;
         Ok(supprimes)
     }
 

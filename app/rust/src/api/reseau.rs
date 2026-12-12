@@ -545,6 +545,7 @@ fn audience(cercles: Vec<CercleVue>, rayon_km: Option<u16>, sujets: &[String]) -
         cercles: liste,
         rayon_km,
         sujets: sujets.iter().map(|s| noyau::normaliser_sujet(s)).collect(),
+        points: vec![],
     })
 }
 
@@ -664,7 +665,7 @@ async fn synchroniser_interne() -> Result<u32> {
     Ok(noeud.synchroniser().await? as u32)
 }
 
-fn avec_noeud<T>(f: impl FnOnce(&Noeud) -> Result<T>) -> Result<T> {
+pub(crate) fn avec_noeud<T>(f: impl FnOnce(&Noeud) -> Result<T>) -> Result<T> {
     f(NOEUD.get().ok_or_else(|| anyhow!("nœud non démarré"))?)
 }
 
@@ -688,6 +689,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
                 Lien::ConnuVia(nom) => ("via", Some(nom)),
                 Lien::ViaSujet(sujet) => ("sujet", Some(sujet)),
                 Lien::ViaQuartier => ("quartier", None),
+                Lien::ViaPoint(titre) => ("point", Some(titre)),
                 Lien::Inconnu => ("inconnu", None),
             };
             (code.to_string(), nom, conf.parrains)
