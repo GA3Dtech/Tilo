@@ -41,6 +41,13 @@ Future<Profil> restaurerCompte(
 /// Minimum length of a backup passphrase.
 int phraseMin() => RustLib.instance.api.crateApiReseauPhraseMin();
 
+/// Is this passphrase strong enough for a new backup? (length, words, variety)
+bool phraseAssezForte({required String phrase}) =>
+    RustLib.instance.api.crateApiReseauPhraseAssezForte(phrase: phrase);
+
+/// A strong passphrase to write down (six pronounceable groups, about 75 bits).
+String proposerPhrase() => RustLib.instance.api.crateApiReseauProposerPhrase();
+
 /// Your invitation, to display as a QR code.
 Future<String> monInvitation() =>
     RustLib.instance.api.crateApiReseauMonInvitation();

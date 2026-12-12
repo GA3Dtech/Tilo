@@ -19,6 +19,12 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   votation's audience; at closing they sign the list of the ballots counted (`ResultatSigne`,
   context `tilo/resultat/1`, new field `resultats` in the sync response). Others count only the
   listed ballots, and a voter whose ballot was left out sees a warning (app and demo).
+- **Stronger backups** (P1-5): format `TILO-SAUVEGARDE-2` writes its Argon2id parameters in
+  the header (64 MiB, 3 iterations, 1 lane; forged costly headers are refused); weak
+  passphrases are refused (16 characters and 3 words at least) and the app can propose a
+  generated one. Format 1 backups are still read.
+- **Exact-position sharing expires** after 30 days and must be confirmed again (P1-6);
+  `qui_voit_ma_position` lists who sees it; stopping is silent for the others.
 - **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
   protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
   `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new

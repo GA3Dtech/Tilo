@@ -401,7 +401,7 @@ pub const TEXTES: &[Entree] = &[
         "Sin copia de seguridad. Sin ella (ni nodo personal), perder el teléfono significa perder los contactos.",
     ]),
     ("Sauvegarde chiffrée enregistrée sur la clé USB (simulée).", ["Backup cifrato salvato sulla chiavetta USB (simulata).", "Verschlüsselte Sicherung auf dem USB-Stick gespeichert (simuliert).", "Verschlüsslet Sicherig ufem USB-Stick gspeicheret (simuliert).", "Encrypted backup saved to the USB key (simulated).", "Copia cifrada guardada en la llave USB (simulada)."]),
-    ("Phrase secrète (8 caractères ou plus)", ["Frase segreta (almeno 8 caratteri)", "Geheime Passphrase (mindestens 8 Zeichen)", "Gheimi Passphrase (mindestens 8 Zeiche)", "Secret passphrase (8 characters or more)", "Frase secreta (8 caracteres o más)"]),
+    ("Phrase secrète (16 caractères et 3 mots ou plus)", ["Frase segreta (almeno 16 caratteri e 3 parole)", "Geheime Passphrase (mindestens 16 Zeichen und 3 Wörter)", "Gheimi Passphrase (mindestens 16 Zeiche und 3 Wörter)", "Secret passphrase (16 characters and 3 words or more)", "Frase secreta (16 caracteres y 3 palabras o más)"]),
     ("Phrase secrète", ["Frase segreta", "Geheime Passphrase", "Gheimi Passphrase", "Secret passphrase", "Frase secreta"]),
     ("Sauvegarder", ["Salva backup", "Sichern", "Sichere", "Back up", "Guardar copia"]),
     ("Télécharger le fichier chiffré", ["Scarica il file cifrato", "Verschlüsselte Datei herunterladen", "Verschlüsslet Datei abelade", "Download the encrypted file", "Descargar el archivo cifrado"]),

@@ -1570,6 +1570,27 @@ const Map<String, List<String>> _traductions = {
     'Your ballot is missing from the author\'s signed result: it was not counted.',
     'Tu papeleta falta en el resultado firmado por el autor: no se ha contado.'
   ],
+  'Au moins {0} caractères et 3 mots': [
+    'Almeno {0} caratteri e 3 parole',
+    'Mindestens {0} Zeichen und 3 Wörter',
+    'Mindestens {0} Zeiche und 3 Wörter',
+    'At least {0} characters and 3 words',
+    'Al menos {0} caracteres y 3 palabras'
+  ],
+  'Proposer une phrase': [
+    'Proponi una frase',
+    'Passphrase vorschlagen',
+    'Passphrase vorschlah',
+    'Suggest a passphrase',
+    'Proponer una frase'
+  ],
+  'Notez-la sur papier : sans elle, la sauvegarde est illisible.': [
+    'Annotala su carta: senza di essa il backup è illeggibile.',
+    'Schreiben Sie sie auf Papier: Ohne sie ist die Sicherung unlesbar.',
+    'Schriibed Sie s uf Papier: Ohni sie isch d Sicherig nöd läsbar.',
+    'Write it down on paper: without it, the backup cannot be read.',
+    'Anótala en papel: sin ella, la copia de seguridad es ilegible.'
+  ],
   'Glissez pour remonter la rue.': [
     'Scorri per risalire la via.',
     'Wischen Sie, um die Gasse entlangzugehen.',

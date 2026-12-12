@@ -203,6 +203,18 @@ pub fn phrase_min() -> u32 {
     noyau::sauvegarde::PHRASE_MIN as u32
 }
 
+/// Is this passphrase strong enough for a new backup? (length, words, variety)
+#[flutter_rust_bridge::frb(sync)]
+pub fn phrase_assez_forte(phrase: String) -> bool {
+    noyau::sauvegarde::verifier_phrase(&phrase).is_ok()
+}
+
+/// A strong passphrase to write down (six pronounceable groups, about 75 bits).
+#[flutter_rust_bridge::frb(sync)]
+pub fn proposer_phrase() -> String {
+    noyau::sauvegarde::phrase_generee()
+}
+
 fn lancer(compte: Compte, dossier: PathBuf) -> Result<Profil> {
     if NOEUD.get().is_some() {
         // UI hot reload: the node is already running.

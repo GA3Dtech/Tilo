@@ -2134,7 +2134,7 @@ fn Profil(personne: usize) -> impl IntoView {
                             etat.informer(t("Sauvegarde chiffrée enregistrée sur la clé USB (simulée)."), false);
                         }
                     }>
-                        <input type="password" placeholder=t("Phrase secrète (8 caractères ou plus)") aria-label=t("Phrase secrète") autocomplete="off" prop:value=move || phrase.get() on:input=move |ev| phrase.set(event_target_value(&ev)) />
+                        <input type="password" placeholder=t("Phrase secrète (16 caractères et 3 mots ou plus)") aria-label=t("Phrase secrète") autocomplete="off" prop:value=move || phrase.get() on:input=move |ev| phrase.set(event_target_value(&ev)) />
                         <button type="submit">{t("Sauvegarder")}</button>
                     </form>
                     {move || fichier.get().map(|url| view! {
