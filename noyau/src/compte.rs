@@ -124,6 +124,7 @@ impl Compte {
         }
         let mut parrainages = invitation.parrainages.clone();
         parrainages.retain(|p| p.verifier().is_ok() && p.contenu.filleul == invitation.cle);
+        let nouveau = self.depot.contact(&invitation.cle)?.is_none();
         let mut contact = self.depot.contact(&invitation.cle)?.unwrap_or_else(|| {
             let mut c = Contact::nouveau(invitation.cle, invitation.nom.clone(), invitation.zone.clone());
             c.groupe = Some(Groupe::Connaissances);
@@ -141,7 +142,11 @@ impl Compte {
                 contact.parrainages.push(p);
             }
         }
-        self.depot.enregistrer_contact(&contact)
+        self.depot.enregistrer_contact(&contact)?;
+        if nouveau {
+            self.noter_ajout_contact(&invitation.cle)?;
+        }
+        Ok(())
     }
 
     /// Files a contact in a group, at the desired level (1 = close).
@@ -152,7 +157,8 @@ impl Compte {
         let mut contact = self.depot.contact(cle)?.ok_or(Erreur::AuteurInconnu)?;
         contact.groupe = groupe;
         contact.niveau = niveau;
-        self.depot.enregistrer_contact(&contact)
+        self.depot.enregistrer_contact(&contact)?;
+        self.noter_contact_classe(cle)
     }
 
     /// Adds a contact known online (via a topic), after acceptance on both sides.
@@ -275,6 +281,7 @@ impl Compte {
     }
 
     pub fn retirer_contact(&mut self, cle: &CleAuteur) -> Resultat<()> {
+        self.oublier_notes_contact(cle)?;
         self.depot.retirer_contact(cle)
     }
 

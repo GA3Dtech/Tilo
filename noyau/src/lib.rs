@@ -11,6 +11,7 @@ pub mod canaux;
 pub mod compte;
 pub mod depot;
 pub mod erreur;
+pub mod etiquettes;
 pub mod geohash;
 pub mod horloge;
 pub mod identite;

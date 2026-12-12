@@ -75,6 +75,12 @@ pub const DECODAGE_MEMOIRE_MAX: u64 = 256 * 1024 * 1024;
 pub const DUREE_LIAISON_COMPLET_MAX_MS: u64 = 7 * 24 * 3600 * 1000;
 pub const DUREE_LIAISON_LECTURE_MAX_MS: u64 = 30 * 24 * 3600 * 1000;
 
+/// Private hashtags on a contact (Pro and Acquaintances only): how many, how long.
+pub const ETIQUETTES_PAR_CONTACT_MAX: usize = 10;
+pub const ETIQUETTE_MAX_CARACTERES: usize = 30;
+/// "Recent contacts": added during this window.
+pub const CONTACTS_RECENTS_MS: u64 = 30 * 24 * 3600 * 1000;
+
 /// Sharing my exact position with family expires after this and must be confirmed again
 /// (security brief P1-6: against coercive control, a share is never forgotten "on").
 pub const PARTAGE_POSITION_DUREE_MS: u64 = 30 * 24 * 3600 * 1000;
