@@ -798,7 +798,8 @@ pub(crate) mod tests {
 
         // A verdict from a key outside the jury.
         let mut e = d.clone();
-        e.verdicts[0] = Verdict::creer(&gens[15], d.id(), Choix::Retirer, post.contenu.horodatage + 1).unwrap();
+        let dehors = Identite::generer("Dehors", 46.5, 6.6).unwrap();
+        e.verdicts[0] = Verdict::creer(&dehors, d.id(), Choix::Retirer, post.contenu.horodatage + 1).unwrap();
         assert!(e.verifier().is_err());
 
         // A juror beyond the cut-off.

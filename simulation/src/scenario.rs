@@ -1,10 +1,10 @@
 //! The guided tour: twenty steps showing each idea of the concept in action.
 //! Used by the web demo and by the tests (the same scenario, verified on every build).
 
-use noyau::{Audience, Erreur, Groupe, Resultat};
+use noyau::{Audience, Choix, Erreur, Groupe, IssueSignalement, Motif, Resultat};
 
 use crate::qui::*;
-use crate::{Monde, Vote, JOUR, MINUTE};
+use crate::{Monde, HEURE, JOUR, MINUTE};
 
 /// Secret phrase of Emma's backup in the tour.
 pub const PHRASE_EMMA: &str = "tilleul en fleur";
@@ -21,9 +21,28 @@ fn post(m: &Monde, personne: usize, debut: &str) -> Resultat<String> {
         .ok_or_else(|| Erreur::Refus(format!("post « {debut}… » introuvable : recommencez la visite")))
 }
 
-fn dossier(m: &Monde, debut: &str) -> Resultat<usize> {
-    m.dossier_de(debut)
-        .ok_or_else(|| Erreur::Refus("dossier introuvable : recommencez la visite".into()))
+/// Lets the sealed mail reach the jurors of the post starting with `debut`, has `votes` of them
+/// choose `choix`, then waits for the decision (published after a random delay of at most
+/// 12 hours) to travel back.
+fn jury(m: &mut Monde, debut: &str, choix: Choix, votes: usize) -> Resultat<()> {
+    for _ in 0..4 {
+        m.avancer(10 * MINUTE);
+    }
+    let jures = m.jures_convoques(debut);
+    if jures.len() < votes {
+        return Err(Erreur::Refus("jury introuvable : recommencez la visite".into()));
+    }
+    for (p, id) in jures.into_iter().take(votes) {
+        m.juger(p, &id, choix.clone())?;
+    }
+    for _ in 0..4 {
+        m.avancer(10 * MINUTE);
+    }
+    m.avancer(12 * HEURE);
+    for _ in 0..3 {
+        m.avancer(10 * MINUTE);
+    }
+    Ok(())
 }
 
 pub const ETAPES: &[Etape] = &[
@@ -51,6 +70,8 @@ pub const ETAPES: &[Etape] = &[
         action: |m| {
             for p in [HUGO, FARID, GAELLE, DAVID] {
                 m.rencontrer(ALICE, p)?;
+            }
+            for p in [HUGO, FARID, GAELLE] {
                 m.parrainer(ALICE, p)?;
             }
             m.classer(ALICE, HUGO, Some(Groupe::Famille), 1)?;
@@ -236,23 +257,21 @@ pub const ETAPES: &[Etape] = &[
         },
     },
     Etape {
-        titre: "Signaler, et les parrains tranchent",
-        texte: "David rencontre Emma et Bob, puis publie un message qui vise tout un groupe. Emma le signale : il est suspendu partout, et le dossier \
-                part chez les parrains de David, Alice et Bob. Ils demandent une modification : David perd 10 points d'expérience. Il reformule, et le post revient.",
-        bouton: "Emma signale, les parrains votent",
+        titre: "Signaler, et un jury tiré au sort tranche",
+        texte: "David rencontre Emma et Bob, puis publie un message qui vise tout un groupe. Emma le signale : le post disparaît pour elle seule, \
+                personne d'autre n'est censuré sur un simple signalement. Trois personnes tirées au sort à deux rencontres de David, sans lien \
+                avec lui ni avec Emma, reçoivent le dossier par courrier scellé, sans savoir qui a signalé. Elles demandent une modification : \
+                la décision circule, vérifiable par tous, et David perd 10 points. Il reformule, et le post revient.",
+        bouton: "Emma signale, le jury tranche",
         action: |m| {
             m.rencontrer(DAVID, EMMA)?;
             m.rencontrer(DAVID, BOB)?;
-            m.parrainer(BOB, DAVID)?;
             m.publier(DAVID, "Les jeunes de la gare sont tous des vandales.", None, true, Audience::tous())?;
             m.avancer(10 * MINUTE);
             let id = post(m, EMMA, "Les jeunes de la gare")?;
-            m.signaler(EMMA, &id, "Généralise sur tout un groupe")?;
-            m.avancer(10 * MINUTE);
-            let n = dossier(m, "Les jeunes de la gare")?;
+            m.signaler(EMMA, &id, Motif::Haine, "Généralise sur tout un groupe")?;
             let proposition = "Décris ce qui s'est passé, sans viser tout le monde".to_string();
-            m.voter(ALICE, n, Vote::Modifier(proposition.clone()))?;
-            m.voter(BOB, n, Vote::Modifier(proposition))?;
+            jury(m, "Les jeunes de la gare", Choix::Modifier(proposition), 2)?;
             let id = post(m, DAVID, "Les jeunes de la gare")?;
             m.modifier(DAVID, &id, "Des tags sur l'abribus de la gare hier soir. Quelqu'un a vu quelque chose ?")?;
             m.avancer(10 * MINUTE);
@@ -261,9 +280,9 @@ pub const ETAPES: &[Etape] = &[
     },
     Etape {
         titre: "Un post déjà jugé n'est pas rejugé",
-        texte: "Carole rencontre David et Emma et râle contre les trottinettes. David la signale ; son parrain Bob juge le post acceptable. \
-                David re-signale : pas de nouveau procès, mais le post disparaît pour lui, et ses proches le voient marqué, sans pouvoir le relayer.",
-        bouton: "David signale deux fois",
+        texte: "Carole rencontre David et Emma et râle contre les trottinettes. David la signale ; un jury tiré au sort autour de Carole juge \
+                le post acceptable. Bob le signale à son tour : pas de nouveau procès, le post disparaît seulement pour lui. Un signalement ne peut pas faire taire quelqu'un.",
+        bouton: "David, puis Bob, signalent",
         action: |m| {
             m.regler_en_ligne(crate::Monde::telephone_de(CAROLE), true);
             m.rencontrer(CAROLE, DAVID)?;
@@ -271,12 +290,13 @@ pub const ETAPES: &[Etape] = &[
             m.publier(CAROLE, "Les trottinettes garées en travers du trottoir, ça suffit !", None, true, Audience::tous())?;
             m.avancer(10 * MINUTE);
             let id = post(m, DAVID, "Les trottinettes")?;
-            m.signaler(DAVID, &id, "Agressif")?;
-            let n = dossier(m, "Les trottinettes")?;
-            m.voter(BOB, n, Vote::Maintenir)?;
-            m.avancer(10 * MINUTE);
-            let id = post(m, DAVID, "Les trottinettes")?;
-            m.signaler(DAVID, &id, "Toujours agressif")?;
+            m.signaler(DAVID, &id, Motif::Harcelement, "Agressif")?;
+            jury(m, "Les trottinettes", Choix::Maintenir, 2)?;
+            let id = post(m, BOB, "Les trottinettes")?;
+            m.signaler(BOB, &id, Motif::Harcelement, "Toujours agressif").and_then(|issue| match issue {
+                IssueSignalement::DejaJuge(_) | IssueSignalement::DejaEnCours => Ok(()),
+                _ => Err(Erreur::Refus("le post aurait dû être déjà jugé".into())),
+            })?;
             m.avancer(10 * MINUTE);
             Ok(())
         },

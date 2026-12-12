@@ -546,14 +546,16 @@ impl Compte {
     /// Use this to look a post up by id.
     pub fn fil_complet(&self, limite: usize) -> Resultat<Vec<Post>> {
         let masques = self.depot.liste(Liste::Masques)?;
-        // Reported by me, or removed / to edit by a jury: hidden for me.
+        // Reported by me, or removed / to edit by a jury: hidden for me (my own posts stay
+        // in my feed, marked, so that I can edit them).
         let racines_masquees = self.racines_masquees()?;
+        let moi = self.cle();
         Ok(self
             .depot
             .posts(usize::MAX)?
             .into_iter()
             .filter(|p| !masques.contains(&p.contenu.auteur) && !masques.contains(&p.racine().contenu.auteur))
-            .filter(|p| !racines_masquees.contains(&p.racine().id()))
+            .filter(|p| p.racine().contenu.auteur == moi || !racines_masquees.contains(&p.racine().id()))
             .take(limite)
             .collect())
     }

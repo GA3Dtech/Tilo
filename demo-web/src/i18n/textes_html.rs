@@ -71,13 +71,6 @@ pub const TEXTES: &[Entree] = &[
         "Uf #rust oder #keramik z veröffentliche isch en Entscheid, es Thema z verfolge au. Dört begegnet mer Unbekannte, alli mit Gotte, und cha vorschlah, sich kennezlerne.",
         "Posting on #rust or #ceramics is a choice, and so is following a topic. You meet strangers there, all sponsored, and can offer to get acquainted.",
         "Publicar en #rust o #cerámica es una elección, y seguir un tema también. Allí te cruzas con desconocidos, todos con padrino, y puedes proponer conoceros."]),
-    ("Des parrains qui tranchent", ["Garanti che decidono", "Paten, die entscheiden", "Gotte, wo entscheided", "Sponsors who decide", "Padrinos que deciden"]),
-    ("Un post signalé est suspendu, puis jugé par les parrains de son auteur : maintenu, retiré ou à reformuler. Un post déjà jugé n'est pas rejugé, mais reste marqué dans le cercle de qui le signale.", [
-        "Un post segnalato viene sospeso, poi giudicato dai garanti del suo autore: mantenuto, rimosso o da riformulare. Un post già giudicato non viene rigiudicato, ma resta segnalato nella cerchia di chi lo segnala.",
-        "Ein gemeldeter Beitrag wird ausgesetzt und dann von den Paten seines Autors beurteilt: beibehalten, entfernt oder umzuformulieren. Ein bereits beurteilter Beitrag wird nicht erneut beurteilt, bleibt aber im Kreis der meldenden Person markiert.",
-        "En gmeldete Biitrag wird uusgsetzt und denn vo de Gotte vo sim Outor beurteilt: bhalte, entfernt oder umzformuliere. En scho beurteilte Biitrag wird nöd nomal beurteilt, blibt aber im Chreis vo däm, wo n gmeldet het, markiert.",
-        "A reported post is suspended, then judged by its author's sponsors: kept, removed or to be reworded. A post already judged is not judged again, but stays flagged in the circle of whoever reports it.",
-        "Una publicación denunciada se suspende y luego la juzgan los padrinos de su autor: se mantiene, se retira o se reformula. Una publicación ya juzgada no se vuelve a juzgar, pero queda marcada en el círculo de quien la denuncia."]),
     ("Léger et actuel", ["Leggero e attuale", "Leicht und aktuell", "Liecht und aktuell", "Light and current", "Ligero y actual"]),
     ("500 caractères, des photos ramenées à 150 Ko et des GIF de 6 secondes. Les posts expirent après 7 jours, sauf ceux de votre vitrine.", [
         "500 caratteri, foto ridotte a 150 KB e GIF di 6 secondi. I post scadono dopo 7 giorni, tranne quelli della tua vetrina.",
@@ -128,12 +121,6 @@ pub const TEXTES: &[Entree] = &[
         "The browser links to the phone through a QR code and a six-digit fingerprint. It keeps nothing: every action is a signed order that the phone checks and carries out.",
         "El navegador se enlaza con el teléfono mediante un código QR y una huella de seis cifras. No guarda nada: cada acción es una orden firmada que el teléfono verifica y ejecuta."]),
     ("Des juges indépendants", ["Giudici indipendenti", "Unabhängige Richter", "Unabhängigi Richter", "Independent judges", "Jueces independientes"]),
-    ("Un parrain que l'auteur parraine en retour ne juge pas son filleul. Sans parrain indépendant, un jury extérieur prend le dossier.", [
-        "Un garante che l'autore garantisce a sua volta non giudica il proprio pupillo. Senza un garante indipendente, subentra una giuria esterna.",
-        "Ein Pate, den der Autor im Gegenzug selbst betreut, urteilt nicht über sein Patenkind. Ohne unabhängigen Paten übernimmt eine externe Jury den Fall.",
-        "En Götti, wo de Outor im Gägezug sälber betreut, urteilt nöd über sis Gottechind. Ohni unabhängige Götti übernimmt en externi Jury de Fall.",
-        "A sponsor whom the author sponsors in return does not judge their own sponsee. With no independent sponsor, an outside jury takes the case.",
-        "Un padrino al que el autor apadrina a su vez no juzga a su ahijado. Sin padrino independiente, un jurado externo se hace cargo del caso."]),
     ("Prototype 0.4 · code ouvert prévu sous licence AGPL-3.0 · simulation compilée de Rust en WebAssembly, interface en Leptos. Les huit personnes et leurs messages sont fictifs.", [
         "Prototipo 0.4 · codice aperto previsto con licenza AGPL-3.0 · simulazione compilata da Rust in WebAssembly, interfaccia in Leptos. Le otto persone e i loro messaggi sono fittizi.",
         "Prototyp 0.4 · offener Code unter AGPL-3.0-Lizenz geplant · Simulation von Rust nach WebAssembly kompiliert, Oberfläche in Leptos. Die acht Personen und ihre Nachrichten sind fiktiv.",
@@ -142,4 +129,19 @@ pub const TEXTES: &[Entree] = &[
         "Prototipo 0.4 · código abierto previsto bajo licencia AGPL-3.0 · simulación compilada de Rust a WebAssembly, interfaz en Leptos. Las ocho personas y sus mensajes son ficticios."]),
     ("Cette démo a besoin de JavaScript et de WebAssembly.", ["Questa demo richiede JavaScript e WebAssembly.", "Diese Demo benötigt JavaScript und WebAssembly.", "Die Demo bruucht JavaScript und WebAssembly.", "This demo needs JavaScript and WebAssembly.", "Esta demo necesita JavaScript y WebAssembly."]),
     ("Chargement de la simulation (le cœur Rust compilé en WebAssembly)…", ["Caricamento della simulazione (il cuore Rust compilato in WebAssembly)…", "Simulation wird geladen (der Rust-Kern, zu WebAssembly kompiliert)…", "D Simulation wird glade (de Rust-Chern, uf WebAssembly kompiliert)…", "Loading the simulation (the Rust core compiled to WebAssembly)…", "Cargando la simulación (el núcleo Rust compilado a WebAssembly)…"]),
+    ("Un jury tiré au sort", ["Una giuria estratta a sorte", "Eine ausgeloste Jury", "E usgloosti Jury", "A jury drawn by lot", "Un jurado sorteado"]),
+    ("Un post signalé disparaît pour qui le signale, puis cinq personnes tirées au sort à deux rencontres de l'auteur le jugent : maintenu, retiré ou à reformuler. La décision est vérifiable par tous et ne nomme jamais qui a signalé.", [
+        "Un post segnalato sparisce per chi lo segnala, poi cinque persone estratte a sorte a due incontri dall'autore lo giudicano: mantenuto, rimosso o da riformulare. La decisione è verificabile da tutti e non nomina mai chi ha segnalato.",
+        "Ein gemeldeter Beitrag verschwindet für die meldende Person, dann beurteilen ihn fünf Personen, ausgelost zwei Begegnungen vom Autor entfernt: beibehalten, entfernt oder umzuformulieren. Die Entscheidung ist für alle überprüfbar und nennt nie, wer gemeldet hat.",
+        "En gmeldete Bitrag verschwindet für die, wo ne meldet, denn beurteiled ne füf Persone, usgloost zwöi Begegnige vom Autor ewäg: bhalte, entfernt oder umzformuliere. D Entscheidig isch für alli überprüefbar und nennt nie, wer gmeldet hät.",
+        "A reported post disappears for whoever reports it, then five people drawn by lot two meetings away from the author judge it: kept, removed or to reword. The decision is verifiable by everyone and never names who reported.",
+        "Una publicación denunciada desaparece para quien la denuncia, y luego cinco personas sorteadas a dos encuentros del autor la juzgan: mantenida, retirada o a reformular. La decisión es verificable por todos y nunca nombra a quien denunció.",
+    ]),
+    ("Ni les proches de l'auteur, ni ses parrains, ni ceux de qui signale ne sont tirés au sort. Trop peu de gens indépendants autour : pas de jury, et personne n'est sanctionné.", [
+        "Né i vicini dell'autore, né i suoi garanti, né quelli di chi segnala vengono estratti. Troppo poche persone indipendenti attorno: nessuna giuria, e nessuno viene sanzionato.",
+        "Weder die Nahestehenden des Autors noch seine Bürgen noch die der meldenden Person werden ausgelost. Zu wenige Unabhängige ringsum: keine Jury, und niemand wird bestraft.",
+        "Weder d Nöchste vom Autor no sini Bürge no die vo dere Person, wo meldet, werded usgloost. Z wenig Unabhängigi rundum: kei Jury, und niemer wird bestraft.",
+        "Neither the author's close contacts, nor their sponsors, nor those of the reporter are drawn. Too few independent people around: no jury, and nobody is sanctioned.",
+        "Ni los allegados del autor, ni sus padrinos, ni los de quien denuncia son sorteados. Demasiado pocas personas independientes alrededor: no hay jurado, y nadie es sancionado.",
+    ]),
 ];
