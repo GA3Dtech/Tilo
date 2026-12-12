@@ -51,6 +51,9 @@ pub enum Lien {
     ViaQuartier,
     /// Not a contact: published in the channel of a Tilo point I follow (its title).
     ViaPoint(String),
+    /// Passage contact (`passage.rs`): a stranger I exchange with about this point. Nobody I
+    /// know vouches for them; it expires unless we meet.
+    Passage { point: crate::IdPoint },
     Inconnu,
 }
 
@@ -675,6 +678,7 @@ impl Compte {
             }
         }
         supprimes += self.purger_points()?;
+        supprimes += self.purger_passages()?;
         Ok(supprimes)
     }
 

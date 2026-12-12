@@ -690,6 +690,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
                 Lien::ViaSujet(sujet) => ("sujet", Some(sujet)),
                 Lien::ViaQuartier => ("quartier", None),
                 Lien::ViaPoint(titre) => ("point", Some(titre)),
+                Lien::Passage { .. } => ("passage", None),
                 Lien::Inconnu => ("inconnu", None),
             };
             (code.to_string(), nom, conf.parrains)

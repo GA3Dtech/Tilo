@@ -1899,6 +1899,7 @@ fn formater_confiance(c: &noyau::Confiance) -> String {
         Lien::ViaSujet(s) => format!("Inconnu·e · via #{s}{parrains}"),
         Lien::ViaQuartier => format!("Voisin·e · via « Autour de moi »{parrains}"),
         Lien::ViaPoint(t) => format!("Inconnu·e · via le point « {t} »{parrains}"),
+        Lien::Passage { .. } => "Contact de passage : vous ne connaissez pas cette personne".into(),
         Lien::Inconnu => "Inconnu·e".into(),
     }
 }

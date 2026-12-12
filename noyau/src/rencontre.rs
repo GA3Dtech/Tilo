@@ -629,6 +629,7 @@ impl Compte {
         contact.rencontre_en_vrai = true;
         self.depot.enregistrer_contact(&contact)?;
         self.oublier_attente(&autre)?;
+        self.passage_rencontre(&autre)?;
 
         self.depot.definir_reglage(&crate::compte::cle_auteur_sujet(&autre), None)
     }

@@ -22,6 +22,7 @@ pub mod limites;
 pub mod media;
 pub mod messages;
 pub mod mots;
+pub mod passage;
 pub mod pilotage;
 pub mod points;
 pub mod points_compte;
@@ -49,6 +50,7 @@ pub use identite::{CleAuteur, Identite, Invitation, Parrainage};
 pub use langue::Langue;
 pub use media::{Media, TypeMedia};
 pub use messages::{Conversation, MessageDirect};
+pub use passage::{ContactPassage, MessagePassage, Recu, VotesPoint};
 pub use pilotage::{ClientPilote, Commande, DemandeLiaison, Droits, OrdreSigne, ReponsePilote};
 pub use points::{
     BrouillonPoint, FormatQr, GenreLieu, GenrePoint, IdPoint, MotifRetrait, Point, PointPartage, QuoiRecherche,
