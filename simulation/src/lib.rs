@@ -201,6 +201,15 @@ pub struct VueContact {
     pub en_pause: bool,
     pub masque: bool,
     pub restreint: bool,
+    /// My private hashtags on them (Pro and Acquaintances only).
+    pub etiquettes: Vec<String>,
+    pub etiquetable: bool,
+    /// When they were added (simulated milliseconds), if known.
+    pub ajoute_le: Option<u64>,
+    /// Added during the last 30 days.
+    pub recent: bool,
+    /// Never filed by hand yet.
+    pub a_classer: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -591,6 +600,22 @@ impl Monde {
     pub fn classer(&mut self, personne: usize, cible: usize, groupe: Option<Groupe>, niveau: u8) -> Resultat<()> {
         let cle = self.compte(cible).cle();
         self.compte_mut(personne).classer(&cle, groupe, niveau)
+    }
+
+    /// `personne` sets private hashtags on `cible` (Pro or Acquaintances only).
+    pub fn definir_etiquettes(&mut self, personne: usize, cible: usize, etiquettes: &[String]) -> Resultat<()> {
+        let cle = self.compte(cible).cle();
+        self.compte_mut(personne).definir_etiquettes(&cle, etiquettes).map(|_| ())
+    }
+
+    /// The hashtags `personne` uses, most used first.
+    pub fn etiquettes_utilisees(&self, personne: usize) -> Vec<String> {
+        self.compte(personne)
+            .etiquettes_utilisees()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(e, _)| e)
+            .collect()
     }
 
     // --- Posts ---
@@ -1697,6 +1722,11 @@ impl Monde {
                     en_pause: c.en_pause,
                     masque: masques.contains(&c.cle),
                     restreint: restreints.contains(&c.cle),
+                    etiquettes: compte.etiquettes(&c.cle).unwrap_or_default(),
+                    etiquetable: noyau::etiquettes::groupe_etiquetable(c.groupe),
+                    ajoute_le: compte.contact_ajoute_le(&c.cle).ok().flatten(),
+                    recent: compte.contacts_recents().unwrap_or_default().iter().any(|r| r.cle == c.cle),
+                    a_classer: compte.contact_a_classer(&c.cle).unwrap_or(false),
                     nom: c.nom,
                 }
             })
