@@ -4,7 +4,6 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `avec_compte`, `cle`, `id_point`, `vue_message`
@@ -34,10 +33,8 @@ Future<VotesVue?> votesPoint({required String id}) =>
 
 /// Writes to a passage contact, within the weekly allowance.
 Future<void> ecrirePassage({required String cleHex, required String texte}) =>
-    RustLib.instance.api.crateApiPassagesEcrirePassage(
-      cleHex: cleHex,
-      texte: texte,
-    );
+    RustLib.instance.api
+        .crateApiPassagesEcrirePassage(cleHex: cleHex, texte: texte);
 
 /// Ends a passage contact at once and hides the key.
 Future<void> terminerPassage({required String cleHex}) =>
@@ -52,13 +49,10 @@ Future<String> urlAnnonceBoite({required String url}) =>
     RustLib.instance.api.crateApiPassagesUrlAnnonceBoite(url: url);
 
 /// Records a mailbox's address from its announcement. Returns `false` if it names another URL.
-Future<bool> enregistrerAnnonceBoite({
-  required String url,
-  required String json,
-}) => RustLib.instance.api.crateApiPassagesEnregistrerAnnonceBoite(
-  url: url,
-  json: json,
-);
+Future<bool> enregistrerAnnonceBoite(
+        {required String url, required String json}) =>
+    RustLib.instance.api
+        .crateApiPassagesEnregistrerAnnonceBoite(url: url, json: json);
 
 /// One line of a passage conversation.
 class MessagePassageVue {

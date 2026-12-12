@@ -4,7 +4,6 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `audience`, `avec_noeud`, `cle_de`, `cle_hex`, `code_choix`, `code_genre`, `code_motif`, `decoder_parrainage`, `encoder_parrainage`, `groupe`, `id_dossier`, `lancer`, `langue_de`, `motif_de`, `synchroniser_interne`, `trouver`, `vue_apercu`, `vue_contact`, `vue_lie`, `vue`
@@ -22,29 +21,22 @@ Future<Profil?> demarrer({required String dossier}) =>
     RustLib.instance.api.crateApiReseauDemarrer(dossier: dossier);
 
 /// Creates the account. The location is only used to compute the 5 km area.
-Future<Profil> creerCompte({
-  required String dossier,
-  required String nom,
-  required double latitude,
-  required double longitude,
-}) => RustLib.instance.api.crateApiReseauCreerCompte(
-  dossier: dossier,
-  nom: nom,
-  latitude: latitude,
-  longitude: longitude,
-);
+Future<Profil> creerCompte(
+        {required String dossier,
+        required String nom,
+        required double latitude,
+        required double longitude}) =>
+    RustLib.instance.api.crateApiReseauCreerCompte(
+        dossier: dossier, nom: nom, latitude: latitude, longitude: longitude);
 
 /// Recreates the account from an encrypted backup file (see `sauvegarder`), on a
 /// phone that has no account yet, then starts the node.
-Future<Profil> restaurerCompte({
-  required String dossier,
-  required String chemin,
-  required String phrase,
-}) => RustLib.instance.api.crateApiReseauRestaurerCompte(
-  dossier: dossier,
-  chemin: chemin,
-  phrase: phrase,
-);
+Future<Profil> restaurerCompte(
+        {required String dossier,
+        required String chemin,
+        required String phrase}) =>
+    RustLib.instance.api.crateApiReseauRestaurerCompte(
+        dossier: dossier, chemin: chemin, phrase: phrase);
 
 /// Minimum length of a backup passphrase.
 int phraseMin() => RustLib.instance.api.crateApiReseauPhraseMin();
@@ -111,80 +103,70 @@ Future<List<ContactVue>> contacts() =>
     RustLib.instance.api.crateApiReseauContacts();
 
 /// Sets my private hashtags on a contact (Pro or Acquaintances). Returns them normalised.
-Future<List<String>> definirEtiquettes({
-  required String cle,
-  required List<String> etiquettes,
-}) => RustLib.instance.api.crateApiReseauDefinirEtiquettes(
-  cle: cle,
-  etiquettes: etiquettes,
-);
+Future<List<String>> definirEtiquettes(
+        {required String cle, required List<String> etiquettes}) =>
+    RustLib.instance.api
+        .crateApiReseauDefinirEtiquettes(cle: cle, etiquettes: etiquettes);
 
 /// My hashtags in use, most used first.
 Future<List<String>> etiquettesUtilisees() =>
     RustLib.instance.api.crateApiReseauEtiquettesUtilisees();
 
 /// Files a contact into a group (or none), at level 1 to 3.
-Future<void> classer({
-  required String cle,
-  String? groupeNom,
-  required int niveau,
-}) => RustLib.instance.api.crateApiReseauClasser(
-  cle: cle,
-  groupeNom: groupeNom,
-  niveau: niveau,
-);
+Future<void> classer(
+        {required String cle, String? groupeNom, required int niveau}) =>
+    RustLib.instance.api
+        .crateApiReseauClasser(cle: cle, groupeNom: groupeNom, niveau: niveau);
 
 /// Publishes a post. `fichier` is the raw image or GIF: it is shrunk on the Rust side.
 /// With no circle or radius: all my contacts. `sujets`: also published on these public topics.
 /// `langue` (code), when given, becomes the account language before publishing,
 /// so the post is tagged with it.
-Future<PostVue> publier({
-  required String texte,
-  Uint8List? fichier,
-  required bool relayable,
-  required List<CercleVue> cercles,
-  int? rayonKm,
-  required List<String> sujets,
-  String? langue,
-}) => RustLib.instance.api.crateApiReseauPublier(
-  texte: texte,
-  fichier: fichier,
-  relayable: relayable,
-  cercles: cercles,
-  rayonKm: rayonKm,
-  sujets: sujets,
-  langue: langue,
-);
+Future<PostVue> publier(
+        {required String texte,
+        Uint8List? fichier,
+        required bool relayable,
+        required List<CercleVue> cercles,
+        int? rayonKm,
+        required List<String> sujets,
+        String? langue}) =>
+    RustLib.instance.api.crateApiReseauPublier(
+        texte: texte,
+        fichier: fichier,
+        relayable: relayable,
+        cercles: cercles,
+        rayonKm: rayonKm,
+        sujets: sujets,
+        langue: langue);
 
 /// Publishes an advanced kind, gated by the score tier and weekly quotas:
 /// `genre` is "discussion" (title + opening text), "article" (title + long text,
 /// optional picture) or "votation" (`texte` is the question, 2 to 5 `options`,
 /// open for `duree_jours`, 1 to 14). Discussions and votations are not relayable.
-Future<PostVue> publierAvance({
-  required String genre,
-  required String titre,
-  required String texte,
-  required List<String> options,
-  required int dureeJours,
-  Uint8List? fichier,
-  required bool relayable,
-  required List<CercleVue> cercles,
-  int? rayonKm,
-  required List<String> sujets,
-  String? langue,
-}) => RustLib.instance.api.crateApiReseauPublierAvance(
-  genre: genre,
-  titre: titre,
-  texte: texte,
-  options: options,
-  dureeJours: dureeJours,
-  fichier: fichier,
-  relayable: relayable,
-  cercles: cercles,
-  rayonKm: rayonKm,
-  sujets: sujets,
-  langue: langue,
-);
+Future<PostVue> publierAvance(
+        {required String genre,
+        required String titre,
+        required String texte,
+        required List<String> options,
+        required int dureeJours,
+        Uint8List? fichier,
+        required bool relayable,
+        required List<CercleVue> cercles,
+        int? rayonKm,
+        required List<String> sujets,
+        String? langue}) =>
+    RustLib.instance.api.crateApiReseauPublierAvance(
+        genre: genre,
+        titre: titre,
+        texte: texte,
+        options: options,
+        dureeJours: dureeJours,
+        fichier: fichier,
+        relayable: relayable,
+        cercles: cercles,
+        rayonKm: rayonKm,
+        sujets: sujets,
+        langue: langue);
 
 /// Replies in a discussion (`id`: the discussion, or a relay of it).
 Future<void> repondre({required String id, required String texte}) =>
@@ -221,10 +203,8 @@ Future<int> synchroniser() => RustLib.instance.api.crateApiReseauSynchroniser();
 
 /// Relays a post from your feed to your contacts, with an optional comment.
 Future<PostVue> relayer({required String id, required String commentaire}) =>
-    RustLib.instance.api.crateApiReseauRelayer(
-      id: id,
-      commentaire: commentaire,
-    );
+    RustLib.instance.api
+        .crateApiReseauRelayer(id: id, commentaire: commentaire);
 
 /// Puts one of your posts in your showcase (or removes it). Returns `true` if it is now there.
 Future<bool> basculerVitrine({required String id}) =>
@@ -248,10 +228,8 @@ Future<void> envoyerMessage({required String cle, required String texte}) =>
 
 /// Writes a backup encrypted with `phrase` to the file `chemin`.
 Future<int> sauvegarder({required String chemin, required String phrase}) =>
-    RustLib.instance.api.crateApiReseauSauvegarder(
-      chemin: chemin,
-      phrase: phrase,
-    );
+    RustLib.instance.api
+        .crateApiReseauSauvegarder(chemin: chemin, phrase: phrase);
 
 Future<ScoreVue> score() => RustLib.instance.api.crateApiReseauScore();
 
@@ -291,13 +269,10 @@ Future<String> empreinteLiaison({required String code}) =>
     RustLib.instance.api.crateApiReseauEmpreinteLiaison(code: code);
 
 /// Links the computer (after comparing fingerprints): 30 days read-only, 7 days with full rights.
-Future<AppareilLieVue> lierOrdinateur({
-  required String code,
-  required bool lectureSeule,
-}) => RustLib.instance.api.crateApiReseauLierOrdinateur(
-  code: code,
-  lectureSeule: lectureSeule,
-);
+Future<AppareilLieVue> lierOrdinateur(
+        {required String code, required bool lectureSeule}) =>
+    RustLib.instance.api
+        .crateApiReseauLierOrdinateur(code: code, lectureSeule: lectureSeule);
 
 Future<List<AppareilLieVue>> appareilsLies() =>
     RustLib.instance.api.crateApiReseauAppareilsLies();
@@ -380,30 +355,24 @@ Future<List<String>> motifsSignalement() =>
 /// Reports a post: it disappears for me at once, and if enough independent people live
 /// around its author, a jury is drawn and convened by sealed mail. Returns `jury:N` (N the
 /// jury size), `pas_de_jury`, `deja_en_cours` or `deja_juge`.
-Future<String> signaler({
-  required String id,
-  required String motif,
-  required String precision,
-}) => RustLib.instance.api.crateApiReseauSignaler(
-  id: id,
-  motif: motif,
-  precision: precision,
-);
+Future<String> signaler(
+        {required String id,
+        required String motif,
+        required String precision}) =>
+    RustLib.instance.api
+        .crateApiReseauSignaler(id: id, motif: motif, precision: precision);
 
 /// The cases I was drawn to judge, still open.
 Future<List<DossierVue>> dossiersAJuger() =>
     RustLib.instance.api.crateApiReseauDossiersAJuger();
 
 /// My verdict on a case: "maintenir", "retirer" or "modifier" (with what to change).
-Future<void> juger({
-  required String dossier,
-  required String choix,
-  String? modification,
-}) => RustLib.instance.api.crateApiReseauJuger(
-  dossier: dossier,
-  choix: choix,
-  modification: modification,
-);
+Future<void> juger(
+        {required String dossier,
+        required String choix,
+        String? modification}) =>
+    RustLib.instance.api.crateApiReseauJuger(
+        dossier: dossier, choix: choix, modification: modification);
 
 /// Jury decisions about my posts, most recent first.
 Future<List<DecisionVue>> decisionsSurMesPosts() =>
@@ -510,7 +479,10 @@ class CercleVue {
   final String groupe;
   final int niveau;
 
-  const CercleVue({required this.groupe, required this.niveau});
+  const CercleVue({
+    required this.groupe,
+    required this.niveau,
+  });
 
   @override
   int get hashCode => groupe.hashCode ^ niveau.hashCode;
