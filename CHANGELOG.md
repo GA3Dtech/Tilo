@@ -25,6 +25,16 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   generated one. Format 1 backups are still read.
 - **Exact-position sharing expires** after 30 days and must be confirmed again (P1-6);
   `qui_voit_ma_position` lists who sees it; stopping is silent for the others.
+- **Personal node pairing shows a verification code** on the node's terminal and on the phone;
+  the phone hands over the account key only after the person confirms they match (a fake node
+  QR code used to receive the key).
+- **Robustness** (P2): sync answers beyond the limits in `limites.rs` (posts, messages, ballots,
+  results, sponsorships, manifest entries) are refused as a whole; received GIFs are checked
+  frame by frame; picture decoding has hard size and memory limits (decompression bombs);
+  decoding random bytes is covered by a no-panic test (until real fuzzing).
+- **Linked computer**: links with full rights last at most 7 days, read-only links 30 days.
+- `SECURITY.md` (private reporting), CI workflow (tests, WebAssembly build of the core,
+  `cargo deny`, `cargo audit`).
 - **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
   protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
   `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new

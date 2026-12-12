@@ -24,7 +24,7 @@ use crate::{
 /// Validity of an identity proof, to limit replay.
 pub const PREUVE_VALIDITE_MS: u64 = 5 * 60 * 1000;
 /// Maximum number of posts returned per response.
-pub const POSTS_PAR_REPONSE: usize = 200;
+pub const POSTS_PAR_REPONSE: usize = crate::limites::SYNCHRO_POSTS_MAX;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Demande {

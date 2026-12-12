@@ -30,8 +30,8 @@ use crate::{maintenant_ms, Audience, CleAuteur, Compte, Erreur, Groupe, Media, P
 const PREFIXE_LIAISON: &str = "lien1";
 const PREFIXE_REGLAGE: &str = "appareil_lie:";
 
-/// Default duration of a link.
-pub const DUREE_LIAISON_MS: u64 = 30 * 24 * 3600 * 1000;
+/// Default (and maximum) duration of a link; see `limites`.
+pub const DUREE_LIAISON_MS: u64 = crate::limites::DUREE_LIAISON_LECTURE_MAX_MS;
 /// Maximum number of linked devices at the same time.
 pub const APPAREILS_LIES_MAX: usize = 5;
 
@@ -362,6 +362,11 @@ impl Compte {
             )));
         }
         let maintenant = maintenant_ms();
+        // Bounded duration (security brief P2): full rights expire sooner than read-only.
+        let duree_ms = duree_ms.min(match droits {
+            Droits::Complet => crate::limites::DUREE_LIAISON_COMPLET_MAX_MS,
+            Droits::Lecture => crate::limites::DUREE_LIAISON_LECTURE_MAX_MS,
+        });
         let lie = AppareilLie {
             cle_session: demande.cle_session,
             nom_appareil: demande.nom_appareil.chars().take(60).collect(),
@@ -618,7 +623,11 @@ mod tests {
         // Not linked yet: refused.
         let o = ordi.ordre(Commande::Etat).unwrap();
         assert!(matches!(tel.executer(&o), ReponsePilote::Refus(_)));
-        tel.lier_appareil(&demande, Droits::Complet, DUREE_LIAISON_MS).unwrap();
+        let lie = tel.lier_appareil(&demande, Droits::Complet, DUREE_LIAISON_MS).unwrap();
+        assert!(
+            lie.expire_le - lie.lie_le <= crate::limites::DUREE_LIAISON_COMPLET_MAX_MS,
+            "full rights are bounded"
+        );
         // Publishing from the computer: the phone is the one that signs.
         let o = ordi
             .ordre(Commande::Publier {

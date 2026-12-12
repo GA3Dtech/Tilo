@@ -722,6 +722,20 @@ impl Compte {
         if m.auteur != auteur || m.destinataire != self.cle() || manifeste.verifier().is_err() {
             return Err(Erreur::SignatureInvalide);
         }
+        // An oversized answer is refused as a whole (security brief P2): an honest device
+        // never sends more than these limits.
+        {
+            use crate::limites::*;
+            if m.entrees.len() > MANIFESTE_ENTREES_MAX
+                || posts.len() > SYNCHRO_POSTS_MAX
+                || messages.len() > SYNCHRO_MESSAGES_MAX
+                || bulletins.len() > SYNCHRO_BULLETINS_MAX
+                || resultats.len() > SYNCHRO_RESULTATS_MAX
+                || parrainages.len() > SYNCHRO_PARRAINAGES_MAX
+            {
+                return Err(Erreur::Refus("réponse de synchronisation trop volumineuse".into()));
+            }
+        }
         if self
             .depot
             .manifeste(&auteur)?
@@ -1307,6 +1321,48 @@ mod tests {
             10 / 3,
             "two shared sponsors: a third"
         );
+    }
+
+    /// Security brief P2: an oversized sync answer is refused as a whole.
+    #[test]
+    fn reponse_trop_volumineuse_refusee() {
+        let (mut alice, mut bob) = (compte("Alice"), compte("Bob"));
+        rencontre(&mut alice, &mut bob);
+        let demande = bob.demande(alice.cle(), b"s", b"c").unwrap();
+        let mut reponse = alice.repondre(&demande, b"s", b"c");
+        if let Reponse::Contenu { parrainages, .. } = &mut reponse {
+            let inv = alice.invitation_brute(None).unwrap();
+            let mut emma = compte("Emma");
+            rencontre(&mut emma, &mut alice);
+            let p = emma.parrainer(&inv).unwrap();
+            parrainages.extend(std::iter::repeat_n(p, crate::limites::SYNCHRO_PARRAINAGES_MAX + 1));
+        }
+        assert!(bob.integrer(alice.cle(), reponse).is_err());
+    }
+
+    /// Security brief P2 (until real fuzzing): decoding untrusted bytes never panics.
+    #[test]
+    fn decodage_d_octets_quelconques_sans_panique() {
+        let mut graine: u64 = 0x5eed;
+        let mut octet = || {
+            graine ^= graine << 13;
+            graine ^= graine >> 7;
+            graine ^= graine << 17;
+            graine as u8
+        };
+        for taille in [0usize, 1, 7, 32, 100, 1000] {
+            for _ in 0..300 {
+                let b: Vec<u8> = (0..taille).map(|_| octet()).collect();
+                let texte = String::from_utf8_lossy(&b).to_string();
+                let _ = crate::Invitation::decoder(&format!("inv1{texte}"));
+                let _ = postcard::from_bytes::<Reponse>(&b);
+                let _ = postcard::from_bytes::<crate::Demande>(&b);
+                let _ = postcard::from_bytes::<crate::OrdreSigne>(&b);
+                let _ = crate::DemandeLiaison::decoder(&texte);
+                let _ = crate::media::preparer(&b);
+                let _ = Compte::lire_sauvegarde(&b, "tilleul en fleur");
+            }
+        }
     }
 
     fn parrainer(parrain: &mut Compte, filleul: &mut Compte) {

@@ -871,7 +871,7 @@ pub fn empreinte_liaison(code: String) -> Result<String> {
     Ok(noyau::DemandeLiaison::decoder(&code)?.empreinte())
 }
 
-/// Links the computer (after comparing fingerprints) for 30 days.
+/// Links the computer (after comparing fingerprints): 30 days read-only, 7 days with full rights.
 pub fn lier_ordinateur(code: String, lecture_seule: bool) -> Result<AppareilLieVue> {
     let noeud = NOEUD.get().ok_or_else(|| anyhow!("nœud non démarré"))?;
     let droits = if lecture_seule {
