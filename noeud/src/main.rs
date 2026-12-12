@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use noeud::{Mode, Noeud, ouvrir_stockage};
-use noyau::{Audience, Cercle, Compte, Groupe, Post};
+use noeud::{Mode, Noeud, attendre_appairage, ouvrir_stockage};
+use noyau::{Audience, Cercle, Compte, Depot, Groupe, Post};
 
 #[derive(Parser)]
 #[command(version, about = "Node of the local, trusted social network")]
@@ -91,6 +91,17 @@ enum Commande {
     },
     /// Fetches your contacts' posts once.
     Synchroniser,
+    /// Turns this device (e.g. a Raspberry Pi) into the personal node of a phone: shows a QR
+    /// code to scan in the app (Me → Personal node), then runs like `servir`.
+    Appairer {
+        #[arg(long, default_value_t = 30)]
+        intervalle: u64,
+        /// Stop once paired instead of serving (e.g. to start the system service next).
+        #[arg(long)]
+        sans_servir: bool,
+    },
+    /// Phone side, for tests from a terminal: pairs the personal node whose code is given.
+    LierNoeud { code: String },
     /// Runs continuously: serves your posts and synchronises every 30 s.
     Servir {
         #[arg(long, default_value_t = 30)]
@@ -101,8 +112,34 @@ enum Commande {
 #[tokio::main]
 async fn main() -> Result<()> {
     let cli = Cli::parse();
-    let stockage = ouvrir_stockage(&cli.dossier)?;
     let mode = if cli.local { Mode::Local } else { Mode::Internet };
+    if let Commande::Appairer {
+        intervalle,
+        sans_servir,
+    } = &cli.commande
+    {
+        if ouvrir_stockage(&cli.dossier)?.identite()?.is_some() {
+            anyhow::bail!(
+                "{} already holds an account: use `servir`, or another --dossier",
+                cli.dossier.display()
+            );
+        }
+        let compte = attendre_appairage(&cli.dossier, mode, cli.port, |code| {
+            println!("In the Tilo app: Me → Personal node → Scan, and point at this code:\n");
+            afficher_qr(code);
+            println!("\nOr paste this code in the app:\n{code}\n\nWaiting for the phone…");
+        })
+        .await?;
+        println!(
+            "Paired with {}'s phone. This device is now their personal node.",
+            compte.identite().nom
+        );
+        if *sans_servir {
+            return Ok(());
+        }
+        return servir(compte, &cli.dossier, mode, cli.port, *intervalle).await;
+    }
+    let stockage = ouvrir_stockage(&cli.dossier)?;
 
     if let Commande::Creer { nom, lat, lon } = &cli.commande {
         let compte = Compte::creer(stockage, nom, *lat, *lon)?;
@@ -240,29 +277,64 @@ async fn main() -> Result<()> {
             noeud.arreter().await?;
         }
         Commande::Servir { intervalle } => {
+            return servir(compte, &cli.dossier, mode, cli.port, intervalle).await;
+        }
+        Commande::Appairer { .. } => unreachable!(),
+        Commande::LierNoeud { code } => {
             let noeud = Noeud::demarrer(compte, &cli.dossier, mode, cli.port).await?;
             noeud.attendre_en_ligne(Duration::from_secs(10)).await;
-            println!(
-                "Node online ({}). Press Ctrl+C to stop.",
-                noeud.endpoint().id().fmt_short()
-            );
-            let mut minuteur = tokio::time::interval(Duration::from_secs(intervalle));
-            loop {
-                tokio::select! {
-                    _ = minuteur.tick() => {
-                        match noeud.synchroniser().await {
-                            Ok(0) => {}
-                            Ok(n) => println!("{n} new post(s)"),
-                            Err(e) => eprintln!("sync: {e:#}"),
-                        }
-                    }
-                    _ = tokio::signal::ctrl_c() => break,
-                }
-            }
+            noeud.appairer_noeud(&code).await?;
+            println!("Personal node paired.");
             noeud.arreter().await?;
         }
     }
     Ok(())
+}
+
+/// Runs continuously: serves the posts and synchronises every `intervalle` seconds.
+async fn servir(
+    compte: Compte,
+    dossier: &std::path::Path,
+    mode: Mode,
+    port: Option<u16>,
+    intervalle: u64,
+) -> Result<()> {
+    let noeud = Noeud::demarrer(compte, dossier, mode, port).await?;
+    noeud.attendre_en_ligne(Duration::from_secs(10)).await;
+    println!(
+        "{} online ({}). Press Ctrl+C to stop.",
+        if noeud.est_noeud_perso { "Personal node" } else { "Node" },
+        noeud.endpoint().id().fmt_short()
+    );
+    let mut minuteur = tokio::time::interval(Duration::from_secs(intervalle));
+    loop {
+        tokio::select! {
+            _ = minuteur.tick() => {
+                match noeud.synchroniser().await {
+                    Ok(0) => {}
+                    Ok(n) => println!("{n} new post(s)"),
+                    Err(e) => eprintln!("sync: {e:#}"),
+                }
+            }
+            _ = tokio::signal::ctrl_c() => break,
+        }
+    }
+    noeud.arreter().await
+}
+
+/// Draws a QR code in the terminal (two rows per character).
+fn afficher_qr(texte: &str) {
+    match qrcode::QrCode::with_error_correction_level(texte, qrcode::EcLevel::L) {
+        Ok(code) => println!(
+            "{}",
+            code.render::<qrcode::render::unicode::Dense1x2>()
+                .dark_color(qrcode::render::unicode::Dense1x2::Light)
+                .light_color(qrcode::render::unicode::Dense1x2::Dark)
+                .quiet_zone(true)
+                .build()
+        ),
+        Err(e) => eprintln!("(QR code unavailable: {e})"),
+    }
 }
 
 fn groupe(nom: &str) -> Result<Groupe> {

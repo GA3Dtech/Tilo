@@ -8,10 +8,9 @@ use std::time::Duration;
 
 use anyhow::{anyhow, Result};
 use noeud::{ouvrir_stockage, Mode, Noeud};
-use noyau::limites::DUREE_VIE_MS;
 use noyau::{
-    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, Groupe, Langue, Lien, Post, Statut,
-    TypeMedia,
+    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, Genre, Liste, GenreAvance, Groupe, Langue, Lien, Palier,
+    Parrainage, Post, Statut, TypeMedia,
 };
 
 /// Tokio runtime owned by the bridge: Iroh needs one, and Flutter calls
@@ -40,6 +39,16 @@ pub struct ContactVue {
     pub niveau: u8,
     pub en_pause: bool,
     pub distance_km: Option<f64>,
+    /// Names of the people who vouch for this contact.
+    pub parrains: Vec<String>,
+    /// I vouch for them.
+    pub parraine_par_moi: bool,
+    /// `false`: known online (via a topic), not met in person yet: cannot be sponsored.
+    pub rencontre_en_vrai: bool,
+    /// Hidden: their posts no longer show (they are not told).
+    pub masque: bool,
+    /// Restricted: they receive nothing from me any more.
+    pub restreint: bool,
 }
 
 /// A group up to a level: `Famille` level 1, etc.
@@ -66,8 +75,15 @@ pub struct PostVue {
     pub relayable: bool,
     pub local: bool,
     pub de_moi: bool,
-    /// "Direct contact · sponsored by …" or "known via …" (UI text).
-    pub confiance: String,
+    /// Full key (hex) of the original author, to open their page.
+    pub cle_auteur: String,
+    /// How I know the original author: "moi", "contact", "en_ligne" (contact known
+    /// online), "via" (relayed by `lien_nom`), "sujet" (topic `lien_nom`), "quartier"
+    /// (neighbourhood) or "inconnu". The UI builds the translated trust line.
+    pub lien: String,
+    pub lien_nom: Option<String>,
+    /// Names of the author's known sponsors.
+    pub parrains: Vec<String>,
     /// First names of those who relayed it, from the origin to you.
     pub chaine: Vec<String>,
     pub commentaire: Option<String>,
@@ -83,12 +99,66 @@ pub struct PostVue {
     pub etat: Option<String>,
     /// Language of the original post (code: fr, it, de, gsw, en, es); `None` for older posts.
     pub langue: Option<String>,
+    /// Kind of the original: "post", "discussion", "reponse", "article" or "votation".
+    pub genre: String,
+    /// Title of a discussion or an article.
+    pub titre: Option<String>,
+    /// Replies known for a discussion, oldest first.
+    pub reponses: Vec<ReponseVue>,
+    /// Ballot and count of a votation.
+    pub votation: Option<VotationVue>,
+}
+
+/// A reply in a discussion.
+pub struct ReponseVue {
+    pub id: String,
+    pub auteur: String,
+    pub de_moi: bool,
+    pub texte: String,
+    pub horodatage_ms: i64,
+}
+
+/// A votation as this device sees it. Votes per option only once closed.
+pub struct VotationVue {
+    pub options: Vec<String>,
+    pub cloture_ms: i64,
+    pub cloturee: bool,
+    pub votants: u32,
+    /// Votes per option; empty while the votation is open.
+    pub voix: Vec<u32>,
+    /// My own choice, if I voted.
+    pub mon_choix: Option<u8>,
+}
+
+/// Length limits for the composer.
+pub struct LimitesVue {
+    pub texte: u32,
+    pub article: u32,
+    pub titre: u32,
+    pub question: u32,
+    pub option: u32,
+    pub options_max: u32,
+    pub reponses_par_discussion: u32,
 }
 
 /// Maximum post length, for the UI counter.
 #[flutter_rust_bridge::frb(sync)]
 pub fn limite_texte() -> u32 {
     limites::TEXTE_MAX_CARACTERES as u32
+}
+
+/// Length limits for every publication kind, for the composer's counters.
+#[flutter_rust_bridge::frb(sync)]
+pub fn limites_publication() -> LimitesVue {
+    LimitesVue {
+        texte: limites::TEXTE_MAX_CARACTERES as u32,
+        article: limites::ARTICLE_MAX_CARACTERES as u32,
+        titre: limites::TITRE_MAX_CARACTERES as u32,
+        question: limites::VOTATION_QUESTION_MAX_CARACTERES as u32,
+        option: limites::VOTATION_OPTION_MAX_CARACTERES as u32,
+        options_max: limites::VOTATION_OPTIONS_MAX as u32,
+        reponses_par_discussion: limites::REPONSES_PAR_DISCUSSION as u32,
+    }
 }
 
 /// Opens the account stored in `dossier` and starts the node.
@@ -110,6 +180,25 @@ pub fn creer_compte(dossier: String, nom: String, latitude: f64, longitude: f64)
     let dossier = PathBuf::from(dossier);
     let compte = Compte::creer(ouvrir_stockage(&dossier)?, &nom, latitude, longitude)?;
     lancer(compte, dossier)
+}
+
+/// Recreates the account from an encrypted backup file (see `sauvegarder`), on a
+/// phone that has no account yet, then starts the node.
+pub fn restaurer_compte(dossier: String, chemin: String, phrase: String) -> Result<Profil> {
+    let octets = std::fs::read(&chemin)?;
+    let dossier = PathBuf::from(dossier);
+    let stockage = ouvrir_stockage(&dossier)?;
+    if stockage.identite()?.is_some() {
+        return Err(anyhow!("un compte existe déjà sur ce téléphone"));
+    }
+    let compte = Compte::restaurer(stockage, &octets, &phrase)?;
+    lancer(compte, dossier)
+}
+
+/// Minimum length of a backup passphrase.
+#[flutter_rust_bridge::frb(sync)]
+pub fn phrase_min() -> u32 {
+    noyau::sauvegarde::PHRASE_MIN as u32
 }
 
 fn lancer(compte: Compte, dossier: PathBuf) -> Result<Profil> {
@@ -174,7 +263,15 @@ pub fn contacts() -> Result<Vec<ContactVue>> {
 }
 
 fn vue_contact(compte: &Compte, c: noyau::Contact) -> ContactVue {
+    let moi = compte.cle();
+    let masques = compte.liste(Liste::Masques).unwrap_or_default();
+    let restreints = compte.liste(Liste::Restreints).unwrap_or_default();
     ContactVue {
+        parrains: c.parrainages.iter().map(|p| p.contenu.nom_parrain.clone()).collect(),
+        parraine_par_moi: c.parrainages.iter().any(|p| p.contenu.parrain == moi),
+        rencontre_en_vrai: c.rencontre_en_vrai,
+        masque: masques.contains(&c.cle),
+        restreint: restreints.contains(&c.cle),
         distance_km: noyau::geohash::distance_km(&compte.identite().zone, &c.zone),
         cle_courte: c.cle.court(),
         cle: c.cle.hex(),
@@ -225,20 +322,87 @@ pub fn publier(
         if let Some(l) = langue {
             compte.definir_langue(l)?;
         }
-        let mut liste = Vec::new();
-        for c in cercles {
-            liste.push(Cercle {
-                groupe: groupe(&c.groupe)?,
-                niveau: c.niveau,
-            });
-        }
-        let audience = Audience {
-            cercles: liste,
-            rayon_km,
-            sujets: sujets.iter().map(|s| noyau::normaliser_sujet(s)).collect(),
-        };
+        let audience = audience(cercles, rayon_km, &sujets)?;
         let post = compte.publier(&texte, fichier.as_deref(), relayable, audience)?;
         Ok(vue(&post, &compte))
+    })
+}
+
+fn audience(cercles: Vec<CercleVue>, rayon_km: Option<u16>, sujets: &[String]) -> Result<Audience> {
+    let mut liste = Vec::new();
+    for c in cercles {
+        liste.push(Cercle {
+            groupe: groupe(&c.groupe)?,
+            niveau: c.niveau,
+        });
+    }
+    Ok(Audience {
+        cercles: liste,
+        rayon_km,
+        sujets: sujets.iter().map(|s| noyau::normaliser_sujet(s)).collect(),
+    })
+}
+
+/// Publishes an advanced kind, gated by the score tier and weekly quotas:
+/// `genre` is "discussion" (title + opening text), "article" (title + long text,
+/// optional picture) or "votation" (`texte` is the question, 2 to 5 `options`,
+/// open for `duree_jours`, 1 to 14). Discussions and votations are not relayable.
+#[allow(clippy::too_many_arguments)]
+pub fn publier_avance(
+    genre: String,
+    titre: String,
+    texte: String,
+    options: Vec<String>,
+    duree_jours: u32,
+    fichier: Option<Vec<u8>>,
+    relayable: bool,
+    cercles: Vec<CercleVue>,
+    rayon_km: Option<u16>,
+    sujets: Vec<String>,
+    langue: Option<String>,
+) -> Result<PostVue> {
+    let langue = langue.as_deref().map(langue_de).transpose()?;
+    let media = fichier.as_deref().map(noyau::media::preparer).transpose()?;
+    avec_noeud(|n| {
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        if let Some(l) = langue {
+            compte.definir_langue(l)?;
+        }
+        let audience = audience(cercles, rayon_km, &sujets)?;
+        let post = match genre.as_str() {
+            "discussion" => compte.publier_discussion(&titre, &texte, audience)?,
+            "article" => compte.publier_article(&titre, &texte, media, relayable, audience)?,
+            "votation" => {
+                let options: Vec<&str> = options
+                    .iter()
+                    .map(|o| o.trim())
+                    .filter(|o| !o.is_empty())
+                    .collect();
+                compte.publier_votation(&texte, &options, duree_jours as u64, audience)?
+            }
+            autre => return Err(anyhow!("genre inconnu : {autre}")),
+        };
+        Ok(vue(&post, &compte))
+    })
+}
+
+/// Replies in a discussion (`id`: the discussion, or a relay of it).
+pub fn repondre(id: String, texte: String) -> Result<()> {
+    avec_noeud(|n| {
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let discussion = trouver(&compte, &id)?;
+        compte.repondre_discussion(&discussion, &texte)?;
+        Ok(())
+    })
+}
+
+/// Votes in a votation (`choix`: option index). One vote, final.
+pub fn voter(id: String, choix: u8) -> Result<()> {
+    avec_noeud(|n| {
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let votation = trouver(&compte, &id)?;
+        compte.voter(votation.racine(), choix)?;
+        Ok(())
     })
 }
 
@@ -274,7 +438,14 @@ pub fn en_pause() -> Result<bool> {
 pub fn fil(limite: u32) -> Result<Vec<PostVue>> {
     avec_noeud(|n| {
         let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
-        Ok(compte.fil(limite as usize)?.iter().map(|p| vue(p, &compte)).collect())
+        // Replies are shown under their discussion, not in the feed.
+        Ok(compte
+            .fil(usize::MAX)?
+            .iter()
+            .filter(|p| !matches!(p.racine().contenu.genre, Genre::Reponse { .. }))
+            .take(limite as usize)
+            .map(|p| vue(p, &compte))
+            .collect())
     })
 }
 
@@ -302,25 +473,21 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
         None
     };
     let age = maintenant_ms().saturating_sub(post.contenu.horodatage);
-    let confiance = compte
-        .confiance(post)
-        .map(|conf| {
-            let parrains = if conf.parrains.is_empty() {
-                String::new()
-            } else {
-                format!(" · parrainé·e par {}", conf.parrains.join(", "))
+    let (lien, lien_nom, parrains) = match compte.confiance(post) {
+        Ok(conf) => {
+            let (code, nom) = match conf.lien {
+                Lien::Moi => ("moi", None),
+                Lien::Contact => ("contact", None),
+                Lien::ContactEnLigne => ("en_ligne", None),
+                Lien::ConnuVia(nom) => ("via", Some(nom)),
+                Lien::ViaSujet(sujet) => ("sujet", Some(sujet)),
+                Lien::ViaQuartier => ("quartier", None),
+                Lien::Inconnu => ("inconnu", None),
             };
-            match conf.lien {
-                Lien::Moi => format!("Vous{parrains}"),
-                Lien::Contact => format!("Contact direct{parrains}"),
-                Lien::ContactEnLigne => format!("Connu·e en ligne{parrains}"),
-                Lien::ConnuVia(nom) => format!("Connu·e via {nom}"),
-                Lien::ViaSujet(sujet) => format!("Inconnu·e · via #{sujet}{parrains}"),
-                Lien::ViaQuartier => format!("Voisin·e · via « Autour de moi »{parrains}"),
-                Lien::Inconnu => "Inconnu·e".into(),
-            }
-        })
-        .unwrap_or_default();
+            (code.to_string(), nom, conf.parrains)
+        }
+        Err(_) => ("inconnu".to_string(), None, vec![]),
+    };
     PostVue {
         id: post.id(),
         auteur: c.nom_auteur.clone(),
@@ -336,7 +503,10 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
         relayable: c.relayable,
         local: c.audience.rayon_km.is_some(),
         de_moi: post.contenu.auteur == compte.cle(),
-        confiance,
+        cle_auteur: racine.contenu.auteur.hex(),
+        lien,
+        lien_nom,
+        parrains,
         chaine: post
             .chaine_relais()
             .iter()
@@ -353,7 +523,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
         expire_dans_ms: if en_vitrine {
             -1
         } else {
-            DUREE_VIE_MS.saturating_sub(age) as i64
+            post.duree_vie().saturating_sub(age) as i64
         },
         audience: c.audience.decrire(),
         modifie: c.remplace.is_some(),
@@ -364,6 +534,40 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
             _ => None,
         },
         langue: post.langue().map(|l| l.code().to_string()),
+        genre: match &c.genre {
+            Genre::Post => "post",
+            Genre::Discussion { .. } => "discussion",
+            Genre::Reponse { .. } => "reponse",
+            Genre::Article { .. } => "article",
+            Genre::Votation { .. } => "votation",
+        }
+        .to_string(),
+        titre: c.genre.titre().map(str::to_string),
+        reponses: if matches!(c.genre, Genre::Discussion { .. }) {
+            let moi = compte.cle();
+            compte
+                .reponses(&racine.id())
+                .unwrap_or_default()
+                .into_iter()
+                .map(|r| ReponseVue {
+                    id: r.id(),
+                    auteur: r.contenu.nom_auteur.clone(),
+                    de_moi: r.contenu.auteur == moi,
+                    texte: r.contenu.texte.clone(),
+                    horodatage_ms: r.contenu.horodatage as i64,
+                })
+                .collect()
+        } else {
+            vec![]
+        },
+        votation: compte.resultats(racine).ok().map(|r| VotationVue {
+            options: r.options,
+            cloture_ms: r.cloture as i64,
+            cloturee: r.cloturee,
+            votants: r.votants as u32,
+            voix: r.voix.into_iter().map(|v| v as u32).collect(),
+            mon_choix: r.mon_choix,
+        }),
     }
 }
 
@@ -417,9 +621,49 @@ pub struct ConversationVue {
 
 pub struct ScoreVue {
     pub points: i64,
+    /// Tier name in French (the reference language; the UI translates it).
     pub palier: String,
     pub capacite_vitrine: u32,
+    /// Posts currently in my showcase.
+    pub vitrine_utilisee: u32,
     pub bloque_jusqu_ms: Option<i64>,
+    /// Next tier (French name) and its threshold; `None` at the top tier.
+    pub palier_suivant: Option<String>,
+    pub seuil_suivant: Option<i64>,
+    pub sanctions: Vec<SanctionVue>,
+}
+
+pub struct SanctionVue {
+    pub horodatage_ms: i64,
+    /// Reason, as written by the core (French).
+    pub motif: String,
+    pub points: i64,
+}
+
+/// One score tier and what it unlocks, for the ladder shown on the "Me" screen.
+pub struct PalierVue {
+    /// French name (the UI translates it).
+    pub nom: String,
+    /// Lowest score of the tier (`None` for "on probation": any negative score).
+    pub seuil: Option<i64>,
+    pub capacite_vitrine: u32,
+    pub discussions_semaine: u32,
+    pub articles_semaine: u32,
+    pub votations_semaine: u32,
+    pub actuel: bool,
+}
+
+/// What I may publish now, for one advanced kind.
+pub struct DroitVue {
+    /// "discussion", "article" or "votation".
+    pub genre: String,
+    /// Allowed per rolling week at my tier (0 = not unlocked yet).
+    pub quota: u32,
+    pub utilises: u32,
+    pub restants: u32,
+    /// Tier from which this kind is available (French name).
+    pub palier_requis: String,
+    pub points_manquants: i64,
 }
 
 fn cle_de(hex: &str) -> Result<CleAuteur> {
@@ -485,14 +729,105 @@ pub fn sauvegarder(chemin: String, phrase: String) -> Result<u32> {
 
 pub fn score() -> Result<ScoreVue> {
     avec_noeud(|n| {
-        let s = n.compte.lock().map_err(|_| anyhow!("verrou"))?.score()?;
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let s = compte.score()?;
+        let suivant = Palier::TOUS.into_iter().find(|p| *p > s.niveau());
         Ok(ScoreVue {
             points: s.points,
             palier: s.palier().to_string(),
             capacite_vitrine: s.capacite_vitrine() as u32,
+            vitrine_utilisee: compte.vitrine()?.len() as u32,
             bloque_jusqu_ms: s.bloque().then_some(s.bloque_jusqu_a as i64),
+            palier_suivant: suivant.map(|p| p.nom().to_string()),
+            seuil_suivant: suivant.map(|p| p.seuil()),
+            sanctions: s
+                .sanctions
+                .iter()
+                .map(|x| SanctionVue {
+                    horodatage_ms: x.horodatage as i64,
+                    motif: x.motif.clone(),
+                    points: x.points,
+                })
+                .collect(),
         })
     })
+}
+
+/// The tier ladder, lowest first, with what each tier unlocks.
+pub fn paliers() -> Result<Vec<PalierVue>> {
+    avec_noeud(|n| {
+        let actuel = n.compte.lock().map_err(|_| anyhow!("verrou"))?.score()?.niveau();
+        Ok(Palier::TOUS
+            .into_iter()
+            .map(|p| PalierVue {
+                nom: p.nom().to_string(),
+                seuil: (p != Palier::Sursis).then_some(p.seuil()),
+                capacite_vitrine: p.capacite_vitrine() as u32,
+                discussions_semaine: p.quota_hebdo(GenreAvance::Discussion) as u32,
+                articles_semaine: p.quota_hebdo(GenreAvance::Article) as u32,
+                votations_semaine: p.quota_hebdo(GenreAvance::Votation) as u32,
+                actuel: p == actuel,
+            })
+            .collect())
+    })
+}
+
+fn code_genre(g: GenreAvance) -> &'static str {
+    match g {
+        GenreAvance::Discussion => "discussion",
+        GenreAvance::Article => "article",
+        GenreAvance::Votation => "votation",
+    }
+}
+
+/// Rights and weekly quotas for discussions, articles and votations at my tier.
+pub fn droits_avances() -> Result<Vec<DroitVue>> {
+    avec_noeud(|n| {
+        Ok(n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .droits_avances()?
+            .into_iter()
+            .map(|d| DroitVue {
+                genre: code_genre(d.genre).to_string(),
+                quota: d.quota as u32,
+                utilises: d.utilises as u32,
+                restants: d.restants() as u32,
+                palier_requis: d.palier_requis.nom().to_string(),
+                points_manquants: d.points_manquants,
+            })
+            .collect())
+    })
+}
+
+// --- Public channels: topics and neighbourhood ---
+// Prototype: following is recorded on the phone, but the channels' peer-to-peer
+// rooms are not on the real network yet, so strangers' posts do not arrive.
+
+/// Topics I follow (normalised, without '#').
+pub fn sujets_suivis() -> Result<Vec<String>> {
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.sujets_suivis()?))
+}
+
+/// Follows (or unfollows) a topic.
+pub fn suivre_sujet(sujet: String, oui: bool) -> Result<()> {
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.suivre(&sujet, oui)?))
+}
+
+/// Topics I currently publish on.
+pub fn sujets_publies() -> Result<Vec<String>> {
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.sujets_publies()?))
+}
+
+/// Radius of "Around me" I follow, or `None`.
+pub fn quartier() -> Result<Option<u16>> {
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.quartier()?))
+}
+
+/// The radii offered for "around me" (km).
+#[flutter_rust_bridge::frb(sync)]
+pub fn rayons_km() -> Vec<u16> {
+    limites::RAYONS_KM.to_vec()
 }
 
 /// Follow "Around me" within a radius (in km), or stop.
@@ -607,5 +942,252 @@ pub fn definir_filtre_langues(codes: Vec<String>) -> Result<()> {
             .lock()
             .map_err(|_| anyhow!("verrou"))?
             .definir_filtre_langues(&langues)?)
+    })
+}
+
+// --- Personal node (Raspberry Pi) ---
+
+/// My personal node, if paired: short network identifier, for display.
+pub fn noeud_perso() -> Result<Option<String>> {
+    avec_noeud(|n| {
+        Ok(n.noeud_perso()?.map(|a| match noeud::decoder_adresse(&a) {
+            Ok(adresse) => adresse.id.fmt_short().to_string(),
+            Err(_) => "?".into(),
+        }))
+    })
+}
+
+/// Pairs the personal node whose code was scanned (`tilo-noeud1.…`): it receives this
+/// account's identity and a copy of everything, then serves my posts while the phone sleeps.
+pub fn appairer_noeud_perso(code: String) -> Result<()> {
+    RUNTIME.block_on(async {
+        let noeud = NOEUD.get().ok_or_else(|| anyhow!("nœud non démarré"))?;
+        tokio::time::timeout(Duration::from_secs(30), noeud.appairer_noeud(&code))
+            .await
+            .map_err(|_| anyhow!("le nœud ne répond pas"))?
+    })
+}
+
+/// Stops using the personal node (it keeps its copy until it is reset).
+pub fn oublier_noeud_perso() -> Result<()> {
+    avec_noeud(|n| n.oublier_noeud())
+}
+
+// --- Sponsorship and protection ---
+
+const PREFIXE_PARRAINAGE: &str = "par1";
+
+/// Vouches for a contact met in person. Returns the signed sponsorship as a code
+/// (QR) to show them: they record it with `recevoir_parrainage`, and it then
+/// travels in their invitations and syncs ("sponsored by …").
+pub fn parrainer(cle: String) -> Result<String> {
+    avec_noeud(|n| {
+        let cle = cle_de(&cle)?;
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let c = compte.contact(&cle)?.ok_or_else(|| anyhow!("contact introuvable"))?;
+        let filleul = noyau::Invitation {
+            cle: c.cle,
+            nom: c.nom,
+            zone: c.zone,
+            adresse_reseau: c.adresse_reseau,
+            parrainages: c.parrainages,
+        };
+        encoder_parrainage(&compte.parrainer(&filleul)?)
+    })
+}
+
+fn encoder_parrainage(p: &Parrainage) -> Result<String> {
+    Ok(format!(
+        "{PREFIXE_PARRAINAGE}{}",
+        data_encoding::BASE64URL_NOPAD.encode(&postcard::to_stdvec(p)?)
+    ))
+}
+
+fn decoder_parrainage(code: &str) -> Result<Parrainage> {
+    let corps = code
+        .trim()
+        .strip_prefix(PREFIXE_PARRAINAGE)
+        .ok_or_else(|| anyhow!("ce n'est pas un code de parrainage"))?;
+    let octets = data_encoding::BASE64URL_NOPAD.decode(corps.as_bytes())?;
+    Ok(postcard::from_bytes(&octets)?)
+}
+
+/// Records a sponsorship someone gave me (the code from `parrainer`).
+/// Returns the sponsor's name.
+pub fn recevoir_parrainage(code: String) -> Result<String> {
+    let parrainage = decoder_parrainage(&code)?;
+    avec_noeud(|n| {
+        n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .recevoir_parrainage(&parrainage)?;
+        Ok(parrainage.contenu.nom_parrain)
+    })
+}
+
+/// Names of the people who vouch for me.
+pub fn mes_parrains() -> Result<Vec<String>> {
+    avec_noeud(|n| {
+        Ok(n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .parrainages_recus()?
+            .into_iter()
+            .map(|p| p.contenu.nom_parrain)
+            .collect())
+    })
+}
+
+/// Hides (or shows again) a person: their posts no longer show; they are not told.
+pub fn masquer(cle: String, oui: bool) -> Result<()> {
+    avec_noeud(|n| {
+        let cle = cle_de(&cle)?;
+        Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.masquer(&cle, oui)?)
+    })
+}
+
+/// Restricts (or not) a contact: they receive nothing from me any more, and what
+/// they already have disappears at the next exchange.
+pub fn restreindre(cle: String, oui: bool) -> Result<()> {
+    avec_noeud(|n| {
+        let cle = cle_de(&cle)?;
+        Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.restreindre(&cle, oui)?)
+    })
+}
+
+// --- Showcases and the main street ---
+
+/// A showcase in the main street.
+pub struct VitrineVue {
+    pub cle: String,
+    pub nom: String,
+    pub zone: String,
+    /// A contact (otherwise a neighbour known through the neighbourhood).
+    pub contact: bool,
+    pub posts: Vec<PostVue>,
+}
+
+/// A person's page: their showcase and their current posts.
+pub struct PersonneVue {
+    pub cle: String,
+    pub nom: String,
+    pub zone: String,
+    pub moi: bool,
+    pub contact: bool,
+    pub distance_km: Option<f64>,
+    pub vitrine: Vec<PostVue>,
+    /// Current posts not in the showcase, newest first (replies excluded).
+    pub posts: Vec<PostVue>,
+}
+
+/// The main street: every showcase I know of, contacts and neighbours.
+pub fn rue_centrale() -> Result<Vec<VitrineVue>> {
+    avec_noeud(|n| {
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        Ok(compte
+            .rue_centrale()?
+            .into_iter()
+            .map(|v| VitrineVue {
+                cle: v.auteur.hex(),
+                nom: v.nom,
+                zone: v.zone,
+                contact: v.contact,
+                posts: v.posts.iter().map(|p| vue(p, &compte)).collect(),
+            })
+            .collect())
+    })
+}
+
+/// A person's page (`cle`: full key in hex), or mine with `None`.
+pub fn page_personne(cle: Option<String>) -> Result<PersonneVue> {
+    avec_noeud(|n| {
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let cle = match cle {
+            Some(c) => cle_de(&c)?,
+            None => compte.cle(),
+        };
+        let moi = cle == compte.cle();
+        let posts: Vec<Post> = compte
+            .posts_de(&cle)?
+            .into_iter()
+            .filter(|p| !matches!(p.contenu.genre, Genre::Reponse { .. }))
+            .collect();
+        let contact = compte.contact(&cle)?;
+        let (nom, zone) = if moi {
+            (compte.identite().nom.clone(), compte.identite().zone.clone())
+        } else if let Some(c) = &contact {
+            (c.nom.clone(), c.zone.clone())
+        } else if let Some(p) = posts.first() {
+            (p.contenu.nom_auteur.clone(), p.contenu.zone.clone())
+        } else {
+            return Err(anyhow!("personne inconnue"));
+        };
+        let mut vitrine = Vec::new();
+        let mut courants = Vec::new();
+        for p in &posts {
+            if compte.en_vitrine(p)? {
+                vitrine.push(vue(p, &compte));
+            } else {
+                courants.push(vue(p, &compte));
+            }
+        }
+        Ok(PersonneVue {
+            cle: cle.hex(),
+            distance_km: if moi {
+                None
+            } else {
+                noyau::geohash::distance_km(&compte.identite().zone, &zone)
+            },
+            nom,
+            zone,
+            moi,
+            contact: contact.is_some(),
+            vitrine,
+            posts: courants,
+        })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn code_de_parrainage_aller_retour() {
+        let parrain = noyau::Identite::generer("Anna Muster", 46.52, 6.63).unwrap();
+        let filleul = noyau::Identite::generer("Ben Beispiel", 46.52, 6.63).unwrap();
+        let invitation = filleul.invitation(None, vec![]);
+        let p = parrain.parrainer(&invitation).unwrap();
+        let code = encoder_parrainage(&p).unwrap();
+        assert!(code.starts_with(PREFIXE_PARRAINAGE));
+        let relu = decoder_parrainage(&code).unwrap();
+        assert_eq!(relu, p);
+        relu.verifier().unwrap();
+        assert!(decoder_parrainage("inv1abc").is_err());
+    }
+}
+
+// --- Sync journal (for testers) ---
+
+pub struct EntreeJournalVue {
+    /// Milliseconds since the epoch.
+    pub horodatage: u64,
+    pub ok: bool,
+    /// Diagnostic text, in English.
+    pub texte: String,
+}
+
+/// What the last sync rounds did, newest first.
+pub fn journal_synchro() -> Result<Vec<EntreeJournalVue>> {
+    avec_noeud(|n| {
+        Ok(n.journal()
+            .into_iter()
+            .rev()
+            .map(|e| EntreeJournalVue {
+                horodatage: e.horodatage,
+                ok: e.ok,
+                texte: e.texte,
+            })
+            .collect())
     })
 }

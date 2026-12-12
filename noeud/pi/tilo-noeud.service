@@ -1,0 +1,20 @@
+# systemd service for a Tilo personal node. Installed by installer_sur_pi.sh, which
+# replaces UTILISATEUR with the account that owns the data folder (~/tilo).
+[Unit]
+Description=Tilo personal node
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=UTILISATEUR
+ExecStart=/usr/local/bin/noeud --dossier /home/UTILISATEUR/tilo servir
+Restart=always
+RestartSec=10
+# The node only needs its data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/UTILISATEUR/tilo
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

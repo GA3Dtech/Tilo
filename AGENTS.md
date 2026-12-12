@@ -36,12 +36,13 @@ noyau/        Core (Rust): rules, data model, storage trait, sync protocol. No I
   synchro.rs    Transport-independent sync protocol (Demande / Reponse)
   canaux.rs     Public channels: topics, neighbourhood, showcases
   pilotage.rs   Remote control from a linked computer (signed commands)
+  appareils.rs  Same-owner devices: phone ↔ personal node snapshot/collection, signed device list
   …
-noeud/        Iroh transport + CLI `noeud` (personal node, Raspberry Pi)
+noeud/        Iroh transport + CLI `noeud` (personal node, Raspberry Pi; scripts in noeud/pi/)
 simulation/   Simulated world (devices, sleep, network, time) used by tests and the demo
 demo-web/     Leptos/WASM demo running the real core; fastest place to prototype UX
 app/          Flutter app; app/rust is the bridge crate `pont` (flutter_rust_bridge 2.13.0)
-docs/         Concept and design notes
+docs/         Concept, personal node guide, exploratory testing (docs/exploration/ = session notes)
 ```
 
 Data flow: UI (Flutter or Leptos) → `Compte` (noyau) → `Depot` (SQLite / memory);
@@ -92,6 +93,8 @@ cargo test -p noyau                                       # core only (fast)
 cargo check -p pont                                       # bridge compiles
 ./demo-web/construire.sh                                  # rebuild the web demo into demo-web/dist
 python3 -m http.server 8765 -d demo-web/dist              # serve the demo (port 8000 is often taken)
+./noeud/pi/construire_pour_pi.sh                          # cross-compile noeud for a Raspberry Pi
+cd app && flutter build apk --release                     # APK for real phones (~3 min once cached)
 cd app && flutter_rust_bridge_codegen generate            # after changing app/rust/src/api/*
 cd app && flutter analyze && flutter run
 ```
@@ -121,23 +124,31 @@ Setup from scratch: `bash installer_linux_mint.sh`.
 
 ## 8. Current state and next steps
 
-State (0.5, in progress): see `CHANGELOG.md`. Languages are done in the core, the demo and the Flutter
-app; discussions, articles and votations are done in the core, the simulation and the demo.
+State (0.6, in progress): see `CHANGELOG.md`. First real test on two Android phones done (sync,
+publish, edit, suspend, delete work). Personal node works over the real network (tested end to
+end on one machine; to be tried on a real Pi). Languages are done in the core, the demo and the
+Flutter app; discussions, articles and votations are done in the core, the simulation and the demo.
 Next steps, roughly in order:
 
-1. Real network for topics, neighbourhood, moderation, discussions and votations (iroh-gossip rooms;
+1. Try the personal node on a real Raspberry Pi with two phones; run the exploratory charters in
+   `docs/TESTS_EXPLORATOIRES.md` and turn findings into automated tests.
+2. Try the new Flutter screens (messages, score, discussions, articles, votations, sponsorship,
+   topics, neighbourhood, main street, backup, linked computers) on real phones. Known gaps:
+   moderation/juries in the app, sponsorships travel by a `par1…` QR code (not by sync yet).
+3. Background sync on Android (WorkManager / foreground service) so a phone without a node still
+   catches up regularly.
+4. Real network for topics, neighbourhood, moderation, discussions and votations (iroh-gossip rooms;
    ballots already travel with the normal sync).
-2. Flutter screens for messages, backup, score, neighbourhood, linked computers, and the advanced
-   publications (bridge functions to add for discussions, articles, votations).
-3. Text still built in French by the core/simulation and shown as is: trust line ("Contact direct ·
+5. Text still built in French by the core/simulation and shown as is: trust line ("Contact direct ·
    parrainé·e par …"), audience description in the app, post states, journal events, core error
    messages. Make them structured (enum + data) so each interface translates them.
-4. Sanctions as signed decisions verified by other devices (score no longer only local).
-5. Encryption at rest (SQLCipher) and per-post keys (crypto-shredding).
-6. Per-device sub-keys (personal node no longer shares the phone key).
-7. Web client for the linked computer (Iroh in WASM).
-8. `noeud` CLI: `--langue` on `publier`, commands for discussions, articles and votations.
-9. Native-speaker review of the it/de/gsw/es translations.
+6. Sanctions as signed decisions verified by other devices (score no longer only local).
+7. Encryption at rest (SQLCipher) and per-post keys (crypto-shredding) — matters more now that a
+   node keeps a copy at home.
+8. Per-device sub-keys (personal node no longer shares the phone key).
+9. Web client for the linked computer (Iroh in WASM).
+10. `noeud` CLI: `--langue` on `publier`, commands for discussions, articles and votations.
+11. Native-speaker review of the it/de/gsw/es translations.
 
 ## 9. Decision log
 
@@ -149,3 +160,8 @@ Append, newest last. One line each: date — decision — reason.
 - 2026-12-11 — Six interface languages: fr, it, de, gsw, en, es. "Local dialect" = Swiss German. — Swiss audience.
 - 2026-12-11 — Discussions, articles, votations gated by score tier and weekly quotas. — *You can do
   more when you do well*; keep these formats deliberate.
+- 2026-12-12 — Personal node shares the phone's identity and is paired by QR code; contacts learn
+  its address from a signed device list. — Fastest way to make posts flow while phones sleep,
+  without any central server; per-device sub-keys come later.
+- 2026-12-12 — Exploratory test sessions are part of the process (docs/TESTS_EXPLORATOIRES.md). —
+  Real phones and real networks find what unit tests do not.
