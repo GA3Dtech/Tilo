@@ -267,3 +267,18 @@ pub const SYNCHRO_COURRIER_MAX: usize = 16;
 pub const SYNCHRO_COURRIER_MAX_OCTETS: usize = 512 * 1024;
 pub const COURRIER_DUREE_MS: u64 = 7 * 24 * 3600 * 1000;
 pub const ROUTE_MAX: usize = 6;
+
+// --- Assembly sessions and the rotating presence QR (points-tilo.md §10) ---
+
+/// Length of an assembly session.
+pub const SEANCE_DUREE_MIN_MS: u64 = 10 * 60 * 1000;
+pub const SEANCE_DUREE_MAX_MS: u64 = 12 * 3600 * 1000;
+/// Rotation step of the presence code, and its bounds, in seconds.
+pub const SEANCE_PAS_S: u16 = 30;
+pub const SEANCE_PAS_MIN_S: u16 = 10;
+pub const SEANCE_PAS_MAX_S: u16 = 120;
+/// A ballot is accepted until the end of its token's window plus this (clock drift, walking
+/// to the screen): a forwarded photo must be used within about 90 s.
+pub const SEANCE_TOLERANCE_MS: u64 = 60 * 1000;
+/// Ballots one session accepts.
+pub const SEANCE_BULLETINS_MAX: usize = 5_000;

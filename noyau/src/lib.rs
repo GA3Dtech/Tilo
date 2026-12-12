@@ -40,6 +40,7 @@ pub mod reseau;
 pub mod retour;
 pub mod sauvegarde;
 pub mod score;
+pub mod seance;
 #[cfg(feature = "sqlite")]
 pub mod stockage;
 pub mod synchro;
