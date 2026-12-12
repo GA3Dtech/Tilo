@@ -68,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 827521067;
+  int get rustContentHash => 1096520132;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -110,6 +110,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<Profil?> crateApiReseauDemarrer({required String dossier});
 
+  Future<List<DroitVue>> crateApiReseauDroitsAvances();
+
   Future<String> crateApiReseauEmpreinteLiaison({required String code});
 
   Future<bool> crateApiReseauEnPause();
@@ -136,6 +138,8 @@ abstract class RustLibApi extends BaseApi {
       {required String id, required String texte});
 
   Future<String> crateApiReseauMonInvitation();
+
+  Future<List<PalierVue>> crateApiReseauPaliers();
 
   Future<PostVue> crateApiReseauPublier(
       {required String texte,
@@ -476,13 +480,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<List<DroitVue>> crateApiReseauDroitsAvances() {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 13, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_list_droit_vue,
+        decodeErrorData: sse_decode_AnyhowException,
+      ),
+      constMeta: kCrateApiReseauDroitsAvancesConstMeta,
+      argValues: [],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiReseauDroitsAvancesConstMeta =>
+      const TaskConstMeta(
+        debugName: "droits_avances",
+        argNames: [],
+      );
+
+  @override
   Future<String> crateApiReseauEmpreinteLiaison({required String code}) {
     return handler.executeNormal(NormalTask(
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_String(code, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 13, port: port_);
+            funcId: 14, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_String,
@@ -506,7 +534,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 14, port: port_);
+            funcId: 15, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_bool,
@@ -532,7 +560,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(cle, serializer);
         sse_encode_String(texte, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 15, port: port_);
+            funcId: 16, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -557,7 +585,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_u_32(limite, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 16, port: port_);
+            funcId: 17, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_list_post_vue,
@@ -580,7 +608,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 17, port: port_);
+            funcId: 18, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_list_String,
@@ -604,7 +632,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 18, port: port_);
+            funcId: 19, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_String,
@@ -630,7 +658,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(code, serializer);
         sse_encode_bool(lectureSeule, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 19, port: port_);
+            funcId: 20, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_appareil_lie_vue,
@@ -653,7 +681,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_u_32,
@@ -677,7 +705,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_String(id, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 21, port: port_);
+            funcId: 22, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -702,7 +730,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_bool(oui, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 22, port: port_);
+            funcId: 23, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -729,7 +757,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(id, serializer);
         sse_encode_String(texte, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 23, port: port_);
+            funcId: 24, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_post_vue,
@@ -752,7 +780,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 24, port: port_);
+            funcId: 25, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_String,
@@ -767,6 +795,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiReseauMonInvitationConstMeta =>
       const TaskConstMeta(
         debugName: "mon_invitation",
+        argNames: [],
+      );
+
+  @override
+  Future<List<PalierVue>> crateApiReseauPaliers() {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 26, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_list_palier_vue,
+        decodeErrorData: sse_decode_AnyhowException,
+      ),
+      constMeta: kCrateApiReseauPaliersConstMeta,
+      argValues: [],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiReseauPaliersConstMeta => const TaskConstMeta(
+        debugName: "paliers",
         argNames: [],
       );
 
@@ -790,7 +841,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_list_String(sujets, serializer);
         sse_encode_opt_String(langue, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 25, port: port_);
+            funcId: 27, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_post_vue,
@@ -824,7 +875,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(id, serializer);
         sse_encode_String(commentaire, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 26, port: port_);
+            funcId: 28, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_post_vue,
@@ -850,7 +901,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(chemin, serializer);
         sse_encode_String(phrase, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 27, port: port_);
+            funcId: 29, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_u_32,
@@ -873,7 +924,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 28, port: port_);
+            funcId: 30, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_score_vue,
@@ -897,7 +948,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_opt_box_autoadd_u_16(rayonKm, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 29, port: port_);
+            funcId: 31, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -922,7 +973,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_String(id, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 30, port: port_);
+            funcId: 32, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -948,7 +999,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(id, serializer);
         sse_encode_bool(oui, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 31, port: port_);
+            funcId: 33, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -971,7 +1022,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 32, port: port_);
+            funcId: 34, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_u_32,
@@ -1096,6 +1147,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DroitVue dco_decode_droit_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DroitVue(
+      genre: dco_decode_String(arr[0]),
+      quota: dco_decode_u_32(arr[1]),
+      utilises: dco_decode_u_32(arr[2]),
+      restants: dco_decode_u_32(arr[3]),
+      palierRequis: dco_decode_String(arr[4]),
+      pointsManquants: dco_decode_i_64(arr[5]),
+    );
+  }
+
+  @protected
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
@@ -1138,9 +1205,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<DroitVue> dco_decode_list_droit_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_droit_vue).toList();
+  }
+
+  @protected
   List<MessageVue> dco_decode_list_message_vue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_message_vue).toList();
+  }
+
+  @protected
+  List<PalierVue> dco_decode_list_palier_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_palier_vue).toList();
   }
 
   @protected
@@ -1153,6 +1232,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<SanctionVue> dco_decode_list_sanction_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_sanction_vue).toList();
   }
 
   @protected
@@ -1225,6 +1310,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PalierVue dco_decode_palier_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return PalierVue(
+      nom: dco_decode_String(arr[0]),
+      seuil: dco_decode_opt_box_autoadd_i_64(arr[1]),
+      capaciteVitrine: dco_decode_u_32(arr[2]),
+      discussionsSemaine: dco_decode_u_32(arr[3]),
+      articlesSemaine: dco_decode_u_32(arr[4]),
+      votationsSemaine: dco_decode_u_32(arr[5]),
+      actuel: dco_decode_bool(arr[6]),
+    );
+  }
+
+  @protected
   PostVue dco_decode_post_vue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1268,16 +1370,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SanctionVue dco_decode_sanction_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SanctionVue(
+      horodatageMs: dco_decode_i_64(arr[0]),
+      motif: dco_decode_String(arr[1]),
+      points: dco_decode_i_64(arr[2]),
+    );
+  }
+
+  @protected
   ScoreVue dco_decode_score_vue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return ScoreVue(
       points: dco_decode_i_64(arr[0]),
       palier: dco_decode_String(arr[1]),
       capaciteVitrine: dco_decode_u_32(arr[2]),
-      bloqueJusquMs: dco_decode_opt_box_autoadd_i_64(arr[3]),
+      vitrineUtilisee: dco_decode_u_32(arr[3]),
+      bloqueJusquMs: dco_decode_opt_box_autoadd_i_64(arr[4]),
+      palierSuivant: dco_decode_opt_String(arr[5]),
+      seuilSuivant: dco_decode_opt_box_autoadd_i_64(arr[6]),
+      sanctions: dco_decode_list_sanction_vue(arr[7]),
     );
   }
 
@@ -1413,6 +1532,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DroitVue sse_decode_droit_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_genre = sse_decode_String(deserializer);
+    var var_quota = sse_decode_u_32(deserializer);
+    var var_utilises = sse_decode_u_32(deserializer);
+    var var_restants = sse_decode_u_32(deserializer);
+    var var_palierRequis = sse_decode_String(deserializer);
+    var var_pointsManquants = sse_decode_i_64(deserializer);
+    return DroitVue(
+        genre: var_genre,
+        quota: var_quota,
+        utilises: var_utilises,
+        restants: var_restants,
+        palierRequis: var_palierRequis,
+        pointsManquants: var_pointsManquants);
+  }
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
@@ -1487,6 +1624,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<DroitVue> sse_decode_list_droit_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DroitVue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_droit_vue(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<MessageVue> sse_decode_list_message_vue(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1494,6 +1643,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <MessageVue>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_message_vue(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PalierVue> sse_decode_list_palier_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PalierVue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_palier_vue(deserializer));
     }
     return ans_;
   }
@@ -1515,6 +1676,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<SanctionVue> sse_decode_list_sanction_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SanctionVue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_sanction_vue(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -1619,6 +1792,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PalierVue sse_decode_palier_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_nom = sse_decode_String(deserializer);
+    var var_seuil = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_capaciteVitrine = sse_decode_u_32(deserializer);
+    var var_discussionsSemaine = sse_decode_u_32(deserializer);
+    var var_articlesSemaine = sse_decode_u_32(deserializer);
+    var var_votationsSemaine = sse_decode_u_32(deserializer);
+    var var_actuel = sse_decode_bool(deserializer);
+    return PalierVue(
+        nom: var_nom,
+        seuil: var_seuil,
+        capaciteVitrine: var_capaciteVitrine,
+        discussionsSemaine: var_discussionsSemaine,
+        articlesSemaine: var_articlesSemaine,
+        votationsSemaine: var_votationsSemaine,
+        actuel: var_actuel);
+  }
+
+  @protected
   PostVue sse_decode_post_vue(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
@@ -1674,17 +1867,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SanctionVue sse_decode_sanction_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_horodatageMs = sse_decode_i_64(deserializer);
+    var var_motif = sse_decode_String(deserializer);
+    var var_points = sse_decode_i_64(deserializer);
+    return SanctionVue(
+        horodatageMs: var_horodatageMs, motif: var_motif, points: var_points);
+  }
+
+  @protected
   ScoreVue sse_decode_score_vue(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_points = sse_decode_i_64(deserializer);
     var var_palier = sse_decode_String(deserializer);
     var var_capaciteVitrine = sse_decode_u_32(deserializer);
+    var var_vitrineUtilisee = sse_decode_u_32(deserializer);
     var var_bloqueJusquMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_palierSuivant = sse_decode_opt_String(deserializer);
+    var var_seuilSuivant = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_sanctions = sse_decode_list_sanction_vue(deserializer);
     return ScoreVue(
         points: var_points,
         palier: var_palier,
         capaciteVitrine: var_capaciteVitrine,
-        bloqueJusquMs: var_bloqueJusquMs);
+        vitrineUtilisee: var_vitrineUtilisee,
+        bloqueJusquMs: var_bloqueJusquMs,
+        palierSuivant: var_palierSuivant,
+        seuilSuivant: var_seuilSuivant,
+        sanctions: var_sanctions);
   }
 
   @protected
@@ -1809,6 +2020,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_droit_vue(DroitVue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.genre, serializer);
+    sse_encode_u_32(self.quota, serializer);
+    sse_encode_u_32(self.utilises, serializer);
+    sse_encode_u_32(self.restants, serializer);
+    sse_encode_String(self.palierRequis, serializer);
+    sse_encode_i_64(self.pointsManquants, serializer);
+  }
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
@@ -1870,12 +2092,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_droit_vue(
+      List<DroitVue> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_droit_vue(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_message_vue(
       List<MessageVue> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_message_vue(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_palier_vue(
+      List<PalierVue> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_palier_vue(item, serializer);
     }
   }
 
@@ -1894,6 +2136,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_sanction_vue(
+      List<SanctionVue> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_sanction_vue(item, serializer);
+    }
   }
 
   @protected
@@ -1988,6 +2240,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_palier_vue(PalierVue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.nom, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.seuil, serializer);
+    sse_encode_u_32(self.capaciteVitrine, serializer);
+    sse_encode_u_32(self.discussionsSemaine, serializer);
+    sse_encode_u_32(self.articlesSemaine, serializer);
+    sse_encode_u_32(self.votationsSemaine, serializer);
+    sse_encode_bool(self.actuel, serializer);
+  }
+
+  @protected
   void sse_encode_post_vue(PostVue self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
@@ -2021,12 +2285,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_sanction_vue(SanctionVue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.horodatageMs, serializer);
+    sse_encode_String(self.motif, serializer);
+    sse_encode_i_64(self.points, serializer);
+  }
+
+  @protected
   void sse_encode_score_vue(ScoreVue self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_64(self.points, serializer);
     sse_encode_String(self.palier, serializer);
     sse_encode_u_32(self.capaciteVitrine, serializer);
+    sse_encode_u_32(self.vitrineUtilisee, serializer);
     sse_encode_opt_box_autoadd_i_64(self.bloqueJusquMs, serializer);
+    sse_encode_opt_String(self.palierSuivant, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.seuilSuivant, serializer);
+    sse_encode_list_sanction_vue(self.sanctions, serializer);
   }
 
   @protected

@@ -750,4 +750,195 @@ const Map<String, List<String>> _traductions = {
     'Your message…',
     'Tu mensaje…'
   ],
+
+  // Score (score.dart)
+  'Article': [
+    'Articolo',
+    'Artikel',
+    'Artikel',
+    'Article',
+    'Artículo'
+  ],
+  'Compte bloqué jusqu\'au {0}.': [
+    'Account bloccato fino al {0}.',
+    'Konto gesperrt bis {0}.',
+    'Konto gsperrt bis {0}.',
+    'Account blocked until {0}.',
+    'Cuenta bloqueada hasta el {0}.'
+  ],
+  'Discussion': [
+    'Discussione',
+    'Diskussion',
+    'Diskussion',
+    'Discussion',
+    'Debate'
+  ],
+  'Débloqué au palier « {0} » : encore {1} points. On peut plus quand on fait bien.': [
+    'Si sblocca al livello «{0}»: mancano {1} punti. Chi agisce bene può fare di più.',
+    'Ab der Stufe «{0}» freigeschaltet: noch {1} Punkte. Wer es gut macht, darf mehr.',
+    'Ab de Stuefe «{0}» freigschaltet: no {1} Pünkt. Wer s guet macht, darf meh.',
+    'Unlocked at the “{0}” tier: {1} points to go. You can do more when you do well.',
+    'Se desbloquea en el nivel «{0}»: faltan {1} puntos. Quien lo hace bien puede hacer más.'
+  ],
+  'En sursis': [
+    'In prova',
+    'Auf Bewährung',
+    'Uf Bewährig',
+    'On probation',
+    'En periodo de prueba'
+  ],
+  'Encore {0} sur {1} cette semaine. À utiliser avec réflexion.': [
+    'Ancora {0} su {1} questa settimana. Da usare con giudizio.',
+    'Noch {0} von {1} diese Woche. Mit Bedacht nutzen.',
+    'No {0} vo {1} die Wuche. Mit Bedacht bruuche.',
+    '{0} of {1} left this week. Use them thoughtfully.',
+    'Quedan {0} de {1} esta semana. Úsalos con cabeza.'
+  ],
+  'Grand tilleul': [
+    'Grande tiglio',
+    'Grosse Linde',
+    'Grossi Linde',
+    'Great linden',
+    'Gran tilo'
+  ],
+  'Jeune tilleul': [
+    'Giovane tiglio',
+    'Junge Linde',
+    'Jungi Linde',
+    'Young linden',
+    'Tilo joven'
+  ],
+  'Le score monte avec une participation régulière (10 points par jour au plus) et quand on vous parraine ; il baisse si un post est retiré après un signalement.': [
+    'Il punteggio sale con una partecipazione regolare (al massimo 10 punti al giorno) e quando qualcuno ti fa da garante; scende se un post viene ritirato dopo una segnalazione.',
+    'Der Punktestand steigt mit regelmässiger Teilnahme (höchstens 10 Punkte pro Tag) und wenn jemand für dich bürgt; er sinkt, wenn ein Beitrag nach einer Meldung entfernt wird.',
+    'De Punktestand gaht ufe mit regelmässigem Mitmache (höchschtens 10 Pünkt pro Tag) und wänn öpper für dich bürgt; er gaht abe, wänn en Biitrag nach ere Meldig entfernt wird.',
+    'Your score rises with regular participation (at most 10 points a day) and when someone sponsors you; it drops if a post is removed after a report.',
+    'La puntuación sube con una participación regular (10 puntos al día como máximo) y cuando alguien te avala; baja si se retira una publicación tras una denuncia.'
+  ],
+  'Les paliers': [
+    'I livelli',
+    'Die Stufen',
+    'D Stuefe',
+    'The tiers',
+    'Los niveles'
+  ],
+  'Palier le plus haut atteint.': [
+    'Livello più alto raggiunto.',
+    'Höchste Stufe erreicht.',
+    'Höchschti Stuefe erreicht.',
+    'Highest tier reached.',
+    'Nivel más alto alcanzado.'
+  ],
+  'Post': [
+    'Post',
+    'Beitrag',
+    'Biitrag',
+    'Post',
+    'Publicación'
+  ],
+  'Pousse': [
+    'Germoglio',
+    'Spross',
+    'Schössling',
+    'Sprout',
+    'Brote'
+  ],
+  'Prochain palier : « {0} » à {1} points.': [
+    'Prossimo livello: «{0}» a {1} punti.',
+    'Nächste Stufe: «{0}» ab {1} Punkten.',
+    'Nächschti Stuefe: «{0}» ab {1} Pünkt.',
+    'Next tier: “{0}” at {1} points.',
+    'Próximo nivel: «{0}» con {1} puntos.'
+  ],
+  'Quota atteint : {0} par semaine à votre palier.': [
+    'Quota raggiunta: {0} a settimana al tuo livello.',
+    'Kontingent erreicht: {0} pro Woche auf Ihrer Stufe.',
+    'Kontingent erreicht: {0} pro Wuche uf dinere Stuefe.',
+    'Quota reached: {0} a week at your tier.',
+    'Cupo alcanzado: {0} por semana en tu nivel.'
+  ],
+  'Sanctions': [
+    'Sanzioni',
+    'Sanktionen',
+    'Sanktione',
+    'Sanctions',
+    'Sanciones'
+  ],
+  'Score d\'expérience': [
+    'Punteggio di esperienza',
+    'Erfahrungspunkte',
+    'Erfahrigspünkt',
+    'Experience score',
+    'Puntuación de experiencia'
+  ],
+  'Tilleul': [
+    'Tiglio',
+    'Linde',
+    'Linde',
+    'Linden',
+    'Tilo'
+  ],
+  'Vitrine : {0} sur {1} places utilisées.': [
+    'Vetrina: {0} posti usati su {1}.',
+    'Schaufenster: {0} von {1} Plätzen belegt.',
+    'Schaufänschter: {0} vo {1} Plätz bruucht.',
+    'Showcase: {0} of {1} places used.',
+    'Escaparate: {0} de {1} huecos usados.'
+  ],
+  'Votation': [
+    'Votazione',
+    'Abstimmung',
+    'Abstimmig',
+    'Votation',
+    'Votación'
+  ],
+  '{0} article(s) par semaine': [
+    '{0} articolo/i a settimana',
+    '{0} Artikel pro Woche',
+    '{0} Artikel pro Wuche',
+    '{0} article(s) a week',
+    '{0} artículo(s) por semana'
+  ],
+  '{0} discussion(s) par semaine': [
+    '{0} discussione/i a settimana',
+    '{0} Diskussion(en) pro Woche',
+    '{0} Diskussion(e) pro Wuche',
+    '{0} discussion(s) a week',
+    '{0} debate(s) por semana'
+  ],
+  '{0} places en vitrine': [
+    '{0} posti in vetrina',
+    '{0} Plätze im Schaufenster',
+    '{0} Plätz im Schaufänschter',
+    '{0} showcase places',
+    '{0} huecos en el escaparate'
+  ],
+  '{0} points': [
+    '{0} punti',
+    '{0} Punkte',
+    '{0} Pünkt',
+    '{0} points',
+    '{0} puntos'
+  ],
+  '{0} votation(s) par semaine': [
+    '{0} votazione/i a settimana',
+    '{0} Abstimmung(en) pro Woche',
+    '{0} Abstimmig(e) pro Wuche',
+    '{0} votation(s) a week',
+    '{0} votación(es) por semana'
+  ],
+  '{0} · dès {1} points': [
+    '{0} · da {1} punti',
+    '{0} · ab {1} Punkten',
+    '{0} · ab {1} Pünkt',
+    '{0} · from {1} points',
+    '{0} · desde {1} puntos'
+  ],
+  '{0} · score négatif': [
+    '{0} · punteggio negativo',
+    '{0} · negativer Punktestand',
+    '{0} · negative Punktestand',
+    '{0} · negative score',
+    '{0} · puntuación negativa'
+  ],
 };

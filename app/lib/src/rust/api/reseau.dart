@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `avec_noeud`, `cle_de`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
+// These functions are ignored because they are not marked as `pub`: `avec_noeud`, `cle_de`, `code_genre`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
 
 /// Maximum post length, for the UI counter.
 int limiteTexte() => RustLib.instance.api.crateApiReseauLimiteTexte();
@@ -118,6 +118,14 @@ Future<int> sauvegarder({required String chemin, required String phrase}) =>
         .crateApiReseauSauvegarder(chemin: chemin, phrase: phrase);
 
 Future<ScoreVue> score() => RustLib.instance.api.crateApiReseauScore();
+
+/// The tier ladder, lowest first, with what each tier unlocks.
+Future<List<PalierVue>> paliers() =>
+    RustLib.instance.api.crateApiReseauPaliers();
+
+/// Rights and weekly quotas for discussions, articles and votations at my tier.
+Future<List<DroitVue>> droitsAvances() =>
+    RustLib.instance.api.crateApiReseauDroitsAvances();
 
 /// Follow "Around me" within a radius (in km), or stop.
 Future<void> suivreQuartier({int? rayonKm}) =>
@@ -290,6 +298,51 @@ class ConversationVue {
           nonLus == other.nonLus;
 }
 
+/// What I may publish now, for one advanced kind.
+class DroitVue {
+  /// "discussion", "article" or "votation".
+  final String genre;
+
+  /// Allowed per rolling week at my tier (0 = not unlocked yet).
+  final int quota;
+  final int utilises;
+  final int restants;
+
+  /// Tier from which this kind is available (French name).
+  final String palierRequis;
+  final PlatformInt64 pointsManquants;
+
+  const DroitVue({
+    required this.genre,
+    required this.quota,
+    required this.utilises,
+    required this.restants,
+    required this.palierRequis,
+    required this.pointsManquants,
+  });
+
+  @override
+  int get hashCode =>
+      genre.hashCode ^
+      quota.hashCode ^
+      utilises.hashCode ^
+      restants.hashCode ^
+      palierRequis.hashCode ^
+      pointsManquants.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DroitVue &&
+          runtimeType == other.runtimeType &&
+          genre == other.genre &&
+          quota == other.quota &&
+          utilises == other.utilises &&
+          restants == other.restants &&
+          palierRequis == other.palierRequis &&
+          pointsManquants == other.pointsManquants;
+}
+
 class MediaVue {
   final bool estGif;
   final int largeur;
@@ -340,6 +393,53 @@ class MessageVue {
           deMoi == other.deMoi &&
           texte == other.texte &&
           horodatageMs == other.horodatageMs;
+}
+
+/// One score tier and what it unlocks, for the ladder shown on the "Me" screen.
+class PalierVue {
+  /// French name (the UI translates it).
+  final String nom;
+
+  /// Lowest score of the tier (`None` for "on probation": any negative score).
+  final PlatformInt64? seuil;
+  final int capaciteVitrine;
+  final int discussionsSemaine;
+  final int articlesSemaine;
+  final int votationsSemaine;
+  final bool actuel;
+
+  const PalierVue({
+    required this.nom,
+    this.seuil,
+    required this.capaciteVitrine,
+    required this.discussionsSemaine,
+    required this.articlesSemaine,
+    required this.votationsSemaine,
+    required this.actuel,
+  });
+
+  @override
+  int get hashCode =>
+      nom.hashCode ^
+      seuil.hashCode ^
+      capaciteVitrine.hashCode ^
+      discussionsSemaine.hashCode ^
+      articlesSemaine.hashCode ^
+      votationsSemaine.hashCode ^
+      actuel.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PalierVue &&
+          runtimeType == other.runtimeType &&
+          nom == other.nom &&
+          seuil == other.seuil &&
+          capaciteVitrine == other.capaciteVitrine &&
+          discussionsSemaine == other.discussionsSemaine &&
+          articlesSemaine == other.articlesSemaine &&
+          votationsSemaine == other.votationsSemaine &&
+          actuel == other.actuel;
 }
 
 class PostVue {
@@ -475,17 +575,57 @@ class Profil {
           cleCourte == other.cleCourte;
 }
 
+class SanctionVue {
+  final PlatformInt64 horodatageMs;
+
+  /// Reason, as written by the core (French).
+  final String motif;
+  final PlatformInt64 points;
+
+  const SanctionVue({
+    required this.horodatageMs,
+    required this.motif,
+    required this.points,
+  });
+
+  @override
+  int get hashCode => horodatageMs.hashCode ^ motif.hashCode ^ points.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SanctionVue &&
+          runtimeType == other.runtimeType &&
+          horodatageMs == other.horodatageMs &&
+          motif == other.motif &&
+          points == other.points;
+}
+
 class ScoreVue {
   final PlatformInt64 points;
+
+  /// Tier name in French (the reference language; the UI translates it).
   final String palier;
   final int capaciteVitrine;
+
+  /// Posts currently in my showcase.
+  final int vitrineUtilisee;
   final PlatformInt64? bloqueJusquMs;
+
+  /// Next tier (French name) and its threshold; `None` at the top tier.
+  final String? palierSuivant;
+  final PlatformInt64? seuilSuivant;
+  final List<SanctionVue> sanctions;
 
   const ScoreVue({
     required this.points,
     required this.palier,
     required this.capaciteVitrine,
+    required this.vitrineUtilisee,
     this.bloqueJusquMs,
+    this.palierSuivant,
+    this.seuilSuivant,
+    required this.sanctions,
   });
 
   @override
@@ -493,7 +633,11 @@ class ScoreVue {
       points.hashCode ^
       palier.hashCode ^
       capaciteVitrine.hashCode ^
-      bloqueJusquMs.hashCode;
+      vitrineUtilisee.hashCode ^
+      bloqueJusquMs.hashCode ^
+      palierSuivant.hashCode ^
+      seuilSuivant.hashCode ^
+      sanctions.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -503,5 +647,9 @@ class ScoreVue {
           points == other.points &&
           palier == other.palier &&
           capaciteVitrine == other.capaciteVitrine &&
-          bloqueJusquMs == other.bloqueJusquMs;
+          vitrineUtilisee == other.vitrineUtilisee &&
+          bloqueJusquMs == other.bloqueJusquMs &&
+          palierSuivant == other.palierSuivant &&
+          seuilSuivant == other.seuilSuivant &&
+          sanctions == other.sanctions;
 }

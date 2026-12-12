@@ -77,116 +77,113 @@ class _ContactsState extends State<Contacts> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(t('Mon invitation'),
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(t('Faites scanner ce code par un proche que vous rencontrez.')),
-          const SizedBox(height: 12),
-          Center(
-            child: FutureBuilder<String>(
-              future: _invitation,
-              builder: (context, etat) {
-                if (etat.hasError) {
-                  return TextButton(
-                    onPressed: () =>
-                        setState(() => _invitation = monInvitation()),
-                    child: Text(tf('Erreur : {0}\nRéessayer', [etat.error])),
-                  );
-                }
-                if (!etat.hasData)
-                  return const SizedBox(
-                      height: 220,
-                      child: Center(child: CircularProgressIndicator()));
-                return Column(children: [
-                  QrImageView(
-                      data: etat.data!,
-                      size: 240,
-                      backgroundColor: Colors.white),
-                  TextButton.icon(
-                    icon: const Icon(Icons.copy),
-                    label: Text(t('Copier mon invitation')),
-                    onPressed: () =>
-                        Clipboard.setData(ClipboardData(text: etat.data!)),
-                  ),
-                ]);
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(t('Scanner')),
-                  onPressed: _scanner,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(t('Mon invitation'),
+            style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(t('Faites scanner ce code par un proche que vous rencontrez.')),
+        const SizedBox(height: 12),
+        Center(
+          child: FutureBuilder<String>(
+            future: _invitation,
+            builder: (context, etat) {
+              if (etat.hasError) {
+                return TextButton(
+                  onPressed: () =>
+                      setState(() => _invitation = monInvitation()),
+                  child: Text(tf('Erreur : {0}\nRéessayer', [etat.error])),
+                );
+              }
+              if (!etat.hasData)
+                return const SizedBox(
+                    height: 220,
+                    child: Center(child: CircularProgressIndicator()));
+              return Column(children: [
+                QrImageView(
+                    data: etat.data!, size: 240, backgroundColor: Colors.white),
+                TextButton.icon(
+                  icon: const Icon(Icons.copy),
+                  label: Text(t('Copier mon invitation')),
+                  onPressed: () =>
+                      Clipboard.setData(ClipboardData(text: etat.data!)),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.content_paste),
-                  label: Text(t('Coller')),
-                  onPressed: _coller,
-                ),
-              ),
-            ],
+              ]);
+            },
           ),
-          const SizedBox(height: 24),
-          Text(tf('Mes contacts ({0})', [_contacts.length]),
-              style: Theme.of(context).textTheme.titleMedium),
-          for (final c in _contacts)
-            ListTile(
-              leading: CircleAvatar(
-                  child: Text(c.nom.characters.first.toUpperCase())),
-              title: Text(c.nom),
-              subtitle: Text([
-                if (c.distanceKm != null)
-                  tf('à {0} km', [c.distanceKm!.round()]),
-                if (c.enPause) t('profil en pause'),
-              ].join(' · ')),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButton<String?>(
-                    value: c.groupe,
-                    hint: Text(t('Groupe')),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('—')),
-                      // The French group name is the identifier sent to the core.
-                      for (final g in const [
-                        'Famille',
-                        'Pro',
-                        'Voisins',
-                        'Connaissances'
-                      ])
-                        DropdownMenuItem(value: g, child: Text(t(g))),
-                    ],
-                    onChanged: (g) async {
-                      await classer(cle: c.cle, groupeNom: g, niveau: c.niveau);
-                      _charger();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  DropdownButton<int>(
-                    value: c.niveau,
-                    items: const [
-                      DropdownMenuItem(value: 1, child: Text('1')),
-                      DropdownMenuItem(value: 2, child: Text('2')),
-                      DropdownMenuItem(value: 3, child: Text('3')),
-                    ],
-                    onChanged: (n) async {
-                      await classer(
-                          cle: c.cle, groupeNom: c.groupe, niveau: n ?? 3);
-                      _charger();
-                    },
-                  ),
-                ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(t('Scanner')),
+                onPressed: _scanner,
               ),
             ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.content_paste),
+                label: Text(t('Coller')),
+                onPressed: _coller,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Text(tf('Mes contacts ({0})', [_contacts.length]),
+            style: Theme.of(context).textTheme.titleMedium),
+        for (final c in _contacts)
+          ListTile(
+            leading:
+                CircleAvatar(child: Text(c.nom.characters.first.toUpperCase())),
+            title: Text(c.nom),
+            subtitle: Text([
+              if (c.distanceKm != null) tf('à {0} km', [c.distanceKm!.round()]),
+              if (c.enPause) t('profil en pause'),
+            ].join(' · ')),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButton<String?>(
+                  value: c.groupe,
+                  hint: Text(t('Groupe')),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('—')),
+                    // The French group name is the identifier sent to the core.
+                    for (final g in const [
+                      'Famille',
+                      'Pro',
+                      'Voisins',
+                      'Connaissances'
+                    ])
+                      DropdownMenuItem(value: g, child: Text(t(g))),
+                  ],
+                  onChanged: (g) async {
+                    await classer(cle: c.cle, groupeNom: g, niveau: c.niveau);
+                    _charger();
+                  },
+                ),
+                const SizedBox(width: 6),
+                DropdownButton<int>(
+                  value: c.niveau,
+                  items: const [
+                    DropdownMenuItem(value: 1, child: Text('1')),
+                    DropdownMenuItem(value: 2, child: Text('2')),
+                    DropdownMenuItem(value: 3, child: Text('3')),
+                  ],
+                  onChanged: (n) async {
+                    await classer(
+                        cle: c.cle, groupeNom: c.groupe, niveau: n ?? 3);
+                    _charger();
+                  },
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

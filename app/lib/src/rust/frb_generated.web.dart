@@ -57,6 +57,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConversationVue dco_decode_conversation_vue(dynamic raw);
 
   @protected
+  DroitVue dco_decode_droit_vue(dynamic raw);
+
+  @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
@@ -78,13 +81,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ConversationVue> dco_decode_list_conversation_vue(dynamic raw);
 
   @protected
+  List<DroitVue> dco_decode_list_droit_vue(dynamic raw);
+
+  @protected
   List<MessageVue> dco_decode_list_message_vue(dynamic raw);
+
+  @protected
+  List<PalierVue> dco_decode_list_palier_vue(dynamic raw);
 
   @protected
   List<PostVue> dco_decode_list_post_vue(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<SanctionVue> dco_decode_list_sanction_vue(dynamic raw);
 
   @protected
   MediaVue dco_decode_media_vue(dynamic raw);
@@ -114,10 +126,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  PalierVue dco_decode_palier_vue(dynamic raw);
+
+  @protected
   PostVue dco_decode_post_vue(dynamic raw);
 
   @protected
   Profil dco_decode_profil(dynamic raw);
+
+  @protected
+  SanctionVue dco_decode_sanction_vue(dynamic raw);
 
   @protected
   ScoreVue dco_decode_score_vue(dynamic raw);
@@ -171,6 +189,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConversationVue sse_decode_conversation_vue(SseDeserializer deserializer);
 
   @protected
+  DroitVue sse_decode_droit_vue(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
@@ -194,13 +215,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<DroitVue> sse_decode_list_droit_vue(SseDeserializer deserializer);
+
+  @protected
   List<MessageVue> sse_decode_list_message_vue(SseDeserializer deserializer);
+
+  @protected
+  List<PalierVue> sse_decode_list_palier_vue(SseDeserializer deserializer);
 
   @protected
   List<PostVue> sse_decode_list_post_vue(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<SanctionVue> sse_decode_list_sanction_vue(SseDeserializer deserializer);
 
   @protected
   MediaVue sse_decode_media_vue(SseDeserializer deserializer);
@@ -230,10 +260,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  PalierVue sse_decode_palier_vue(SseDeserializer deserializer);
+
+  @protected
   PostVue sse_decode_post_vue(SseDeserializer deserializer);
 
   @protected
   Profil sse_decode_profil(SseDeserializer deserializer);
+
+  @protected
+  SanctionVue sse_decode_sanction_vue(SseDeserializer deserializer);
 
   @protected
   ScoreVue sse_decode_score_vue(SseDeserializer deserializer);
@@ -295,6 +331,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       ConversationVue self, SseSerializer serializer);
 
   @protected
+  void sse_encode_droit_vue(DroitVue self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -320,8 +359,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<ConversationVue> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_droit_vue(List<DroitVue> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_message_vue(
       List<MessageVue> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_palier_vue(
+      List<PalierVue> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_post_vue(List<PostVue> self, SseSerializer serializer);
@@ -329,6 +375,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_8_strict(
       Uint8List self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_sanction_vue(
+      List<SanctionVue> self, SseSerializer serializer);
 
   @protected
   void sse_encode_media_vue(MediaVue self, SseSerializer serializer);
@@ -362,10 +412,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       Uint8List? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_palier_vue(PalierVue self, SseSerializer serializer);
+
+  @protected
   void sse_encode_post_vue(PostVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_profil(Profil self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sanction_vue(SanctionVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_score_vue(ScoreVue self, SseSerializer serializer);

@@ -10,8 +10,8 @@ use anyhow::{anyhow, Result};
 use noeud::{ouvrir_stockage, Mode, Noeud};
 use noyau::limites::DUREE_VIE_MS;
 use noyau::{
-    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, Groupe, Langue, Lien, Post, Statut,
-    TypeMedia,
+    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, GenreAvance, Groupe, Langue, Lien, Palier,
+    Post, Statut, TypeMedia,
 };
 
 /// Tokio runtime owned by the bridge: Iroh needs one, and Flutter calls
@@ -417,9 +417,49 @@ pub struct ConversationVue {
 
 pub struct ScoreVue {
     pub points: i64,
+    /// Tier name in French (the reference language; the UI translates it).
     pub palier: String,
     pub capacite_vitrine: u32,
+    /// Posts currently in my showcase.
+    pub vitrine_utilisee: u32,
     pub bloque_jusqu_ms: Option<i64>,
+    /// Next tier (French name) and its threshold; `None` at the top tier.
+    pub palier_suivant: Option<String>,
+    pub seuil_suivant: Option<i64>,
+    pub sanctions: Vec<SanctionVue>,
+}
+
+pub struct SanctionVue {
+    pub horodatage_ms: i64,
+    /// Reason, as written by the core (French).
+    pub motif: String,
+    pub points: i64,
+}
+
+/// One score tier and what it unlocks, for the ladder shown on the "Me" screen.
+pub struct PalierVue {
+    /// French name (the UI translates it).
+    pub nom: String,
+    /// Lowest score of the tier (`None` for "on probation": any negative score).
+    pub seuil: Option<i64>,
+    pub capacite_vitrine: u32,
+    pub discussions_semaine: u32,
+    pub articles_semaine: u32,
+    pub votations_semaine: u32,
+    pub actuel: bool,
+}
+
+/// What I may publish now, for one advanced kind.
+pub struct DroitVue {
+    /// "discussion", "article" or "votation".
+    pub genre: String,
+    /// Allowed per rolling week at my tier (0 = not unlocked yet).
+    pub quota: u32,
+    pub utilises: u32,
+    pub restants: u32,
+    /// Tier from which this kind is available (French name).
+    pub palier_requis: String,
+    pub points_manquants: i64,
 }
 
 fn cle_de(hex: &str) -> Result<CleAuteur> {
@@ -485,13 +525,74 @@ pub fn sauvegarder(chemin: String, phrase: String) -> Result<u32> {
 
 pub fn score() -> Result<ScoreVue> {
     avec_noeud(|n| {
-        let s = n.compte.lock().map_err(|_| anyhow!("verrou"))?.score()?;
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let s = compte.score()?;
+        let suivant = Palier::TOUS.into_iter().find(|p| *p > s.niveau());
         Ok(ScoreVue {
             points: s.points,
             palier: s.palier().to_string(),
             capacite_vitrine: s.capacite_vitrine() as u32,
+            vitrine_utilisee: compte.vitrine()?.len() as u32,
             bloque_jusqu_ms: s.bloque().then_some(s.bloque_jusqu_a as i64),
+            palier_suivant: suivant.map(|p| p.nom().to_string()),
+            seuil_suivant: suivant.map(|p| p.seuil()),
+            sanctions: s
+                .sanctions
+                .iter()
+                .map(|x| SanctionVue {
+                    horodatage_ms: x.horodatage as i64,
+                    motif: x.motif.clone(),
+                    points: x.points,
+                })
+                .collect(),
         })
+    })
+}
+
+/// The tier ladder, lowest first, with what each tier unlocks.
+pub fn paliers() -> Result<Vec<PalierVue>> {
+    avec_noeud(|n| {
+        let actuel = n.compte.lock().map_err(|_| anyhow!("verrou"))?.score()?.niveau();
+        Ok(Palier::TOUS
+            .into_iter()
+            .map(|p| PalierVue {
+                nom: p.nom().to_string(),
+                seuil: (p != Palier::Sursis).then_some(p.seuil()),
+                capacite_vitrine: p.capacite_vitrine() as u32,
+                discussions_semaine: p.quota_hebdo(GenreAvance::Discussion) as u32,
+                articles_semaine: p.quota_hebdo(GenreAvance::Article) as u32,
+                votations_semaine: p.quota_hebdo(GenreAvance::Votation) as u32,
+                actuel: p == actuel,
+            })
+            .collect())
+    })
+}
+
+fn code_genre(g: GenreAvance) -> &'static str {
+    match g {
+        GenreAvance::Discussion => "discussion",
+        GenreAvance::Article => "article",
+        GenreAvance::Votation => "votation",
+    }
+}
+
+/// Rights and weekly quotas for discussions, articles and votations at my tier.
+pub fn droits_avances() -> Result<Vec<DroitVue>> {
+    avec_noeud(|n| {
+        Ok(n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .droits_avances()?
+            .into_iter()
+            .map(|d| DroitVue {
+                genre: code_genre(d.genre).to_string(),
+                quota: d.quota as u32,
+                utilises: d.utilises as u32,
+                restants: d.restants() as u32,
+                palier_requis: d.palier_requis.nom().to_string(),
+                points_manquants: d.points_manquants,
+            })
+            .collect())
     })
 }
 

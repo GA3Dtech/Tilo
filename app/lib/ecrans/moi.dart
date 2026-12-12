@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
+import 'score.dart';
 
 /// "Me": my profile and settings.
 class Moi extends StatefulWidget {
@@ -15,6 +16,9 @@ class Moi extends StatefulWidget {
 
 class _MoiState extends State<Moi> {
   bool _pause = false;
+  ScoreVue? _score;
+  List<DroitVue> _droits = [];
+  List<PalierVue> _paliers = [];
 
   @override
   void initState() {
@@ -24,9 +28,15 @@ class _MoiState extends State<Moi> {
 
   Future<void> _charger() async {
     final pause = await enPause();
+    final s = await score();
+    final droits = await droitsAvances();
+    final liste = await paliers();
     if (mounted) {
       setState(() {
         _pause = pause;
+        _score = s;
+        _droits = droits;
+        _paliers = liste;
       });
     }
   }
@@ -48,11 +58,16 @@ class _MoiState extends State<Moi> {
           children: [
             ListTile(
               leading: CircleAvatar(
-                  child: Text(widget.profil.nom.characters.first.toUpperCase())),
-              title: Text(widget.profil.nom, style: theme.textTheme.titleMedium),
+                  child:
+                      Text(widget.profil.nom.characters.first.toUpperCase())),
+              title:
+                  Text(widget.profil.nom, style: theme.textTheme.titleMedium),
               subtitle: Text(tf('Zone {0} · clé {1}',
                   [widget.profil.zone, widget.profil.cleCourte])),
             ),
+            const Divider(),
+            if (_score != null)
+              SectionScore(score: _score!, droits: _droits, paliers: _paliers),
             const Divider(),
             SwitchListTile(
               secondary: const Icon(Icons.visibility_outlined),

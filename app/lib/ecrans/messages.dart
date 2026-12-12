@@ -91,9 +91,8 @@ class _MessagesState extends State<Messages> {
                                 fontStyle: FontStyle.italic,
                                 color: theme.colorScheme.onSurfaceVariant)
                             : null),
-                    trailing: c.nonLus > 0
-                        ? Badge(label: Text('${c.nonLus}'))
-                        : null,
+                    trailing:
+                        c.nonLus > 0 ? Badge(label: Text('${c.nonLus}')) : null,
                     onTap: () => _ouvrir(c),
                   );
                 },
@@ -195,7 +194,8 @@ class _EcranConversationState extends State<EcranConversation> {
                     child: Padding(
                       padding: const EdgeInsets.all(32),
                       child: Text(
-                          t('Les messages partent à la prochaine synchronisation avec cette personne.'),
+                          t(
+                              'Les messages partent à la prochaine synchronisation avec cette personne.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: theme.colorScheme.onSurfaceVariant)),
