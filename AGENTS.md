@@ -102,6 +102,7 @@ python3 design/outils/generer.py --png                    # regenerate logo, ico
 python3 -m http.server 8765 -d demo-web/dist              # serve the demo (port 8000 is often taken)
 ./noeud/pi/construire_pour_pi.sh                          # cross-compile noeud for a Raspberry Pi
 cd app && flutter build apk --release                     # APK for real phones (~3 min once cached)
+# Publishing (demo, point viewer, App Links on GitHub Pages): docs/PUBLICATION.md
 cd app && flutter_rust_bridge_codegen generate            # after changing app/rust/src/api/*
 cd app && flutter analyze && flutter run
 ```
@@ -201,3 +202,6 @@ Append, newest last. One line each: date — decision — reason.
   never carry a personal network address. — A screenshot of an `inv1` QR created a "met" contact.
 - 2026-12-12 — Live Tilo points per tier: 0 (probation) / 3 / 6 / 12 / 20, and 30 for verified
   institutions. — Owner confirmed the agent's reading of the design's caps.
+- 2026-12-12 — Everything public on GitHub Pages: demo at `ga3dtech.github.io/Tilo/`, point viewer
+  at `/Tilo/p/`, `assetlinks.json` in the `GA3Dtech.github.io` root repository; release key kept
+  outside the repository. — Owner's choice; free, versioned, no other host to maintain.

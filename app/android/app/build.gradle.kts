@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing key, kept OUTSIDE the repository (see docs/PUBLICATION.md):
+// ~/.config/tilo/key.properties (storeFile, storePassword, keyAlias, keyPassword), created by
+// app/android/creer_cle_publication.sh. Without it, release builds fall back to the debug key
+// (fine on one machine, but App Links and updates then only work for builds from that machine).
+val proprietesCle = Properties().apply {
+    val f = file(System.getProperty("user.home") + "/.config/tilo/key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -29,11 +40,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (proprietesCle.getProperty("storeFile") != null) {
+            create("publication") {
+                storeFile = file(proprietesCle.getProperty("storeFile"))
+                storePassword = proprietesCle.getProperty("storePassword")
+                keyAlias = proprietesCle.getProperty("keyAlias")
+                keyPassword = proprietesCle.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("publication") ?: signingConfigs.getByName("debug")
             // R8 shrinking/obfuscation broke the QR scanner in release builds (ML Kit / CameraX
             // reached through reflection: "Attempt to invoke virtual method 'f21 qz0.a(x5)' on a
             // null object reference"). The code size gain is not worth it for now.

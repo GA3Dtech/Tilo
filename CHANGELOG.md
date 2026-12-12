@@ -67,6 +67,10 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   our meeting*); they stay in groups and feeds but cannot be sponsored and earn no points. Stored
   and received sponsorships are dropped and must be given again after a signed meeting. Backups
   from before are still read (contacts kept as "to confirm", sponsorships dropped).
+- **Publishing on GitHub Pages** (`docs/PUBLICATION.md`): the demo at `ga3dtech.github.io/Tilo/`,
+  the point viewer at `/Tilo/p/` (workflow `pages.yml`), the root site with `assetlinks.json` for
+  App Links prepared in `deploiement/`; release APKs are signed with a key kept outside the
+  repository (`app/android/creer_cle_publication.sh`), falling back to the debug key.
 - **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
   protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
   `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new
