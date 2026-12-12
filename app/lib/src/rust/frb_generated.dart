@@ -3,12 +3,16 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/points.dart';
 import 'api/reseau.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Main entrypoint of the Rust API
@@ -35,12 +39,8 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 
   /// Initialize flutter_rust_bridge in mock mode.
   /// No libraries for FFI are loaded.
-  static void initMock({
-    required RustLibApi api,
-  }) {
-    instance.initMockImpl(
-      api: api,
-    );
+  static void initMock({required RustLibApi api}) {
+    instance.initMockImpl(api: api);
   }
 
   /// Dispose flutter_rust_bridge
@@ -68,15 +68,15 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1802058621;
+  int get rustContentHash => -681150172;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
-    stem: 'pont',
-    ioDirectory: 'rust/target/release/',
-    webPrefix: 'pkg/',
-    wasmBindgenName: 'wasm_bindgen',
-  );
+        stem: 'pont',
+        ioDirectory: 'rust/target/release/',
+        webPrefix: 'pkg/',
+        wasmBindgenName: 'wasm_bindgen',
+      );
 }
 
 abstract class RustLibApi extends BaseApi {
@@ -88,8 +88,11 @@ abstract class RustLibApi extends BaseApi {
 
   Future<bool> crateApiReseauBasculerVitrine({required String id});
 
-  Future<void> crateApiReseauClasser(
-      {required String cle, String? groupeNom, required int niveau});
+  Future<void> crateApiReseauClasser({
+    required String cle,
+    String? groupeNom,
+    required int niveau,
+  });
 
   String crateApiReseauCodeVerificationNoeud({required String code});
 
@@ -99,14 +102,28 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<ConversationVue>> crateApiReseauConversations();
 
-  Future<Profil> crateApiReseauCreerCompte(
-      {required String dossier,
-      required String nom,
-      required double latitude,
-      required double longitude});
+  Future<Profil> crateApiReseauCreerCompte({
+    required String dossier,
+    required String nom,
+    required double latitude,
+    required double longitude,
+  });
 
-  Future<void> crateApiReseauDefinirFiltreLangues(
-      {required List<String> codes});
+  Future<PointVue> crateApiPointsCreerPoint({
+    required String genre,
+    required String titre,
+    required String texte,
+    int? prixCentimes,
+    required bool animal,
+    String? horaires,
+    String? lieu,
+    required List<String> options,
+    required int jours,
+  });
+
+  Future<void> crateApiReseauDefinirFiltreLangues({
+    required List<String> codes,
+  });
 
   Future<void> crateApiReseauDefinirLangue({required String code});
 
@@ -116,23 +133,42 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<DroitVue>> crateApiReseauDroitsAvances();
 
+  Future<List<DroitPointVue>> crateApiPointsDroitsPoints();
+
   Future<String> crateApiReseauEmpreinteLiaison({required String code});
 
   Future<bool> crateApiReseauEnPause();
 
-  Future<void> crateApiReseauEnvoyerMessage(
-      {required String cle, required String texte});
+  Future<bool> crateApiPointsEnregistrerVerification({
+    required String domaine,
+    required String cle,
+    required String json,
+  });
+
+  Future<void> crateApiReseauEnvoyerMessage({
+    required String cle,
+    required String texte,
+  });
+
+  bool crateApiPointsEstUnPoint({required String texte});
 
   Future<List<PostVue>> crateApiReseauFil({required int limite});
 
   Future<List<String>> crateApiReseauFiltreLangues();
 
+  Future<ImpressionVue> crateApiPointsImprimerPoint({
+    required String id,
+    required String format,
+  });
+
   Future<List<EntreeJournalVue>> crateApiReseauJournalSynchro();
 
   Future<String> crateApiReseauLangue();
 
-  Future<AppareilLieVue> crateApiReseauLierOrdinateur(
-      {required String code, required bool lectureSeule});
+  Future<AppareilLieVue> crateApiReseauLierOrdinateur({
+    required String code,
+    required bool lectureSeule,
+  });
 
   int crateApiReseauLimiteTexte();
 
@@ -146,14 +182,18 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiReseauMettreEnPause({required bool oui});
 
-  Future<PostVue> crateApiReseauModifier(
-      {required String id, required String texte});
+  Future<PostVue> crateApiReseauModifier({
+    required String id,
+    required String texte,
+  });
 
   Future<String> crateApiReseauMonInvitation();
 
   Future<String?> crateApiReseauNoeudPerso();
 
   Future<void> crateApiReseauOublierNoeudPerso();
+
+  Future<ScanVue> crateApiPointsOuvrirPoint({required String id});
 
   Future<PersonneVue> crateApiReseauPagePersonne({String? cle});
 
@@ -165,29 +205,40 @@ abstract class RustLibApi extends BaseApi {
 
   int crateApiReseauPhraseMin();
 
+  Future<List<PointVue>> crateApiPointsPoints();
+
+  Future<bool> crateApiPointsPremiereFois({required String quoi});
+
   String crateApiReseauProposerPhrase();
 
-  Future<PostVue> crateApiReseauPublier(
-      {required String texte,
-      Uint8List? fichier,
-      required bool relayable,
-      required List<CercleVue> cercles,
-      int? rayonKm,
-      required List<String> sujets,
-      String? langue});
+  Future<PostVue> crateApiReseauPublier({
+    required String texte,
+    Uint8List? fichier,
+    required bool relayable,
+    required List<CercleVue> cercles,
+    int? rayonKm,
+    required List<String> sujets,
+    String? langue,
+  });
 
-  Future<PostVue> crateApiReseauPublierAvance(
-      {required String genre,
-      required String titre,
-      required String texte,
-      required List<String> options,
-      required int dureeJours,
-      Uint8List? fichier,
-      required bool relayable,
-      required List<CercleVue> cercles,
-      int? rayonKm,
-      required List<String> sujets,
-      String? langue});
+  Future<PostVue> crateApiReseauPublierAvance({
+    required String genre,
+    required String titre,
+    required String texte,
+    required List<String> options,
+    required int dureeJours,
+    Uint8List? fichier,
+    required bool relayable,
+    required List<CercleVue> cercles,
+    int? rayonKm,
+    required List<String> sujets,
+    String? langue,
+  });
+
+  Future<void> crateApiPointsPublierDansPoint({
+    required String id,
+    required String texte,
+  });
 
   Future<int?> crateApiReseauQuartier();
 
@@ -195,31 +246,56 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String> crateApiReseauRecevoirParrainage({required String code});
 
-  Future<PostVue> crateApiReseauRelayer(
-      {required String id, required String commentaire});
+  Future<PostVue> crateApiReseauRelayer({
+    required String id,
+    required String commentaire,
+  });
 
-  Future<void> crateApiReseauRepondre(
-      {required String id, required String texte});
+  Future<void> crateApiPointsRenouvelerPoint({required String id});
 
-  Future<Profil> crateApiReseauRestaurerCompte(
-      {required String dossier,
-      required String chemin,
-      required String phrase});
+  Future<void> crateApiReseauRepondre({
+    required String id,
+    required String texte,
+  });
 
-  Future<void> crateApiReseauRestreindre(
-      {required String cle, required bool oui});
+  Future<Profil> crateApiReseauRestaurerCompte({
+    required String dossier,
+    required String chemin,
+    required String phrase,
+  });
+
+  Future<void> crateApiReseauRestreindre({
+    required String cle,
+    required bool oui,
+  });
+
+  Future<void> crateApiPointsRetirerPoint({
+    required String id,
+    required String motif,
+  });
 
   Future<List<VitrineVue>> crateApiReseauRueCentrale();
 
-  Future<int> crateApiReseauSauvegarder(
-      {required String chemin, required String phrase});
+  Future<int> crateApiReseauSauvegarder({
+    required String chemin,
+    required String phrase,
+  });
+
+  Future<ScanVue> crateApiPointsScannerPoint({required String code});
 
   Future<ScoreVue> crateApiReseauScore();
 
+  Future<void> crateApiPointsSuivrePoint({
+    required String id,
+    required bool oui,
+  });
+
   Future<void> crateApiReseauSuivreQuartier({int? rayonKm});
 
-  Future<void> crateApiReseauSuivreSujet(
-      {required String sujet, required bool oui});
+  Future<void> crateApiReseauSuivreSujet({
+    required String sujet,
+    required bool oui,
+  });
 
   Future<List<String>> crateApiReseauSujetsPublies();
 
@@ -230,6 +306,8 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiReseauSuspendre({required String id, required bool oui});
 
   Future<int> crateApiReseauSynchroniser();
+
+  String crateApiPointsUrlTiloJson({required String domaine});
 
   Future<void> crateApiReseauVoter({required String id, required int choix});
 }
@@ -243,23 +321,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
-  Future<ContactVue> crateApiReseauAjouterContact(
-      {required String invitation}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(invitation, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 1, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_contact_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<ContactVue> crateApiReseauAjouterContact({
+    required String invitation,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(invitation, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 1,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_contact_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauAjouterContactConstMeta,
+        argValues: [invitation],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauAjouterContactConstMeta,
-      argValues: [invitation],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauAjouterContactConstMeta =>
@@ -270,21 +355,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<void> crateApiReseauAppairerNoeudPerso({required String code}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(code, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 2, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauAppairerNoeudPersoConstMeta,
+        argValues: [code],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauAppairerNoeudPersoConstMeta,
-      argValues: [code],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauAppairerNoeudPersoConstMeta =>
@@ -295,96 +386,113 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<List<AppareilLieVue>> crateApiReseauAppareilsLies() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 3, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_appareil_lie_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_appareil_lie_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauAppareilsLiesConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauAppareilsLiesConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauAppareilsLiesConstMeta =>
-      const TaskConstMeta(
-        debugName: "appareils_lies",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "appareils_lies", argNames: []);
 
   @override
   Future<bool> crateApiReseauBasculerVitrine({required String id}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(id, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 4, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_bool,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauBasculerVitrineConstMeta,
+        argValues: [id],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauBasculerVitrineConstMeta,
-      argValues: [id],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauBasculerVitrineConstMeta =>
-      const TaskConstMeta(
-        debugName: "basculer_vitrine",
-        argNames: ["id"],
-      );
+      const TaskConstMeta(debugName: "basculer_vitrine", argNames: ["id"]);
 
   @override
-  Future<void> crateApiReseauClasser(
-      {required String cle, String? groupeNom, required int niveau}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(cle, serializer);
-        sse_encode_opt_String(groupeNom, serializer);
-        sse_encode_u_8(niveau, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 5, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<void> crateApiReseauClasser({
+    required String cle,
+    String? groupeNom,
+    required int niveau,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cle, serializer);
+          sse_encode_opt_String(groupeNom, serializer);
+          sse_encode_u_8(niveau, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 5,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauClasserConstMeta,
+        argValues: [cle, groupeNom, niveau],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauClasserConstMeta,
-      argValues: [cle, groupeNom, niveau],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauClasserConstMeta => const TaskConstMeta(
-        debugName: "classer",
-        argNames: ["cle", "groupeNom", "niveau"],
-      );
+    debugName: "classer",
+    argNames: ["cle", "groupeNom", "niveau"],
+  );
 
   @override
   String crateApiReseauCodeVerificationNoeud({required String code}) {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(code, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauCodeVerificationNoeudConstMeta,
+        argValues: [code],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauCodeVerificationNoeudConstMeta,
-      argValues: [code],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauCodeVerificationNoeudConstMeta =>
@@ -395,124 +503,217 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<List<ContactVue>> crateApiReseauContacts() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 7, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_contact_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_contact_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauContactsConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauContactsConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauContactsConstMeta => const TaskConstMeta(
-        debugName: "contacts",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauContactsConstMeta =>
+      const TaskConstMeta(debugName: "contacts", argNames: []);
 
   @override
   Future<List<MessageVue>> crateApiReseauConversation({required String cle}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(cle, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 8, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_message_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_message_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauConversationConstMeta,
+        argValues: [cle],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauConversationConstMeta,
-      argValues: [cle],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauConversationConstMeta => const TaskConstMeta(
-        debugName: "conversation",
-        argNames: ["cle"],
-      );
+  TaskConstMeta get kCrateApiReseauConversationConstMeta =>
+      const TaskConstMeta(debugName: "conversation", argNames: ["cle"]);
 
   @override
   Future<List<ConversationVue>> crateApiReseauConversations() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 9, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_conversation_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_conversation_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauConversationsConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauConversationsConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauConversationsConstMeta =>
-      const TaskConstMeta(
-        debugName: "conversations",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "conversations", argNames: []);
 
   @override
-  Future<Profil> crateApiReseauCreerCompte(
-      {required String dossier,
-      required String nom,
-      required double latitude,
-      required double longitude}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(dossier, serializer);
-        sse_encode_String(nom, serializer);
-        sse_encode_f_64(latitude, serializer);
-        sse_encode_f_64(longitude, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 10, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_profil,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<Profil> crateApiReseauCreerCompte({
+    required String dossier,
+    required String nom,
+    required double latitude,
+    required double longitude,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dossier, serializer);
+          sse_encode_String(nom, serializer);
+          sse_encode_f_64(latitude, serializer);
+          sse_encode_f_64(longitude, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_profil,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauCreerCompteConstMeta,
+        argValues: [dossier, nom, latitude, longitude],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauCreerCompteConstMeta,
-      argValues: [dossier, nom, latitude, longitude],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauCreerCompteConstMeta => const TaskConstMeta(
-        debugName: "creer_compte",
-        argNames: ["dossier", "nom", "latitude", "longitude"],
-      );
+    debugName: "creer_compte",
+    argNames: ["dossier", "nom", "latitude", "longitude"],
+  );
 
   @override
-  Future<void> crateApiReseauDefinirFiltreLangues(
-      {required List<String> codes}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_list_String(codes, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 11, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<PointVue> crateApiPointsCreerPoint({
+    required String genre,
+    required String titre,
+    required String texte,
+    int? prixCentimes,
+    required bool animal,
+    String? horaires,
+    String? lieu,
+    required List<String> options,
+    required int jours,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(genre, serializer);
+          sse_encode_String(titre, serializer);
+          sse_encode_String(texte, serializer);
+          sse_encode_opt_box_autoadd_u_32(prixCentimes, serializer);
+          sse_encode_bool(animal, serializer);
+          sse_encode_opt_String(horaires, serializer);
+          sse_encode_opt_String(lieu, serializer);
+          sse_encode_list_String(options, serializer);
+          sse_encode_u_32(jours, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_point_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsCreerPointConstMeta,
+        argValues: [
+          genre,
+          titre,
+          texte,
+          prixCentimes,
+          animal,
+          horaires,
+          lieu,
+          options,
+          jours,
+        ],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauDefinirFiltreLanguesConstMeta,
-      argValues: [codes],
-      apiImpl: this,
-    ));
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsCreerPointConstMeta => const TaskConstMeta(
+    debugName: "creer_point",
+    argNames: [
+      "genre",
+      "titre",
+      "texte",
+      "prixCentimes",
+      "animal",
+      "horaires",
+      "lieu",
+      "options",
+      "jours",
+    ],
+  );
+
+  @override
+  Future<void> crateApiReseauDefinirFiltreLangues({
+    required List<String> codes,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_String(codes, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauDefinirFiltreLanguesConstMeta,
+        argValues: [codes],
+        apiImpl: this,
+      ),
+    );
   }
 
   TaskConstMeta get kCrateApiReseauDefinirFiltreLanguesConstMeta =>
@@ -523,169 +724,261 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<void> crateApiReseauDefinirLangue({required String code}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(code, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 12, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauDefinirLangueConstMeta,
+        argValues: [code],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauDefinirLangueConstMeta,
-      argValues: [code],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauDefinirLangueConstMeta =>
-      const TaskConstMeta(
-        debugName: "definir_langue",
-        argNames: ["code"],
-      );
+      const TaskConstMeta(debugName: "definir_langue", argNames: ["code"]);
 
   @override
   Future<void> crateApiReseauDelierOrdinateur({required String cle}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(cle, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 13, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauDelierOrdinateurConstMeta,
+        argValues: [cle],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauDelierOrdinateurConstMeta,
-      argValues: [cle],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauDelierOrdinateurConstMeta =>
-      const TaskConstMeta(
-        debugName: "delier_ordinateur",
-        argNames: ["cle"],
-      );
+      const TaskConstMeta(debugName: "delier_ordinateur", argNames: ["cle"]);
 
   @override
   Future<Profil?> crateApiReseauDemarrer({required String dossier}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(dossier, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 14, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_opt_box_autoadd_profil,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dossier, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_profil,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauDemarrerConstMeta,
+        argValues: [dossier],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauDemarrerConstMeta,
-      argValues: [dossier],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauDemarrerConstMeta => const TaskConstMeta(
-        debugName: "demarrer",
-        argNames: ["dossier"],
-      );
+  TaskConstMeta get kCrateApiReseauDemarrerConstMeta =>
+      const TaskConstMeta(debugName: "demarrer", argNames: ["dossier"]);
 
   @override
   Future<List<DroitVue>> crateApiReseauDroitsAvances() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 15, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_droit_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_droit_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauDroitsAvancesConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauDroitsAvancesConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauDroitsAvancesConstMeta =>
-      const TaskConstMeta(
-        debugName: "droits_avances",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "droits_avances", argNames: []);
+
+  @override
+  Future<List<DroitPointVue>> crateApiPointsDroitsPoints() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_droit_point_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsDroitsPointsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsDroitsPointsConstMeta =>
+      const TaskConstMeta(debugName: "droits_points", argNames: []);
 
   @override
   Future<String> crateApiReseauEmpreinteLiaison({required String code}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(code, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 16, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauEmpreinteLiaisonConstMeta,
+        argValues: [code],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauEmpreinteLiaisonConstMeta,
-      argValues: [code],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauEmpreinteLiaisonConstMeta =>
-      const TaskConstMeta(
-        debugName: "empreinte_liaison",
-        argNames: ["code"],
-      );
+      const TaskConstMeta(debugName: "empreinte_liaison", argNames: ["code"]);
 
   @override
   Future<bool> crateApiReseauEnPause() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 17, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_bool,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauEnPauseConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauEnPauseConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauEnPauseConstMeta => const TaskConstMeta(
-        debugName: "en_pause",
-        argNames: [],
+  TaskConstMeta get kCrateApiReseauEnPauseConstMeta =>
+      const TaskConstMeta(debugName: "en_pause", argNames: []);
+
+  @override
+  Future<bool> crateApiPointsEnregistrerVerification({
+    required String domaine,
+    required String cle,
+    required String json,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(domaine, serializer);
+          sse_encode_String(cle, serializer);
+          sse_encode_String(json, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsEnregistrerVerificationConstMeta,
+        argValues: [domaine, cle, json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsEnregistrerVerificationConstMeta =>
+      const TaskConstMeta(
+        debugName: "enregistrer_verification",
+        argNames: ["domaine", "cle", "json"],
       );
 
   @override
-  Future<void> crateApiReseauEnvoyerMessage(
-      {required String cle, required String texte}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(cle, serializer);
-        sse_encode_String(texte, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 18, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<void> crateApiReseauEnvoyerMessage({
+    required String cle,
+    required String texte,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cle, serializer);
+          sse_encode_String(texte, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauEnvoyerMessageConstMeta,
+        argValues: [cle, texte],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauEnvoyerMessageConstMeta,
-      argValues: [cle, texte],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauEnvoyerMessageConstMeta =>
@@ -695,119 +988,199 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<List<PostVue>> crateApiReseauFil({required int limite}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_u_32(limite, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 19, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_post_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+  bool crateApiPointsEstUnPoint({required String texte}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(texte, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiPointsEstUnPointConstMeta,
+        argValues: [texte],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauFilConstMeta,
-      argValues: [limite],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauFilConstMeta => const TaskConstMeta(
-        debugName: "fil",
-        argNames: ["limite"],
-      );
+  TaskConstMeta get kCrateApiPointsEstUnPointConstMeta =>
+      const TaskConstMeta(debugName: "est_un_point", argNames: ["texte"]);
+
+  @override
+  Future<List<PostVue>> crateApiReseauFil({required int limite}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(limite, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_post_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauFilConstMeta,
+        argValues: [limite],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiReseauFilConstMeta =>
+      const TaskConstMeta(debugName: "fil", argNames: ["limite"]);
 
   @override
   Future<List<String>> crateApiReseauFiltreLangues() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 20, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauFiltreLanguesConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauFiltreLanguesConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauFiltreLanguesConstMeta =>
+      const TaskConstMeta(debugName: "filtre_langues", argNames: []);
+
+  @override
+  Future<ImpressionVue> crateApiPointsImprimerPoint({
+    required String id,
+    required String format,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_String(format, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_impression_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsImprimerPointConstMeta,
+        argValues: [id, format],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsImprimerPointConstMeta =>
       const TaskConstMeta(
-        debugName: "filtre_langues",
-        argNames: [],
+        debugName: "imprimer_point",
+        argNames: ["id", "format"],
       );
 
   @override
   Future<List<EntreeJournalVue>> crateApiReseauJournalSynchro() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 21, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_entree_journal_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_entree_journal_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauJournalSynchroConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauJournalSynchroConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauJournalSynchroConstMeta =>
-      const TaskConstMeta(
-        debugName: "journal_synchro",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "journal_synchro", argNames: []);
 
   @override
   Future<String> crateApiReseauLangue() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 22, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauLangueConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauLangueConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauLangueConstMeta => const TaskConstMeta(
-        debugName: "langue",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauLangueConstMeta =>
+      const TaskConstMeta(debugName: "langue", argNames: []);
 
   @override
-  Future<AppareilLieVue> crateApiReseauLierOrdinateur(
-      {required String code, required bool lectureSeule}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(code, serializer);
-        sse_encode_bool(lectureSeule, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 23, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_appareil_lie_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<AppareilLieVue> crateApiReseauLierOrdinateur({
+    required String code,
+    required bool lectureSeule,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_bool(lectureSeule, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_appareil_lie_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauLierOrdinateurConstMeta,
+        argValues: [code, lectureSeule],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauLierOrdinateurConstMeta,
-      argValues: [code, lectureSeule],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauLierOrdinateurConstMeta =>
@@ -818,331 +1191,402 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   int crateApiReseauLimiteTexte() {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_u_32,
-        decodeErrorData: null,
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiReseauLimiteTexteConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauLimiteTexteConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauLimiteTexteConstMeta => const TaskConstMeta(
-        debugName: "limite_texte",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauLimiteTexteConstMeta =>
+      const TaskConstMeta(debugName: "limite_texte", argNames: []);
 
   @override
   LimitesVue crateApiReseauLimitesPublication() {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_limites_vue,
-        decodeErrorData: null,
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_limites_vue,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiReseauLimitesPublicationConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauLimitesPublicationConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauLimitesPublicationConstMeta =>
-      const TaskConstMeta(
-        debugName: "limites_publication",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "limites_publication", argNames: []);
 
   @override
   Future<void> crateApiReseauMasquer({required String cle, required bool oui}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(cle, serializer);
-        sse_encode_bool(oui, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 26, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cle, serializer);
+          sse_encode_bool(oui, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauMasquerConstMeta,
+        argValues: [cle, oui],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauMasquerConstMeta,
-      argValues: [cle, oui],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauMasquerConstMeta => const TaskConstMeta(
-        debugName: "masquer",
-        argNames: ["cle", "oui"],
-      );
+  TaskConstMeta get kCrateApiReseauMasquerConstMeta =>
+      const TaskConstMeta(debugName: "masquer", argNames: ["cle", "oui"]);
 
   @override
   Future<void> crateApiReseauMasquerAuteur({required String id}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(id, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 27, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauMasquerAuteurConstMeta,
+        argValues: [id],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauMasquerAuteurConstMeta,
-      argValues: [id],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauMasquerAuteurConstMeta =>
-      const TaskConstMeta(
-        debugName: "masquer_auteur",
-        argNames: ["id"],
-      );
+      const TaskConstMeta(debugName: "masquer_auteur", argNames: ["id"]);
 
   @override
   Future<List<String>> crateApiReseauMesParrains() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 28, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauMesParrainsConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauMesParrainsConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauMesParrainsConstMeta => const TaskConstMeta(
-        debugName: "mes_parrains",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauMesParrainsConstMeta =>
+      const TaskConstMeta(debugName: "mes_parrains", argNames: []);
 
   @override
   Future<void> crateApiReseauMettreEnPause({required bool oui}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_bool(oui, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 29, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(oui, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauMettreEnPauseConstMeta,
+        argValues: [oui],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauMettreEnPauseConstMeta,
-      argValues: [oui],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauMettreEnPauseConstMeta =>
-      const TaskConstMeta(
-        debugName: "mettre_en_pause",
-        argNames: ["oui"],
-      );
+      const TaskConstMeta(debugName: "mettre_en_pause", argNames: ["oui"]);
 
   @override
-  Future<PostVue> crateApiReseauModifier(
-      {required String id, required String texte}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(id, serializer);
-        sse_encode_String(texte, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 30, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_post_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<PostVue> crateApiReseauModifier({
+    required String id,
+    required String texte,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_String(texte, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_post_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauModifierConstMeta,
+        argValues: [id, texte],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauModifierConstMeta,
-      argValues: [id, texte],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauModifierConstMeta => const TaskConstMeta(
-        debugName: "modifier",
-        argNames: ["id", "texte"],
-      );
+  TaskConstMeta get kCrateApiReseauModifierConstMeta =>
+      const TaskConstMeta(debugName: "modifier", argNames: ["id", "texte"]);
 
   @override
   Future<String> crateApiReseauMonInvitation() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 31, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauMonInvitationConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauMonInvitationConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauMonInvitationConstMeta =>
-      const TaskConstMeta(
-        debugName: "mon_invitation",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "mon_invitation", argNames: []);
 
   @override
   Future<String?> crateApiReseauNoeudPerso() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 32, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_opt_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 37,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauNoeudPersoConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauNoeudPersoConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauNoeudPersoConstMeta => const TaskConstMeta(
-        debugName: "noeud_perso",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauNoeudPersoConstMeta =>
+      const TaskConstMeta(debugName: "noeud_perso", argNames: []);
 
   @override
   Future<void> crateApiReseauOublierNoeudPerso() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 33, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauOublierNoeudPersoConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauOublierNoeudPersoConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauOublierNoeudPersoConstMeta =>
-      const TaskConstMeta(
-        debugName: "oublier_noeud_perso",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "oublier_noeud_perso", argNames: []);
+
+  @override
+  Future<ScanVue> crateApiPointsOuvrirPoint({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_scan_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsOuvrirPointConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsOuvrirPointConstMeta =>
+      const TaskConstMeta(debugName: "ouvrir_point", argNames: ["id"]);
 
   @override
   Future<PersonneVue> crateApiReseauPagePersonne({String? cle}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_opt_String(cle, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 34, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_personne_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(cle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_personne_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauPagePersonneConstMeta,
+        argValues: [cle],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauPagePersonneConstMeta,
-      argValues: [cle],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauPagePersonneConstMeta => const TaskConstMeta(
-        debugName: "page_personne",
-        argNames: ["cle"],
-      );
+  TaskConstMeta get kCrateApiReseauPagePersonneConstMeta =>
+      const TaskConstMeta(debugName: "page_personne", argNames: ["cle"]);
 
   @override
   Future<List<PalierVue>> crateApiReseauPaliers() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 35, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_palier_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_palier_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauPaliersConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauPaliersConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauPaliersConstMeta => const TaskConstMeta(
-        debugName: "paliers",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauPaliersConstMeta =>
+      const TaskConstMeta(debugName: "paliers", argNames: []);
 
   @override
   Future<String> crateApiReseauParrainer({required String cle}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(cle, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 36, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cle, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 42,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauParrainerConstMeta,
+        argValues: [cle],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauParrainerConstMeta,
-      argValues: [cle],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauParrainerConstMeta => const TaskConstMeta(
-        debugName: "parrainer",
-        argNames: ["cle"],
-      );
+  TaskConstMeta get kCrateApiReseauParrainerConstMeta =>
+      const TaskConstMeta(debugName: "parrainer", argNames: ["cle"]);
 
   @override
   bool crateApiReseauPhraseAssezForte({required String phrase}) {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(phrase, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_bool,
-        decodeErrorData: null,
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(phrase, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiReseauPhraseAssezForteConstMeta,
+        argValues: [phrase],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauPhraseAssezForteConstMeta,
-      argValues: [phrase],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauPhraseAssezForteConstMeta =>
@@ -1153,144 +1597,220 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   int crateApiReseauPhraseMin() {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_u_32,
-        decodeErrorData: null,
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiReseauPhraseMinConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauPhraseMinConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauPhraseMinConstMeta => const TaskConstMeta(
-        debugName: "phrase_min",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauPhraseMinConstMeta =>
+      const TaskConstMeta(debugName: "phrase_min", argNames: []);
+
+  @override
+  Future<List<PointVue>> crateApiPointsPoints() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 45,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_point_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsPointsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsPointsConstMeta =>
+      const TaskConstMeta(debugName: "points", argNames: []);
+
+  @override
+  Future<bool> crateApiPointsPremiereFois({required String quoi}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(quoi, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 46,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsPremiereFoisConstMeta,
+        argValues: [quoi],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsPremiereFoisConstMeta =>
+      const TaskConstMeta(debugName: "premiere_fois", argNames: ["quoi"]);
 
   @override
   String crateApiReseauProposerPhrase() {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: null,
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiReseauProposerPhraseConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauProposerPhraseConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauProposerPhraseConstMeta =>
-      const TaskConstMeta(
-        debugName: "proposer_phrase",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "proposer_phrase", argNames: []);
 
   @override
-  Future<PostVue> crateApiReseauPublier(
-      {required String texte,
-      Uint8List? fichier,
-      required bool relayable,
-      required List<CercleVue> cercles,
-      int? rayonKm,
-      required List<String> sujets,
-      String? langue}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(texte, serializer);
-        sse_encode_opt_list_prim_u_8_strict(fichier, serializer);
-        sse_encode_bool(relayable, serializer);
-        sse_encode_list_cercle_vue(cercles, serializer);
-        sse_encode_opt_box_autoadd_u_16(rayonKm, serializer);
-        sse_encode_list_String(sujets, serializer);
-        sse_encode_opt_String(langue, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 40, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_post_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<PostVue> crateApiReseauPublier({
+    required String texte,
+    Uint8List? fichier,
+    required bool relayable,
+    required List<CercleVue> cercles,
+    int? rayonKm,
+    required List<String> sujets,
+    String? langue,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(texte, serializer);
+          sse_encode_opt_list_prim_u_8_strict(fichier, serializer);
+          sse_encode_bool(relayable, serializer);
+          sse_encode_list_cercle_vue(cercles, serializer);
+          sse_encode_opt_box_autoadd_u_16(rayonKm, serializer);
+          sse_encode_list_String(sujets, serializer);
+          sse_encode_opt_String(langue, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 48,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_post_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauPublierConstMeta,
+        argValues: [
+          texte,
+          fichier,
+          relayable,
+          cercles,
+          rayonKm,
+          sujets,
+          langue,
+        ],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauPublierConstMeta,
-      argValues: [texte, fichier, relayable, cercles, rayonKm, sujets, langue],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauPublierConstMeta => const TaskConstMeta(
-        debugName: "publier",
-        argNames: [
-          "texte",
-          "fichier",
-          "relayable",
-          "cercles",
-          "rayonKm",
-          "sujets",
-          "langue"
-        ],
-      );
+    debugName: "publier",
+    argNames: [
+      "texte",
+      "fichier",
+      "relayable",
+      "cercles",
+      "rayonKm",
+      "sujets",
+      "langue",
+    ],
+  );
 
   @override
-  Future<PostVue> crateApiReseauPublierAvance(
-      {required String genre,
-      required String titre,
-      required String texte,
-      required List<String> options,
-      required int dureeJours,
-      Uint8List? fichier,
-      required bool relayable,
-      required List<CercleVue> cercles,
-      int? rayonKm,
-      required List<String> sujets,
-      String? langue}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(genre, serializer);
-        sse_encode_String(titre, serializer);
-        sse_encode_String(texte, serializer);
-        sse_encode_list_String(options, serializer);
-        sse_encode_u_32(dureeJours, serializer);
-        sse_encode_opt_list_prim_u_8_strict(fichier, serializer);
-        sse_encode_bool(relayable, serializer);
-        sse_encode_list_cercle_vue(cercles, serializer);
-        sse_encode_opt_box_autoadd_u_16(rayonKm, serializer);
-        sse_encode_list_String(sujets, serializer);
-        sse_encode_opt_String(langue, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 41, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_post_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<PostVue> crateApiReseauPublierAvance({
+    required String genre,
+    required String titre,
+    required String texte,
+    required List<String> options,
+    required int dureeJours,
+    Uint8List? fichier,
+    required bool relayable,
+    required List<CercleVue> cercles,
+    int? rayonKm,
+    required List<String> sujets,
+    String? langue,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(genre, serializer);
+          sse_encode_String(titre, serializer);
+          sse_encode_String(texte, serializer);
+          sse_encode_list_String(options, serializer);
+          sse_encode_u_32(dureeJours, serializer);
+          sse_encode_opt_list_prim_u_8_strict(fichier, serializer);
+          sse_encode_bool(relayable, serializer);
+          sse_encode_list_cercle_vue(cercles, serializer);
+          sse_encode_opt_box_autoadd_u_16(rayonKm, serializer);
+          sse_encode_list_String(sujets, serializer);
+          sse_encode_opt_String(langue, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 49,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_post_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauPublierAvanceConstMeta,
+        argValues: [
+          genre,
+          titre,
+          texte,
+          options,
+          dureeJours,
+          fichier,
+          relayable,
+          cercles,
+          rayonKm,
+          sujets,
+          langue,
+        ],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauPublierAvanceConstMeta,
-      argValues: [
-        genre,
-        titre,
-        texte,
-        options,
-        dureeJours,
-        fichier,
-        relayable,
-        cercles,
-        rayonKm,
-        sujets,
-        langue
-      ],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauPublierAvanceConstMeta =>
@@ -1307,154 +1827,245 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "cercles",
           "rayonKm",
           "sujets",
-          "langue"
+          "langue",
         ],
       );
 
   @override
-  Future<int?> crateApiReseauQuartier() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 42, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_opt_box_autoadd_u_16,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<void> crateApiPointsPublierDansPoint({
+    required String id,
+    required String texte,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_String(texte, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 50,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsPublierDansPointConstMeta,
+        argValues: [id, texte],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauQuartierConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauQuartierConstMeta => const TaskConstMeta(
-        debugName: "quartier",
-        argNames: [],
-      );
-
-  @override
-  Uint16List crateApiReseauRayonsKm() {
-    return handler.executeSync(SyncTask(
-      callFfi: () {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_prim_u_16_strict,
-        decodeErrorData: null,
-      ),
-      constMeta: kCrateApiReseauRayonsKmConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiReseauRayonsKmConstMeta => const TaskConstMeta(
-        debugName: "rayons_km",
-        argNames: [],
-      );
-
-  @override
-  Future<String> crateApiReseauRecevoirParrainage({required String code}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(code, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 44, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
-      ),
-      constMeta: kCrateApiReseauRecevoirParrainageConstMeta,
-      argValues: [code],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiReseauRecevoirParrainageConstMeta =>
+  TaskConstMeta get kCrateApiPointsPublierDansPointConstMeta =>
       const TaskConstMeta(
-        debugName: "recevoir_parrainage",
-        argNames: ["code"],
-      );
-
-  @override
-  Future<PostVue> crateApiReseauRelayer(
-      {required String id, required String commentaire}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(id, serializer);
-        sse_encode_String(commentaire, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 45, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_post_vue,
-        decodeErrorData: sse_decode_AnyhowException,
-      ),
-      constMeta: kCrateApiReseauRelayerConstMeta,
-      argValues: [id, commentaire],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiReseauRelayerConstMeta => const TaskConstMeta(
-        debugName: "relayer",
-        argNames: ["id", "commentaire"],
-      );
-
-  @override
-  Future<void> crateApiReseauRepondre(
-      {required String id, required String texte}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(id, serializer);
-        sse_encode_String(texte, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 46, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
-      ),
-      constMeta: kCrateApiReseauRepondreConstMeta,
-      argValues: [id, texte],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiReseauRepondreConstMeta => const TaskConstMeta(
-        debugName: "repondre",
+        debugName: "publier_dans_point",
         argNames: ["id", "texte"],
       );
 
   @override
-  Future<Profil> crateApiReseauRestaurerCompte(
-      {required String dossier,
-      required String chemin,
-      required String phrase}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(dossier, serializer);
-        sse_encode_String(chemin, serializer);
-        sse_encode_String(phrase, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 47, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_profil,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<int?> crateApiReseauQuartier() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 51,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_u_16,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauQuartierConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauRestaurerCompteConstMeta,
-      argValues: [dossier, chemin, phrase],
-      apiImpl: this,
-    ));
+    );
+  }
+
+  TaskConstMeta get kCrateApiReseauQuartierConstMeta =>
+      const TaskConstMeta(debugName: "quartier", argNames: []);
+
+  @override
+  Uint16List crateApiReseauRayonsKm() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_16_strict,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiReseauRayonsKmConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiReseauRayonsKmConstMeta =>
+      const TaskConstMeta(debugName: "rayons_km", argNames: []);
+
+  @override
+  Future<String> crateApiReseauRecevoirParrainage({required String code}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 53,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauRecevoirParrainageConstMeta,
+        argValues: [code],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiReseauRecevoirParrainageConstMeta =>
+      const TaskConstMeta(debugName: "recevoir_parrainage", argNames: ["code"]);
+
+  @override
+  Future<PostVue> crateApiReseauRelayer({
+    required String id,
+    required String commentaire,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_String(commentaire, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 54,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_post_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauRelayerConstMeta,
+        argValues: [id, commentaire],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiReseauRelayerConstMeta => const TaskConstMeta(
+    debugName: "relayer",
+    argNames: ["id", "commentaire"],
+  );
+
+  @override
+  Future<void> crateApiPointsRenouvelerPoint({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 55,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsRenouvelerPointConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsRenouvelerPointConstMeta =>
+      const TaskConstMeta(debugName: "renouveler_point", argNames: ["id"]);
+
+  @override
+  Future<void> crateApiReseauRepondre({
+    required String id,
+    required String texte,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_String(texte, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 56,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauRepondreConstMeta,
+        argValues: [id, texte],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiReseauRepondreConstMeta =>
+      const TaskConstMeta(debugName: "repondre", argNames: ["id", "texte"]);
+
+  @override
+  Future<Profil> crateApiReseauRestaurerCompte({
+    required String dossier,
+    required String chemin,
+    required String phrase,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dossier, serializer);
+          sse_encode_String(chemin, serializer);
+          sse_encode_String(phrase, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 57,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_profil,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauRestaurerCompteConstMeta,
+        argValues: [dossier, chemin, phrase],
+        apiImpl: this,
+      ),
+    );
   }
 
   TaskConstMeta get kCrateApiReseauRestaurerCompteConstMeta =>
@@ -1464,298 +2075,473 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiReseauRestreindre(
-      {required String cle, required bool oui}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(cle, serializer);
-        sse_encode_bool(oui, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 48, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<void> crateApiReseauRestreindre({
+    required String cle,
+    required bool oui,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cle, serializer);
+          sse_encode_bool(oui, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 58,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauRestreindreConstMeta,
+        argValues: [cle, oui],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauRestreindreConstMeta,
-      argValues: [cle, oui],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauRestreindreConstMeta => const TaskConstMeta(
-        debugName: "restreindre",
-        argNames: ["cle", "oui"],
-      );
+  TaskConstMeta get kCrateApiReseauRestreindreConstMeta =>
+      const TaskConstMeta(debugName: "restreindre", argNames: ["cle", "oui"]);
+
+  @override
+  Future<void> crateApiPointsRetirerPoint({
+    required String id,
+    required String motif,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_String(motif, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 59,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsRetirerPointConstMeta,
+        argValues: [id, motif],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsRetirerPointConstMeta => const TaskConstMeta(
+    debugName: "retirer_point",
+    argNames: ["id", "motif"],
+  );
 
   @override
   Future<List<VitrineVue>> crateApiReseauRueCentrale() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 49, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_vitrine_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 60,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_vitrine_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauRueCentraleConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauRueCentraleConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauRueCentraleConstMeta => const TaskConstMeta(
-        debugName: "rue_centrale",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauRueCentraleConstMeta =>
+      const TaskConstMeta(debugName: "rue_centrale", argNames: []);
 
   @override
-  Future<int> crateApiReseauSauvegarder(
-      {required String chemin, required String phrase}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(chemin, serializer);
-        sse_encode_String(phrase, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 50, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_u_32,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<int> crateApiReseauSauvegarder({
+    required String chemin,
+    required String phrase,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(chemin, serializer);
+          sse_encode_String(phrase, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 61,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauSauvegarderConstMeta,
+        argValues: [chemin, phrase],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauSauvegarderConstMeta,
-      argValues: [chemin, phrase],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauSauvegarderConstMeta => const TaskConstMeta(
-        debugName: "sauvegarder",
-        argNames: ["chemin", "phrase"],
-      );
+    debugName: "sauvegarder",
+    argNames: ["chemin", "phrase"],
+  );
+
+  @override
+  Future<ScanVue> crateApiPointsScannerPoint({required String code}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 62,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_scan_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsScannerPointConstMeta,
+        argValues: [code],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsScannerPointConstMeta =>
+      const TaskConstMeta(debugName: "scanner_point", argNames: ["code"]);
 
   @override
   Future<ScoreVue> crateApiReseauScore() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 51, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_score_vue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 63,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_score_vue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauScoreConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauScoreConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauScoreConstMeta => const TaskConstMeta(
-        debugName: "score",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauScoreConstMeta =>
+      const TaskConstMeta(debugName: "score", argNames: []);
+
+  @override
+  Future<void> crateApiPointsSuivrePoint({
+    required String id,
+    required bool oui,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_bool(oui, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 64,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPointsSuivrePointConstMeta,
+        argValues: [id, oui],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsSuivrePointConstMeta =>
+      const TaskConstMeta(debugName: "suivre_point", argNames: ["id", "oui"]);
 
   @override
   Future<void> crateApiReseauSuivreQuartier({int? rayonKm}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_opt_box_autoadd_u_16(rayonKm, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 52, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_box_autoadd_u_16(rayonKm, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 65,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauSuivreQuartierConstMeta,
+        argValues: [rayonKm],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauSuivreQuartierConstMeta,
-      argValues: [rayonKm],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauSuivreQuartierConstMeta =>
-      const TaskConstMeta(
-        debugName: "suivre_quartier",
-        argNames: ["rayonKm"],
-      );
+      const TaskConstMeta(debugName: "suivre_quartier", argNames: ["rayonKm"]);
 
   @override
-  Future<void> crateApiReseauSuivreSujet(
-      {required String sujet, required bool oui}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(sujet, serializer);
-        sse_encode_bool(oui, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 53, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<void> crateApiReseauSuivreSujet({
+    required String sujet,
+    required bool oui,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(sujet, serializer);
+          sse_encode_bool(oui, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 66,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauSuivreSujetConstMeta,
+        argValues: [sujet, oui],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauSuivreSujetConstMeta,
-      argValues: [sujet, oui],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauSuivreSujetConstMeta => const TaskConstMeta(
-        debugName: "suivre_sujet",
-        argNames: ["sujet", "oui"],
-      );
+    debugName: "suivre_sujet",
+    argNames: ["sujet", "oui"],
+  );
 
   @override
   Future<List<String>> crateApiReseauSujetsPublies() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 54, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 67,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauSujetsPubliesConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauSujetsPubliesConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiReseauSujetsPubliesConstMeta =>
-      const TaskConstMeta(
-        debugName: "sujets_publies",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "sujets_publies", argNames: []);
 
   @override
   Future<List<String>> crateApiReseauSujetsSuivis() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 55, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 68,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauSujetsSuivisConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauSujetsSuivisConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauSujetsSuivisConstMeta => const TaskConstMeta(
-        debugName: "sujets_suivis",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauSujetsSuivisConstMeta =>
+      const TaskConstMeta(debugName: "sujets_suivis", argNames: []);
 
   @override
   Future<void> crateApiReseauSupprimer({required String id}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(id, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 56, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 69,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauSupprimerConstMeta,
+        argValues: [id],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauSupprimerConstMeta,
-      argValues: [id],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauSupprimerConstMeta => const TaskConstMeta(
-        debugName: "supprimer",
-        argNames: ["id"],
-      );
+  TaskConstMeta get kCrateApiReseauSupprimerConstMeta =>
+      const TaskConstMeta(debugName: "supprimer", argNames: ["id"]);
 
   @override
-  Future<void> crateApiReseauSuspendre(
-      {required String id, required bool oui}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(id, serializer);
-        sse_encode_bool(oui, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 57, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<void> crateApiReseauSuspendre({
+    required String id,
+    required bool oui,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_bool(oui, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 70,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauSuspendreConstMeta,
+        argValues: [id, oui],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauSuspendreConstMeta,
-      argValues: [id, oui],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauSuspendreConstMeta => const TaskConstMeta(
-        debugName: "suspendre",
-        argNames: ["id", "oui"],
-      );
+  TaskConstMeta get kCrateApiReseauSuspendreConstMeta =>
+      const TaskConstMeta(debugName: "suspendre", argNames: ["id", "oui"]);
 
   @override
   Future<int> crateApiReseauSynchroniser() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 58, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_u_32,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 71,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauSynchroniserConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauSynchroniserConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauSynchroniserConstMeta => const TaskConstMeta(
-        debugName: "synchroniser",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiReseauSynchroniserConstMeta =>
+      const TaskConstMeta(debugName: "synchroniser", argNames: []);
+
+  @override
+  String crateApiPointsUrlTiloJson({required String domaine}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(domaine, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 72)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiPointsUrlTiloJsonConstMeta,
+        argValues: [domaine],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPointsUrlTiloJsonConstMeta =>
+      const TaskConstMeta(debugName: "url_tilo_json", argNames: ["domaine"]);
 
   @override
   Future<void> crateApiReseauVoter({required String id, required int choix}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(id, serializer);
-        sse_encode_u_8(choix, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 59, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_u_8(choix, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 73,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiReseauVoterConstMeta,
+        argValues: [id, choix],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiReseauVoterConstMeta,
-      argValues: [id, choix],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiReseauVoterConstMeta => const TaskConstMeta(
-        debugName: "voter",
-        argNames: ["id", "choix"],
-      );
+  TaskConstMeta get kCrateApiReseauVoterConstMeta =>
+      const TaskConstMeta(debugName: "voter", argNames: ["id", "choix"]);
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
@@ -1821,6 +2607,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   int dco_decode_box_autoadd_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -1830,6 +2622,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VotationVue dco_decode_box_autoadd_votation_vue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_votation_vue(raw);
+  }
+
+  @protected
+  CarteVue dco_decode_carte_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 16)
+      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    return CarteVue(
+      nom: dco_decode_String(arr[0]),
+      cle: dco_decode_String(arr[1]),
+      lien: dco_decode_String(arr[2]),
+      lienNom: dco_decode_opt_String(arr[3]),
+      mots: dco_decode_String(arr[4]),
+      motsAffiche: dco_decode_String(arr[5]),
+      parrains: dco_decode_list_String(arr[6]),
+      parrainsConnus: dco_decode_list_String(arr[7]),
+      connuDepuisMs: dco_decode_opt_box_autoadd_i_64(arr[8]),
+      compteRecent: dco_decode_bool(arr[9]),
+      domaine: dco_decode_opt_String(arr[10]),
+      domaineVerifie: dco_decode_bool(arr[11]),
+      alerteAncienNom: dco_decode_opt_String(arr[12]),
+      expire: dco_decode_bool(arr[13]),
+      retrait: dco_decode_opt_String(arr[14]),
+      revisionPlusRecente: dco_decode_bool(arr[15]),
+    );
   }
 
   @protected
@@ -1882,6 +2700,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DroitPointVue dco_decode_droit_point_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return DroitPointVue(
+      genre: dco_decode_String(arr[0]),
+      quota: dco_decode_u_32(arr[1]),
+      utilises: dco_decode_u_32(arr[2]),
+      palierRequis: dco_decode_String(arr[3]),
+      pointsManquants: dco_decode_i_64(arr[4]),
+    );
+  }
+
+  @protected
   DroitVue dco_decode_droit_vue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1920,6 +2753,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64 dco_decode_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeI64(raw);
+  }
+
+  @protected
+  ImpressionVue dco_decode_impression_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ImpressionVue(
+      url: dco_decode_String(arr[0]),
+      caracteres: dco_decode_u_32(arr[1]),
+      parrainagesLaisses: dco_decode_u_32(arr[2]),
+      mots: dco_decode_String(arr[3]),
+    );
   }
 
   @protected
@@ -1970,6 +2817,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<DroitPointVue> dco_decode_list_droit_point_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_droit_point_vue).toList();
+  }
+
+  @protected
   List<DroitVue> dco_decode_list_droit_vue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_droit_vue).toList();
@@ -1991,6 +2844,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<PalierVue> dco_decode_list_palier_vue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_palier_vue).toList();
+  }
+
+  @protected
+  List<PointVue> dco_decode_list_point_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_point_vue).toList();
   }
 
   @protected
@@ -2099,6 +2958,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_8(raw);
@@ -2148,6 +3013,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       distanceKm: dco_decode_opt_box_autoadd_f_64(arr[5]),
       vitrine: dco_decode_list_post_vue(arr[6]),
       posts: dco_decode_list_post_vue(arr[7]),
+    );
+  }
+
+  @protected
+  PointVue dco_decode_point_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 25)
+      throw Exception('unexpected arr length: expect 25 but see ${arr.length}');
+    return PointVue(
+      id: dco_decode_String(arr[0]),
+      titre: dco_decode_String(arr[1]),
+      texte: dco_decode_String(arr[2]),
+      genre: dco_decode_String(arr[3]),
+      lieu: dco_decode_opt_String(arr[4]),
+      prixCentimes: dco_decode_opt_box_autoadd_u_32(arr[5]),
+      don: dco_decode_bool(arr[6]),
+      pret: dco_decode_bool(arr[7]),
+      perdu: dco_decode_bool(arr[8]),
+      animal: dco_decode_bool(arr[9]),
+      horaires: dco_decode_opt_String(arr[10]),
+      options: dco_decode_list_String(arr[11]),
+      clotureMs: dco_decode_opt_box_autoadd_i_64(arr[12]),
+      auteur: dco_decode_String(arr[13]),
+      cleAuteur: dco_decode_String(arr[14]),
+      deMoi: dco_decode_bool(arr[15]),
+      zone: dco_decode_String(arr[16]),
+      langue: dco_decode_String(arr[17]),
+      signeLeMs: dco_decode_i_64(arr[18]),
+      expireLeMs: dco_decode_i_64(arr[19]),
+      vivant: dco_decode_bool(arr[20]),
+      retrait: dco_decode_opt_String(arr[21]),
+      suivi: dco_decode_bool(arr[22]),
+      domaine: dco_decode_opt_String(arr[23]),
+      nouvelles: dco_decode_list_String(arr[24]),
     );
   }
 
@@ -2226,6 +3126,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       horodatageMs: dco_decode_i_64(arr[0]),
       motif: dco_decode_String(arr[1]),
       points: dco_decode_i_64(arr[2]),
+    );
+  }
+
+  @protected
+  ScanVue dco_decode_scan_vue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ScanVue(
+      point: dco_decode_point_vue(arr[0]),
+      carte: dco_decode_carte_vue(arr[1]),
     );
   }
 
@@ -2332,11 +3244,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_expireLeMs = sse_decode_i_64(deserializer);
     var var_derniereActiviteMs = sse_decode_i_64(deserializer);
     return AppareilLieVue(
-        cle: var_cle,
-        nom: var_nom,
-        lectureSeule: var_lectureSeule,
-        expireLeMs: var_expireLeMs,
-        derniereActiviteMs: var_derniereActiviteMs);
+      cle: var_cle,
+      nom: var_nom,
+      lectureSeule: var_lectureSeule,
+      expireLeMs: var_expireLeMs,
+      derniereActiviteMs: var_derniereActiviteMs,
+    );
   }
 
   @protected
@@ -2376,6 +3289,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
   int sse_decode_box_autoadd_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_8(deserializer));
@@ -2383,9 +3302,49 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   VotationVue sse_decode_box_autoadd_votation_vue(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_votation_vue(deserializer));
+  }
+
+  @protected
+  CarteVue sse_decode_carte_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_nom = sse_decode_String(deserializer);
+    var var_cle = sse_decode_String(deserializer);
+    var var_lien = sse_decode_String(deserializer);
+    var var_lienNom = sse_decode_opt_String(deserializer);
+    var var_mots = sse_decode_String(deserializer);
+    var var_motsAffiche = sse_decode_String(deserializer);
+    var var_parrains = sse_decode_list_String(deserializer);
+    var var_parrainsConnus = sse_decode_list_String(deserializer);
+    var var_connuDepuisMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_compteRecent = sse_decode_bool(deserializer);
+    var var_domaine = sse_decode_opt_String(deserializer);
+    var var_domaineVerifie = sse_decode_bool(deserializer);
+    var var_alerteAncienNom = sse_decode_opt_String(deserializer);
+    var var_expire = sse_decode_bool(deserializer);
+    var var_retrait = sse_decode_opt_String(deserializer);
+    var var_revisionPlusRecente = sse_decode_bool(deserializer);
+    return CarteVue(
+      nom: var_nom,
+      cle: var_cle,
+      lien: var_lien,
+      lienNom: var_lienNom,
+      mots: var_mots,
+      motsAffiche: var_motsAffiche,
+      parrains: var_parrains,
+      parrainsConnus: var_parrainsConnus,
+      connuDepuisMs: var_connuDepuisMs,
+      compteRecent: var_compteRecent,
+      domaine: var_domaine,
+      domaineVerifie: var_domaineVerifie,
+      alerteAncienNom: var_alerteAncienNom,
+      expire: var_expire,
+      retrait: var_retrait,
+      revisionPlusRecente: var_revisionPlusRecente,
+    );
   }
 
   @protected
@@ -2413,19 +3372,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_masque = sse_decode_bool(deserializer);
     var var_restreint = sse_decode_bool(deserializer);
     return ContactVue(
-        nom: var_nom,
-        zone: var_zone,
-        cleCourte: var_cleCourte,
-        cle: var_cle,
-        groupe: var_groupe,
-        niveau: var_niveau,
-        enPause: var_enPause,
-        distanceKm: var_distanceKm,
-        parrains: var_parrains,
-        parraineParMoi: var_parraineParMoi,
-        rencontreEnVrai: var_rencontreEnVrai,
-        masque: var_masque,
-        restreint: var_restreint);
+      nom: var_nom,
+      zone: var_zone,
+      cleCourte: var_cleCourte,
+      cle: var_cle,
+      groupe: var_groupe,
+      niveau: var_niveau,
+      enPause: var_enPause,
+      distanceKm: var_distanceKm,
+      parrains: var_parrains,
+      parraineParMoi: var_parraineParMoi,
+      rencontreEnVrai: var_rencontreEnVrai,
+      masque: var_masque,
+      restreint: var_restreint,
+    );
   }
 
   @protected
@@ -2436,7 +3396,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_dernier = sse_decode_opt_String(deserializer);
     var var_nonLus = sse_decode_u_32(deserializer);
     return ConversationVue(
-        cle: var_cle, nom: var_nom, dernier: var_dernier, nonLus: var_nonLus);
+      cle: var_cle,
+      nom: var_nom,
+      dernier: var_dernier,
+      nonLus: var_nonLus,
+    );
+  }
+
+  @protected
+  DroitPointVue sse_decode_droit_point_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_genre = sse_decode_String(deserializer);
+    var var_quota = sse_decode_u_32(deserializer);
+    var var_utilises = sse_decode_u_32(deserializer);
+    var var_palierRequis = sse_decode_String(deserializer);
+    var var_pointsManquants = sse_decode_i_64(deserializer);
+    return DroitPointVue(
+      genre: var_genre,
+      quota: var_quota,
+      utilises: var_utilises,
+      palierRequis: var_palierRequis,
+      pointsManquants: var_pointsManquants,
+    );
   }
 
   @protected
@@ -2449,12 +3430,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_palierRequis = sse_decode_String(deserializer);
     var var_pointsManquants = sse_decode_i_64(deserializer);
     return DroitVue(
-        genre: var_genre,
-        quota: var_quota,
-        utilises: var_utilises,
-        restants: var_restants,
-        palierRequis: var_palierRequis,
-        pointsManquants: var_pointsManquants);
+      genre: var_genre,
+      quota: var_quota,
+      utilises: var_utilises,
+      restants: var_restants,
+      palierRequis: var_palierRequis,
+      pointsManquants: var_pointsManquants,
+    );
   }
 
   @protected
@@ -2464,7 +3446,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_ok = sse_decode_bool(deserializer);
     var var_texte = sse_decode_String(deserializer);
     return EntreeJournalVue(
-        horodatage: var_horodatage, ok: var_ok, texte: var_texte);
+      horodatage: var_horodatage,
+      ok: var_ok,
+      texte: var_texte,
+    );
   }
 
   @protected
@@ -2480,6 +3465,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ImpressionVue sse_decode_impression_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_url = sse_decode_String(deserializer);
+    var var_caracteres = sse_decode_u_32(deserializer);
+    var var_parrainagesLaisses = sse_decode_u_32(deserializer);
+    var var_mots = sse_decode_String(deserializer);
+    return ImpressionVue(
+      url: var_url,
+      caracteres: var_caracteres,
+      parrainagesLaisses: var_parrainagesLaisses,
+      mots: var_mots,
+    );
+  }
+
+  @protected
   LimitesVue sse_decode_limites_vue(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_texte = sse_decode_u_32(deserializer);
@@ -2490,13 +3490,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_optionsMax = sse_decode_u_32(deserializer);
     var var_reponsesParDiscussion = sse_decode_u_32(deserializer);
     return LimitesVue(
-        texte: var_texte,
-        article: var_article,
-        titre: var_titre,
-        question: var_question,
-        option: var_option,
-        optionsMax: var_optionsMax,
-        reponsesParDiscussion: var_reponsesParDiscussion);
+      texte: var_texte,
+      article: var_article,
+      titre: var_titre,
+      question: var_question,
+      option: var_option,
+      optionsMax: var_optionsMax,
+      reponsesParDiscussion: var_reponsesParDiscussion,
+    );
   }
 
   @protected
@@ -2513,7 +3514,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   List<AppareilLieVue> sse_decode_list_appareil_lie_vue(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -2550,13 +3552,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   List<ConversationVue> sse_decode_list_conversation_vue(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
     var ans_ = <ConversationVue>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_conversation_vue(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DroitPointVue> sse_decode_list_droit_point_vue(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DroitPointVue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_droit_point_vue(deserializer));
     }
     return ans_;
   }
@@ -2575,7 +3592,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   List<EntreeJournalVue> sse_decode_list_entree_journal_vue(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
@@ -2606,6 +3624,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <PalierVue>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_palier_vue(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PointVue> sse_decode_list_point_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PointVue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_point_vue(deserializer));
     }
     return ans_;
   }
@@ -2687,10 +3717,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_hauteur = sse_decode_u_32(deserializer);
     var var_donnees = sse_decode_list_prim_u_8_strict(deserializer);
     return MediaVue(
-        estGif: var_estGif,
-        largeur: var_largeur,
-        hauteur: var_hauteur,
-        donnees: var_donnees);
+      estGif: var_estGif,
+      largeur: var_largeur,
+      hauteur: var_hauteur,
+      donnees: var_donnees,
+    );
   }
 
   @protected
@@ -2700,7 +3731,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_texte = sse_decode_String(deserializer);
     var var_horodatageMs = sse_decode_i_64(deserializer);
     return MessageVue(
-        deMoi: var_deMoi, texte: var_texte, horodatageMs: var_horodatageMs);
+      deMoi: var_deMoi,
+      texte: var_texte,
+      horodatageMs: var_horodatageMs,
+    );
   }
 
   @protected
@@ -2770,6 +3804,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2782,7 +3827,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   VotationVue? sse_decode_opt_box_autoadd_votation_vue(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
@@ -2814,13 +3860,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_votationsSemaine = sse_decode_u_32(deserializer);
     var var_actuel = sse_decode_bool(deserializer);
     return PalierVue(
-        nom: var_nom,
-        seuil: var_seuil,
-        capaciteVitrine: var_capaciteVitrine,
-        discussionsSemaine: var_discussionsSemaine,
-        articlesSemaine: var_articlesSemaine,
-        votationsSemaine: var_votationsSemaine,
-        actuel: var_actuel);
+      nom: var_nom,
+      seuil: var_seuil,
+      capaciteVitrine: var_capaciteVitrine,
+      discussionsSemaine: var_discussionsSemaine,
+      articlesSemaine: var_articlesSemaine,
+      votationsSemaine: var_votationsSemaine,
+      actuel: var_actuel,
+    );
   }
 
   @protected
@@ -2835,14 +3882,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_vitrine = sse_decode_list_post_vue(deserializer);
     var var_posts = sse_decode_list_post_vue(deserializer);
     return PersonneVue(
-        cle: var_cle,
-        nom: var_nom,
-        zone: var_zone,
-        moi: var_moi,
-        contact: var_contact,
-        distanceKm: var_distanceKm,
-        vitrine: var_vitrine,
-        posts: var_posts);
+      cle: var_cle,
+      nom: var_nom,
+      zone: var_zone,
+      moi: var_moi,
+      contact: var_contact,
+      distanceKm: var_distanceKm,
+      vitrine: var_vitrine,
+      posts: var_posts,
+    );
+  }
+
+  @protected
+  PointVue sse_decode_point_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_titre = sse_decode_String(deserializer);
+    var var_texte = sse_decode_String(deserializer);
+    var var_genre = sse_decode_String(deserializer);
+    var var_lieu = sse_decode_opt_String(deserializer);
+    var var_prixCentimes = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_don = sse_decode_bool(deserializer);
+    var var_pret = sse_decode_bool(deserializer);
+    var var_perdu = sse_decode_bool(deserializer);
+    var var_animal = sse_decode_bool(deserializer);
+    var var_horaires = sse_decode_opt_String(deserializer);
+    var var_options = sse_decode_list_String(deserializer);
+    var var_clotureMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_auteur = sse_decode_String(deserializer);
+    var var_cleAuteur = sse_decode_String(deserializer);
+    var var_deMoi = sse_decode_bool(deserializer);
+    var var_zone = sse_decode_String(deserializer);
+    var var_langue = sse_decode_String(deserializer);
+    var var_signeLeMs = sse_decode_i_64(deserializer);
+    var var_expireLeMs = sse_decode_i_64(deserializer);
+    var var_vivant = sse_decode_bool(deserializer);
+    var var_retrait = sse_decode_opt_String(deserializer);
+    var var_suivi = sse_decode_bool(deserializer);
+    var var_domaine = sse_decode_opt_String(deserializer);
+    var var_nouvelles = sse_decode_list_String(deserializer);
+    return PointVue(
+      id: var_id,
+      titre: var_titre,
+      texte: var_texte,
+      genre: var_genre,
+      lieu: var_lieu,
+      prixCentimes: var_prixCentimes,
+      don: var_don,
+      pret: var_pret,
+      perdu: var_perdu,
+      animal: var_animal,
+      horaires: var_horaires,
+      options: var_options,
+      clotureMs: var_clotureMs,
+      auteur: var_auteur,
+      cleAuteur: var_cleAuteur,
+      deMoi: var_deMoi,
+      zone: var_zone,
+      langue: var_langue,
+      signeLeMs: var_signeLeMs,
+      expireLeMs: var_expireLeMs,
+      vivant: var_vivant,
+      retrait: var_retrait,
+      suivi: var_suivi,
+      domaine: var_domaine,
+      nouvelles: var_nouvelles,
+    );
   }
 
   @protected
@@ -2876,33 +3981,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_reponses = sse_decode_list_reponse_vue(deserializer);
     var var_votation = sse_decode_opt_box_autoadd_votation_vue(deserializer);
     return PostVue(
-        id: var_id,
-        auteur: var_auteur,
-        zone: var_zone,
-        texte: var_texte,
-        horodatageMs: var_horodatageMs,
-        media: var_media,
-        relayable: var_relayable,
-        local: var_local,
-        deMoi: var_deMoi,
-        cleAuteur: var_cleAuteur,
-        lien: var_lien,
-        lienNom: var_lienNom,
-        parrains: var_parrains,
-        chaine: var_chaine,
-        commentaire: var_commentaire,
-        enVitrine: var_enVitrine,
-        peutRelayer: var_peutRelayer,
-        expireDansMs: var_expireDansMs,
-        audience: var_audience,
-        modifie: var_modifie,
-        suspendu: var_suspendu,
-        etat: var_etat,
-        langue: var_langue,
-        genre: var_genre,
-        titre: var_titre,
-        reponses: var_reponses,
-        votation: var_votation);
+      id: var_id,
+      auteur: var_auteur,
+      zone: var_zone,
+      texte: var_texte,
+      horodatageMs: var_horodatageMs,
+      media: var_media,
+      relayable: var_relayable,
+      local: var_local,
+      deMoi: var_deMoi,
+      cleAuteur: var_cleAuteur,
+      lien: var_lien,
+      lienNom: var_lienNom,
+      parrains: var_parrains,
+      chaine: var_chaine,
+      commentaire: var_commentaire,
+      enVitrine: var_enVitrine,
+      peutRelayer: var_peutRelayer,
+      expireDansMs: var_expireDansMs,
+      audience: var_audience,
+      modifie: var_modifie,
+      suspendu: var_suspendu,
+      etat: var_etat,
+      langue: var_langue,
+      genre: var_genre,
+      titre: var_titre,
+      reponses: var_reponses,
+      votation: var_votation,
+    );
   }
 
   @protected
@@ -2923,11 +4029,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_texte = sse_decode_String(deserializer);
     var var_horodatageMs = sse_decode_i_64(deserializer);
     return ReponseVue(
-        id: var_id,
-        auteur: var_auteur,
-        deMoi: var_deMoi,
-        texte: var_texte,
-        horodatageMs: var_horodatageMs);
+      id: var_id,
+      auteur: var_auteur,
+      deMoi: var_deMoi,
+      texte: var_texte,
+      horodatageMs: var_horodatageMs,
+    );
   }
 
   @protected
@@ -2937,7 +4044,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_motif = sse_decode_String(deserializer);
     var var_points = sse_decode_i_64(deserializer);
     return SanctionVue(
-        horodatageMs: var_horodatageMs, motif: var_motif, points: var_points);
+      horodatageMs: var_horodatageMs,
+      motif: var_motif,
+      points: var_points,
+    );
+  }
+
+  @protected
+  ScanVue sse_decode_scan_vue(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_point = sse_decode_point_vue(deserializer);
+    var var_carte = sse_decode_carte_vue(deserializer);
+    return ScanVue(point: var_point, carte: var_carte);
   }
 
   @protected
@@ -2952,14 +4070,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_seuilSuivant = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_sanctions = sse_decode_list_sanction_vue(deserializer);
     return ScoreVue(
-        points: var_points,
-        palier: var_palier,
-        capaciteVitrine: var_capaciteVitrine,
-        vitrineUtilisee: var_vitrineUtilisee,
-        bloqueJusquMs: var_bloqueJusquMs,
-        palierSuivant: var_palierSuivant,
-        seuilSuivant: var_seuilSuivant,
-        sanctions: var_sanctions);
+      points: var_points,
+      palier: var_palier,
+      capaciteVitrine: var_capaciteVitrine,
+      vitrineUtilisee: var_vitrineUtilisee,
+      bloqueJusquMs: var_bloqueJusquMs,
+      palierSuivant: var_palierSuivant,
+      seuilSuivant: var_seuilSuivant,
+      sanctions: var_sanctions,
+    );
   }
 
   @protected
@@ -3000,11 +4119,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_contact = sse_decode_bool(deserializer);
     var var_posts = sse_decode_list_post_vue(deserializer);
     return VitrineVue(
-        cle: var_cle,
-        nom: var_nom,
-        zone: var_zone,
-        contact: var_contact,
-        posts: var_posts);
+      cle: var_cle,
+      nom: var_nom,
+      zone: var_zone,
+      contact: var_contact,
+      posts: var_posts,
+    );
   }
 
   @protected
@@ -3018,13 +4138,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_monChoix = sse_decode_opt_box_autoadd_u_8(deserializer);
     var var_monBulletinOmis = sse_decode_bool(deserializer);
     return VotationVue(
-        options: var_options,
-        clotureMs: var_clotureMs,
-        cloturee: var_cloturee,
-        votants: var_votants,
-        voix: var_voix,
-        monChoix: var_monChoix,
-        monBulletinOmis: var_monBulletinOmis);
+      options: var_options,
+      clotureMs: var_clotureMs,
+      cloturee: var_cloturee,
+      votants: var_votants,
+      voix: var_voix,
+      monChoix: var_monChoix,
+      monBulletinOmis: var_monBulletinOmis,
+    );
   }
 
   @protected
@@ -3035,7 +4156,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_AnyhowException(
-      AnyhowException self, SseSerializer serializer) {
+    AnyhowException self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.message, serializer);
   }
@@ -3048,7 +4171,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_appareil_lie_vue(
-      AppareilLieVue self, SseSerializer serializer) {
+    AppareilLieVue self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.cle, serializer);
     sse_encode_String(self.nom, serializer);
@@ -3071,14 +4196,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_box_autoadd_i_64(
-      PlatformInt64 self, SseSerializer serializer) {
+    PlatformInt64 self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_64(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_media_vue(
-      MediaVue self, SseSerializer serializer) {
+    MediaVue self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_media_vue(self, serializer);
   }
@@ -3096,6 +4225,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_8(self, serializer);
@@ -3103,9 +4238,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_box_autoadd_votation_vue(
-      VotationVue self, SseSerializer serializer) {
+    VotationVue self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_votation_vue(self, serializer);
+  }
+
+  @protected
+  void sse_encode_carte_vue(CarteVue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.nom, serializer);
+    sse_encode_String(self.cle, serializer);
+    sse_encode_String(self.lien, serializer);
+    sse_encode_opt_String(self.lienNom, serializer);
+    sse_encode_String(self.mots, serializer);
+    sse_encode_String(self.motsAffiche, serializer);
+    sse_encode_list_String(self.parrains, serializer);
+    sse_encode_list_String(self.parrainsConnus, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.connuDepuisMs, serializer);
+    sse_encode_bool(self.compteRecent, serializer);
+    sse_encode_opt_String(self.domaine, serializer);
+    sse_encode_bool(self.domaineVerifie, serializer);
+    sse_encode_opt_String(self.alerteAncienNom, serializer);
+    sse_encode_bool(self.expire, serializer);
+    sse_encode_opt_String(self.retrait, serializer);
+    sse_encode_bool(self.revisionPlusRecente, serializer);
   }
 
   @protected
@@ -3135,12 +4293,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_conversation_vue(
-      ConversationVue self, SseSerializer serializer) {
+    ConversationVue self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.cle, serializer);
     sse_encode_String(self.nom, serializer);
     sse_encode_opt_String(self.dernier, serializer);
     sse_encode_u_32(self.nonLus, serializer);
+  }
+
+  @protected
+  void sse_encode_droit_point_vue(
+    DroitPointVue self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.genre, serializer);
+    sse_encode_u_32(self.quota, serializer);
+    sse_encode_u_32(self.utilises, serializer);
+    sse_encode_String(self.palierRequis, serializer);
+    sse_encode_i_64(self.pointsManquants, serializer);
   }
 
   @protected
@@ -3156,7 +4329,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_entree_journal_vue(
-      EntreeJournalVue self, SseSerializer serializer) {
+    EntreeJournalVue self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self.horodatage, serializer);
     sse_encode_bool(self.ok, serializer);
@@ -3173,6 +4348,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
+  void sse_encode_impression_vue(ImpressionVue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.url, serializer);
+    sse_encode_u_32(self.caracteres, serializer);
+    sse_encode_u_32(self.parrainagesLaisses, serializer);
+    sse_encode_String(self.mots, serializer);
   }
 
   @protected
@@ -3198,7 +4382,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_appareil_lie_vue(
-      List<AppareilLieVue> self, SseSerializer serializer) {
+    List<AppareilLieVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3208,7 +4394,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_cercle_vue(
-      List<CercleVue> self, SseSerializer serializer) {
+    List<CercleVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3218,7 +4406,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_contact_vue(
-      List<ContactVue> self, SseSerializer serializer) {
+    List<ContactVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3228,7 +4418,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_conversation_vue(
-      List<ConversationVue> self, SseSerializer serializer) {
+    List<ConversationVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3237,8 +4429,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_droit_point_vue(
+    List<DroitPointVue> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_droit_point_vue(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_droit_vue(
-      List<DroitVue> self, SseSerializer serializer) {
+    List<DroitVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3248,7 +4454,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_entree_journal_vue(
-      List<EntreeJournalVue> self, SseSerializer serializer) {
+    List<EntreeJournalVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3258,7 +4466,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_message_vue(
-      List<MessageVue> self, SseSerializer serializer) {
+    List<MessageVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3268,11 +4478,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_palier_vue(
-      List<PalierVue> self, SseSerializer serializer) {
+    List<PalierVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_palier_vue(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_point_vue(
+    List<PointVue> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_point_vue(item, serializer);
     }
   }
 
@@ -3287,7 +4511,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_prim_u_16_strict(
-      Uint16List self, SseSerializer serializer) {
+    Uint16List self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint16List(self);
@@ -3295,7 +4521,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_prim_u_32_strict(
-      Uint32List self, SseSerializer serializer) {
+    Uint32List self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint32List(self);
@@ -3303,7 +4531,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_prim_u_8_strict(
-      Uint8List self, SseSerializer serializer) {
+    Uint8List self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
@@ -3311,7 +4541,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_reponse_vue(
-      List<ReponseVue> self, SseSerializer serializer) {
+    List<ReponseVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3321,7 +4553,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_sanction_vue(
-      List<SanctionVue> self, SseSerializer serializer) {
+    List<SanctionVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3331,7 +4565,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_vitrine_vue(
-      List<VitrineVue> self, SseSerializer serializer) {
+    List<VitrineVue> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -3378,7 +4614,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_opt_box_autoadd_i_64(
-      PlatformInt64? self, SseSerializer serializer) {
+    PlatformInt64? self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -3389,7 +4627,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_opt_box_autoadd_media_vue(
-      MediaVue? self, SseSerializer serializer) {
+    MediaVue? self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -3400,7 +4640,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_opt_box_autoadd_profil(
-      Profil? self, SseSerializer serializer) {
+    Profil? self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -3420,6 +4662,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3431,7 +4683,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_opt_box_autoadd_votation_vue(
-      VotationVue? self, SseSerializer serializer) {
+    VotationVue? self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -3442,7 +4696,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_opt_list_prim_u_8_strict(
-      Uint8List? self, SseSerializer serializer) {
+    Uint8List? self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
@@ -3474,6 +4730,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.distanceKm, serializer);
     sse_encode_list_post_vue(self.vitrine, serializer);
     sse_encode_list_post_vue(self.posts, serializer);
+  }
+
+  @protected
+  void sse_encode_point_vue(PointVue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.titre, serializer);
+    sse_encode_String(self.texte, serializer);
+    sse_encode_String(self.genre, serializer);
+    sse_encode_opt_String(self.lieu, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.prixCentimes, serializer);
+    sse_encode_bool(self.don, serializer);
+    sse_encode_bool(self.pret, serializer);
+    sse_encode_bool(self.perdu, serializer);
+    sse_encode_bool(self.animal, serializer);
+    sse_encode_opt_String(self.horaires, serializer);
+    sse_encode_list_String(self.options, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.clotureMs, serializer);
+    sse_encode_String(self.auteur, serializer);
+    sse_encode_String(self.cleAuteur, serializer);
+    sse_encode_bool(self.deMoi, serializer);
+    sse_encode_String(self.zone, serializer);
+    sse_encode_String(self.langue, serializer);
+    sse_encode_i_64(self.signeLeMs, serializer);
+    sse_encode_i_64(self.expireLeMs, serializer);
+    sse_encode_bool(self.vivant, serializer);
+    sse_encode_opt_String(self.retrait, serializer);
+    sse_encode_bool(self.suivi, serializer);
+    sse_encode_opt_String(self.domaine, serializer);
+    sse_encode_list_String(self.nouvelles, serializer);
   }
 
   @protected
@@ -3532,6 +4818,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.horodatageMs, serializer);
     sse_encode_String(self.motif, serializer);
     sse_encode_i_64(self.points, serializer);
+  }
+
+  @protected
+  void sse_encode_scan_vue(ScanVue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_point_vue(self.point, serializer);
+    sse_encode_carte_vue(self.carte, serializer);
   }
 
   @protected

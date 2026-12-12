@@ -545,6 +545,17 @@ impl Compte {
         Ok(())
     }
 
+    /// `true` only the first time it is asked for `quoi` (one-time offers, such as reading the
+    /// clipboard once after installing from a poster).
+    pub fn premiere_fois(&mut self, quoi: &str) -> Resultat<bool> {
+        let cle = format!("une_fois:{quoi}");
+        if self.depot.reglage(&cle)?.is_some() {
+            return Ok(false);
+        }
+        self.depot.definir_reglage(&cle, Some(&[1]))?;
+        Ok(true)
+    }
+
     /// Forgets points past their expiry (withdrawn ones are kept until then, so the
     /// withdrawal keeps travelling).
     pub(crate) fn purger_points(&mut self) -> Resultat<usize> {
@@ -623,6 +634,8 @@ mod tests {
     fn paliers_et_quotas() {
         regler_heure_simulee(Some(DEBUT));
         let mut pousse = compte("Paul", 0);
+        assert!(pousse.premiere_fois("presse_papier").unwrap());
+        assert!(!pousse.premiere_fois("presse_papier").unwrap(), "a one-time offer is made once");
         // Sprout: listings and lost / found, not shop windows nor questions.
         assert!(pousse.creer_point(vitrine()).is_err());
         for i in 0..3 {

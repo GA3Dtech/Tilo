@@ -474,7 +474,7 @@ async fn synchroniser_interne() -> Result<u32> {
     Ok(noeud.synchroniser().await? as u32)
 }
 
-fn avec_noeud<T>(f: impl FnOnce(&Noeud) -> Result<T>) -> Result<T> {
+pub(crate) fn avec_noeud<T>(f: impl FnOnce(&Noeud) -> Result<T>) -> Result<T> {
     f(NOEUD.get().ok_or_else(|| anyhow!("nœud non démarré"))?)
 }
 

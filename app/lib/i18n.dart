@@ -11,6 +11,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'i18n_points.dart';
 import 'src/rust/api/reseau.dart' as reseau;
 
 /// The six interface languages, in the same order as `noyau::Langue::TOUTES`.
@@ -85,7 +86,7 @@ Future<void> choisirLangue(Langue langue, {bool compte = false}) async {
 String t(String fr) {
   final langue = langueUi.value;
   if (langue == Langue.fr) return fr;
-  final ligne = _traductions[fr];
+  final ligne = _traductions[fr] ?? traductionsPoints[fr];
   assert(ligne != null, 'missing translation: $fr');
   assert(ligne == null || ligne.length == 5, 'incomplete translation: $fr');
   return ligne?[langue.index - 1] ?? fr;

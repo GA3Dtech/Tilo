@@ -4,13 +4,28 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../i18n.dart';
 
-/// Full-screen QR scanner. Returns the first code starting with one of [prefixes].
+/// Full-screen QR scanner. Returns the first code starting with one of [prefixes], or
+/// accepted by [accepte] (Tilo points are https URLs carrying `#pt1.…`, whatever the host).
 class ScannerCode extends StatefulWidget {
-  const ScannerCode({super.key, required this.prefixes, required this.titre});
+  const ScannerCode(
+      {super.key,
+      required this.prefixes,
+      required this.titre,
+      this.accepte,
+      this.consigne});
 
   /// Expected starts of the code (`inv1` invitation, `par1` sponsorship, `tilo-noeud1.` node…).
   final List<String> prefixes;
   final String titre;
+
+  /// Other codes to accept (checked after [prefixes]).
+  final bool Function(String)? accepte;
+
+  /// Hint under the viewfinder (default: aim at the other phone).
+  final String? consigne;
+
+  bool _bon(String valeur) =>
+      prefixes.any(valeur.startsWith) || (accepte?.call(valeur) ?? false);
 
   @override
   State<ScannerCode> createState() => _ScannerCodeState();
@@ -35,7 +50,7 @@ class _ScannerCodeState extends State<ScannerCode> {
     for (final code in capture.barcodes) {
       final valeur = code.rawValue?.trim();
       if (valeur == null || _trouve) continue;
-      if (widget.prefixes.any(valeur.startsWith)) {
+      if (widget._bon(valeur)) {
         _trouve = true;
         Navigator.of(context).pop(valeur);
         return;
@@ -55,7 +70,7 @@ class _ScannerCodeState extends State<ScannerCode> {
           .analyzeImage(image.path, formats: const [BarcodeFormat.qrCode]);
       for (final code in capture?.barcodes ?? const <Barcode>[]) {
         final valeur = code.rawValue?.trim();
-        if (valeur != null && widget.prefixes.any(valeur.startsWith)) {
+        if (valeur != null && widget._bon(valeur)) {
           if (mounted) Navigator.of(context).pop(valeur);
           return;
         }
@@ -138,7 +153,8 @@ class _ScannerCodeState extends State<ScannerCode> {
               padding: const EdgeInsets.all(16),
               child: Text(
                 _illisible == null
-                    ? t("Visez le code de l'autre téléphone, à 20–30 cm.")
+                    ? (widget.consigne ??
+                        t("Visez le code de l'autre téléphone, à 20–30 cm."))
                     : t("Ce n'est pas le bon code Tilo."),
                 style: const TextStyle(color: Colors.white),
                 textAlign: TextAlign.center,
