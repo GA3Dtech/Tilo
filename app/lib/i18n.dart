@@ -1591,6 +1591,27 @@ const Map<String, List<String>> _traductions = {
     'Write it down on paper: without it, the backup cannot be read.',
     'Anótala en papel: sin ella, la copia de seguridad es ilegible.'
   ],
+  'Code de vérification': [
+    'Codice di verifica',
+    'Prüfcode',
+    'Prüefcode',
+    'Verification code',
+    'Código de verificación'
+  ],
+  'Le terminal de votre nœud affiche-t-il exactement ce code ? Sinon, n\'appairez pas : ce code ne vient pas de votre appareil, et il recevrait votre identité.': [
+    'Il terminale del tuo nodo mostra esattamente questo codice? Altrimenti non associarlo: il codice non viene dal tuo dispositivo e riceverebbe la tua identità.',
+    'Zeigt das Terminal Ihres Knotens genau diesen Code? Sonst nicht koppeln: Der Code stammt nicht von Ihrem Gerät und würde Ihre Identität erhalten.',
+    'Zeigt s Terminal vo dim Chnote genau dä Code? Susch nöd verbinde: De Code chunnt nöd vo dim Gerät und würd dini Identität übercho.',
+    'Does your node\'s terminal show exactly this code? If not, do not pair: the code does not come from your device, and it would receive your identity.',
+    '¿El terminal de tu nodo muestra exactamente este código? Si no, no lo vincules: el código no viene de tu dispositivo y recibiría tu identidad.'
+  ],
+  'Oui, c\'est le même': [
+    'Sì, è lo stesso',
+    'Ja, es ist derselbe',
+    'Jo, s isch dä glich',
+    'Yes, it is the same',
+    'Sí, es el mismo'
+  ],
   'Glissez pour remonter la rue.': [
     'Scorri per risalire la via.',
     'Wischen Sie, um die Gasse entlangzugehen.',

@@ -127,7 +127,13 @@ async fn main() -> Result<()> {
         let compte = attendre_appairage(&cli.dossier, mode, cli.port, |code| {
             println!("In the Tilo app: Me → Personal node → Scan, and point at this code:\n");
             afficher_qr(code);
-            println!("\nOr paste this code in the app:\n{code}\n\nWaiting for the phone…");
+            println!("\nOr paste this code in the app:\n{code}");
+            if let Ok(verification) = noeud::code_de_verification(code) {
+                println!(
+                    "\nVerification code: {verification}\nThe phone shows a code too: pair only if it is exactly this one."
+                );
+            }
+            println!("\nWaiting for the phone…");
         })
         .await?;
         println!(

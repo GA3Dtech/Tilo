@@ -972,6 +972,13 @@ pub fn noeud_perso() -> Result<Option<String>> {
     })
 }
 
+/// Verification code of a scanned node code: the node's terminal shows the same one.
+/// The app asks the person to compare them before handing over the account key.
+#[flutter_rust_bridge::frb(sync)]
+pub fn code_verification_noeud(code: String) -> Result<String> {
+    noeud::code_de_verification(&code)
+}
+
 /// Pairs the personal node whose code was scanned (`tilo-noeud1.…`): it receives this
 /// account's identity and a copy of everything, then serves my posts while the phone sleeps.
 pub fn appairer_noeud_perso(code: String) -> Result<()> {

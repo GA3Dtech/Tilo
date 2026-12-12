@@ -560,6 +560,21 @@ struct CodeNoeud {
     secret: [u8; 32],
 }
 
+/// Verification code shown both by the node (terminal) and by the phone before pairing.
+/// The phone hands over the account key only after the person confirmed the two match:
+/// a fake QR code (a sticker, a screenshot from someone else) leads to another node, whose
+/// code differs from the one on the person's own terminal.
+pub fn code_de_verification(code: &str) -> Result<String> {
+    let c = CodeNoeud::decoder(code)?;
+    let adresse = decoder_adresse(&c.adresse)?;
+    let mut h = blake3::Hasher::new();
+    h.update(b"tilo/sas-noeud/1");
+    h.update(adresse.id.as_bytes());
+    h.update(&c.secret);
+    let n = u32::from_le_bytes(h.finalize().as_bytes()[..4].try_into()?) % 1_000_000;
+    Ok(format!("{:03} {:03}", n / 1000, n % 1000))
+}
+
 impl CodeNoeud {
     fn encoder(&self) -> Result<String> {
         Ok(format!(
@@ -857,5 +872,18 @@ mod tests {
         assert_eq!(decoder_adresse(&compacte).unwrap(), adresse);
         // Invitations from earlier versions (JSON) are still read.
         assert_eq!(decoder_adresse(&json).unwrap(), adresse);
+    }
+
+    #[test]
+    fn code_de_verification_propre_a_chaque_noeud() {
+        let code = |secret: [u8; 32]| {
+            let adresse = EndpointAddr::new(SecretKey::generate().public());
+            CodeNoeud { adresse: encoder_adresse(&adresse).unwrap(), secret }.encoder().unwrap()
+        };
+        let (vrai, faux) = (code([1; 32]), code([1; 32]));
+        let v = code_de_verification(&vrai).unwrap();
+        assert_eq!(v, code_de_verification(&vrai).unwrap(), "stable");
+        assert_eq!(v.len(), 7, "{v}");
+        assert_ne!(v, code_de_verification(&faux).unwrap(), "another node, another code");
     }
 }

@@ -36,11 +36,41 @@ class _NoeudPersoState extends State<NoeudPerso> {
   }
 
   void _message(String texte) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(texte)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texte)));
   }
 
   Future<void> _appairer(String code) async {
+    // The account key leaves the phone: first make sure this is really my node.
+    String verification;
+    try {
+      verification = codeVerificationNoeud(code: code.trim());
+    } catch (e) {
+      _message(tf('Appairage impossible : {0}', [e]));
+      return;
+    }
+    final memeCode = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t('Code de vérification')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(verification,
+              style: Theme.of(context).textTheme.displaySmall,
+              textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          Text(t(
+              'Le terminal de votre nœud affiche-t-il exactement ce code ? Sinon, n\'appairez pas : ce code ne vient pas de votre appareil, et il recevrait votre identité.')),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(t('Annuler'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(t('Oui, c\'est le même'))),
+        ],
+      ),
+    );
+    if (memeCode != true || !mounted) return;
     setState(() => _enCours = true);
     try {
       await appairerNoeudPerso(code: code.trim());
@@ -56,7 +86,8 @@ class _NoeudPersoState extends State<NoeudPerso> {
   Future<void> _scanner() async {
     final code = await Navigator.of(context).push<String>(MaterialPageRoute(
         builder: (_) => ScannerCode(
-            prefixes: const ['tilo-noeud1.'], titre: t('Scanner le code du nœud'))));
+            prefixes: const ['tilo-noeud1.'],
+            titre: t('Scanner le code du nœud'))));
     if (code != null) await _appairer(code);
   }
 

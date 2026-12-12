@@ -244,6 +244,11 @@ Future<void> definirFiltreLangues({required List<String> codes}) =>
 /// My personal node, if paired: short network identifier, for display.
 Future<String?> noeudPerso() => RustLib.instance.api.crateApiReseauNoeudPerso();
 
+/// Verification code of a scanned node code: the node's terminal shows the same one.
+/// The app asks the person to compare them before handing over the account key.
+String codeVerificationNoeud({required String code}) =>
+    RustLib.instance.api.crateApiReseauCodeVerificationNoeud(code: code);
+
 /// Pairs the personal node whose code was scanned (`tilo-noeud1.…`): it receives this
 /// account's identity and a copy of everything, then serves my posts while the phone sleeps.
 Future<void> appairerNoeudPerso({required String code}) =>
