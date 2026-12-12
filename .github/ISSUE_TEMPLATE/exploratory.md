@@ -16,7 +16,7 @@ labels: exploratory
 
 **What happened**
 
-**Sync journal** (app: ⋮ → Sync journal → Copy)
+**Sync journal** (app: Me → Sync journal → Copy)
 ```
 ```
 

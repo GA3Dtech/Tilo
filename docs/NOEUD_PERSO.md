@@ -22,7 +22,7 @@ contacts ──(normal sync)──────────▶ phone or node, whi
 ```
 
 - `noeud appairer` shows a QR code holding the node's address and a one-time secret. The phone
-  scans it (app: ⋮ → Personal node → Scan) and sends its identity and a snapshot over an
+  scans it (app: Me → Personal node → Scan) and sends its identity and a snapshot over an
   encrypted Iroh connection to exactly that node.
 - At each sync round (every 30 s while the app is open), the phone sends what changed
   (contacts, settings, its own posts and their states) and receives what the node collected.
@@ -79,7 +79,7 @@ On the Pi, in the folder where the three files are:
 The script installs `noeud` in `/usr/local/bin`, shows a **QR code in the terminal**, waits for
 your phone, then installs and starts the `tilo-noeud` system service (restarts on boot).
 
-On the phone: **⋮ → Personal node → Scan** and point at the terminal. If the terminal's QR code is
+On the phone: **Me → Personal node → Scan** and point at the terminal. If the terminal's QR code is
 hard to scan, copy the `tilo-noeud1.…` text below it and use **Paste** in the app.
 
 Check that it runs:

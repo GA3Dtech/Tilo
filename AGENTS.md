@@ -132,8 +132,9 @@ Next steps, roughly in order:
 
 1. Try the personal node on a real Raspberry Pi with two phones; run the exploratory charters in
    `docs/TESTS_EXPLORATOIRES.md` and turn findings into automated tests.
-2. Flutter screens for everything the demo shows (messages, score, discussions, articles,
-   votations, sponsorship, topics, neighbourhood, showcase, backup, linked computers).
+2. Try the new Flutter screens (messages, score, discussions, articles, votations, sponsorship,
+   topics, neighbourhood, main street, backup, linked computers) on real phones. Known gaps:
+   moderation/juries in the app, sponsorships travel by a `par1…` QR code (not by sync yet).
 3. Background sync on Android (WorkManager / foreground service) so a phone without a node still
    catches up regularly.
 4. Real network for topics, neighbourhood, moderation, discussions and votations (iroh-gossip rooms;

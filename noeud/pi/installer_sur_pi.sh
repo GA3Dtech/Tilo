@@ -11,7 +11,7 @@ sudo install -m 755 noeud /usr/local/bin/noeud
 mkdir -p "$DOSSIER"
 
 if [ ! -f "$DOSSIER/telephones" ]; then
-    echo "Pairing: in the Tilo app, open ⋮ → Personal node → Scan, and point at the code below."
+    echo "Pairing: in the Tilo app, open Me → Personal node → Scan, and point at the code below."
     noeud --dossier "$DOSSIER" appairer --sans-servir
 fi
 if [ ! -f "$DOSSIER/telephones" ]; then

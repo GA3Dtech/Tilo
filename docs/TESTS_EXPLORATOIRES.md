@@ -16,7 +16,7 @@ This page is the method; the session notes go in [`docs/exploration/`](explorati
    named `exploration/YYYY-MM-DD-short-title.md`: what you tried, what you saw, questions, ideas.
    Screenshots and screen recordings are welcome (keep them small, or link them).
 4. **Record each problem** as a GitHub issue (template "Exploratory finding"), with the steps,
-   what you expected, what happened, and the **sync journal** (app: ⋮ → Sync journal → Copy).
+   what you expected, what happened, and the **sync journal** (app: Me → Sync journal → Copy).
 5. **Debrief** (10 minutes, ideally with someone else): what did we learn, which charters come
    next, which automated test should we add so it never comes back?
 

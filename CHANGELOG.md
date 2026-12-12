@@ -3,7 +3,7 @@
 ## 0.6 (in progress)
 
 - **Personal node on the real network** (Raspberry Pi, PC at home): `noeud appairer` shows a QR
-  code, the phone scans it (⋮ → Personal node) and hands over its identity and a copy of
+  code, the phone scans it (Me → Personal node) and hands over its identity and a copy of
   everything; then, at each sync round, the phone sends what changed and receives what the node
   collected from contacts while the phone slept. Guide: `docs/NOEUD_PERSO.md`; cross-compiling
   script and systemd service in `noeud/pi/`.
@@ -11,6 +11,10 @@
   normal sync and try both at once.
 - **Sturdier QR scanning** in the app (QR only, torch, camera switch, explicit errors) and shorter
   invitations (compact network address `a1.…`; JSON addresses are still read).
+- **The app catches up with the demo**: bottom navigation (Feed, Messages, Network, Me), direct
+  messages, score and tiers, discussions / articles / votations, sponsorship (`par1…` QR code),
+  hide / restrict, topics and neighbourhood (local only for now), main street and showcases,
+  encrypted backup and restore, linked computers.
 - **Sync journal** for testers, and an exploratory testing method: `docs/TESTS_EXPLORATOIRES.md`.
 - Android release build: the crashing release lint (JDK 17) is skipped.
 - **Incompatible wire change**: the sync response gains the device list (`Reponse::Contenu.appareils`);

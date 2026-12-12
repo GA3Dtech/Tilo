@@ -92,7 +92,7 @@ enum Commande {
     /// Fetches your contacts' posts once.
     Synchroniser,
     /// Turns this device (e.g. a Raspberry Pi) into the personal node of a phone: shows a QR
-    /// code to scan in the app (⋮ → Personal node), then runs like `servir`.
+    /// code to scan in the app (Me → Personal node), then runs like `servir`.
     Appairer {
         #[arg(long, default_value_t = 30)]
         intervalle: u64,
@@ -125,7 +125,7 @@ async fn main() -> Result<()> {
             );
         }
         let compte = attendre_appairage(&cli.dossier, mode, cli.port, |code| {
-            println!("In the Tilo app: ⋮ → Personal node → Scan, and point at this code:\n");
+            println!("In the Tilo app: Me → Personal node → Scan, and point at this code:\n");
             afficher_qr(code);
             println!("\nOr paste this code in the app:\n{code}\n\nWaiting for the phone…");
         })
