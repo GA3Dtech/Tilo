@@ -75,8 +75,28 @@ impl Media {
         if l.max(h) > max_cote || (l, h) != (self.largeur, self.hauteur) {
             return Err(Erreur::MediaRefuse(format!("dimensions {l}x{h} non conformes")));
         }
+        // A received GIF is checked frame by frame too (each frame is small, so this is cheap).
+        if self.type_media == TypeMedia::Gif {
+            let mut n = 0;
+            for image in GifDecoder::new(Cursor::new(&self.donnees))?.into_frames() {
+                image?;
+                n += 1;
+                if n > GIF_MAX_IMAGES {
+                    return Err(Erreur::MediaRefuse(format!("plus de {GIF_MAX_IMAGES} images")));
+                }
+            }
+        }
         Ok(())
     }
+}
+
+/// Hard decoding limits (decompression bombs).
+fn limites_decodage() -> image::Limits {
+    let mut l = image::Limits::default();
+    l.max_image_width = Some(crate::limites::DECODAGE_COTE_MAX);
+    l.max_image_height = Some(crate::limites::DECODAGE_COTE_MAX);
+    l.max_alloc = Some(crate::limites::DECODAGE_MEMOIRE_MAX);
+    l
 }
 
 /// Prepares a file chosen by the user (JPEG, PNG, WebP or GIF).
@@ -88,9 +108,10 @@ pub fn preparer(octets: &[u8]) -> Resultat<Media> {
             ENTREE_MAX_OCTETS / 1_048_576
         )));
     }
-    let lecteur = ImageReader::new(Cursor::new(octets))
+    let mut lecteur = ImageReader::new(Cursor::new(octets))
         .with_guessed_format()
         .map_err(|e| Erreur::MediaRefuse(e.to_string()))?;
+    lecteur.limits(limites_decodage());
     match lecteur.format() {
         Some(ImageFormat::Gif) => preparer_gif(octets),
         Some(ImageFormat::Jpeg | ImageFormat::Png | ImageFormat::WebP) => {
@@ -178,7 +199,8 @@ struct ImageAnimee {
 }
 
 fn preparer_gif(octets: &[u8]) -> Resultat<Media> {
-    let decodeur = GifDecoder::new(Cursor::new(octets))?;
+    let mut decodeur = GifDecoder::new(Cursor::new(octets))?;
+    decodeur.set_limits(limites_decodage())?;
     // Minimum interval between two kept frames: the 40 frames are spread over 6 s.
     let intervalle = GIF_MAX_DUREE_MS / GIF_MAX_IMAGES as u32;
     let mut gardees: Vec<ImageAnimee> = Vec::new();

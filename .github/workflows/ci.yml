@@ -1,0 +1,39 @@
+# Tests and supply-chain checks on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Core and simulation
+        run: cargo test -p noyau -p simulation
+      - name: Node (unit tests; the end-to-end tests need the network)
+        run: cargo test -p noeud --lib
+      - name: Core compiles to WebAssembly without SQLite
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check -p noyau --target wasm32-unknown-unknown --no-default-features
+
+  supply-chain:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Known vulnerabilities, banned and unknown sources (cargo deny)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories bans sources
+      - name: RustSec audit (cargo audit)
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit

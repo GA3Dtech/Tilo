@@ -1,0 +1,16 @@
+# cargo-deny policy (see .github/workflows/ci.yml). Licences are not checked yet: the
+# dependency tree (Iroh, Flutter bridge) needs a reviewed allow-list first.
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

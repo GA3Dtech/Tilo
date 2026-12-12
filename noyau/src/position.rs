@@ -43,18 +43,55 @@ impl Compte {
     }
 
     /// Shares my exact position with family up to the given level, or stops (`None`).
+    /// A share lasts `PARTAGE_POSITION_DUREE_MS` (30 days), then stops by itself until I
+    /// confirm it again. Stopping is silent: the others simply stop receiving it, nothing
+    /// tells them I stopped.
     pub fn partager_position(&mut self, niveau_famille: Option<u8>) -> Resultat<()> {
         match niveau_famille {
             Some(n) if (1..=crate::limites::NIVEAUX).contains(&n) => {
-                self.depot.definir_reglage(REGLAGE_PARTAGE, Some(&[n]))
+                let mut valeur = vec![n];
+                valeur.extend_from_slice(&crate::maintenant_ms().to_le_bytes());
+                self.depot.definir_reglage(REGLAGE_PARTAGE, Some(&valeur))
             }
             Some(_) => Err(Erreur::Refus("niveau entre 1 et 3".into())),
             None => self.depot.definir_reglage(REGLAGE_PARTAGE, None),
         }
     }
 
+    /// The family level I share my exact position with, while the share is still valid.
     pub fn partage_position(&self) -> Resultat<Option<u8>> {
-        Ok(self.depot.reglage(REGLAGE_PARTAGE)?.and_then(|b| b.first().copied()))
+        Ok(match self.partage_position_expire_le()? {
+            Some((n, fin)) if crate::maintenant_ms() < fin => Some(n),
+            _ => None,
+        })
+    }
+
+    /// The level and when the share ends (milliseconds), even if it has already ended.
+    /// A share stored by an older version (no start date) counts as expired.
+    pub fn partage_position_expire_le(&self) -> Resultat<Option<(u8, u64)>> {
+        let Some(b) = self.depot.reglage(REGLAGE_PARTAGE)? else {
+            return Ok(None);
+        };
+        let Some((&n, reste)) = b.split_first() else {
+            return Ok(None);
+        };
+        let debut = reste.try_into().map(u64::from_le_bytes).unwrap_or(0);
+        Ok(Some((n, debut + crate::limites::PARTAGE_POSITION_DUREE_MS)))
+    }
+
+    /// Who sees my exact position right now (to show in the settings).
+    pub fn qui_voit_ma_position(&self) -> Resultat<Vec<Contact>> {
+        let Some(niveau) = self.partage_position()? else {
+            return Ok(vec![]);
+        };
+        if self.en_pause()? || self.ma_position()?.is_none() {
+            return Ok(vec![]);
+        }
+        Ok(self
+            .contacts()?
+            .into_iter()
+            .filter(|c| c.groupe == Some(Groupe::Famille) && c.niveau <= niveau)
+            .collect())
     }
 
     /// The position I give to this requester: only a family member at the right level.
@@ -93,5 +130,34 @@ impl Compte {
             }
         }
         Ok(liste)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::depot::StockageMemoire;
+    use crate::limites::PARTAGE_POSITION_DUREE_MS;
+    use crate::{regler_heure_simulee, Compte, Groupe};
+
+    /// Security brief P1-6: an exact-position share expires and lists who sees it.
+    #[test]
+    fn partage_de_position_expire_et_se_voit() {
+        let debut = 1_900_000_000_000;
+        regler_heure_simulee(Some(debut));
+        let compte = |n: &str| Compte::creer(Box::new(StockageMemoire::nouveau()), n, 46.5, 6.6).unwrap();
+        let (mut alice, mut hugo) = (compte("Alice"), compte("Hugo"));
+        let (ia, ih) = (alice.invitation_brute(None).unwrap(), hugo.invitation_brute(None).unwrap());
+        alice.ajouter_invitation(&ih).unwrap();
+        hugo.ajouter_invitation(&ia).unwrap();
+        alice.classer(&hugo.cle(), Some(Groupe::Famille), 1).unwrap();
+        alice.definir_position(46.51, 6.63).unwrap();
+        alice.partager_position(Some(1)).unwrap();
+        assert_eq!(alice.qui_voit_ma_position().unwrap().len(), 1);
+        assert!(alice.position_pour(&hugo.cle()).unwrap().is_some());
+        regler_heure_simulee(Some(debut + PARTAGE_POSITION_DUREE_MS + 1));
+        assert!(alice.position_pour(&hugo.cle()).unwrap().is_none(), "expired");
+        assert!(alice.qui_voit_ma_position().unwrap().is_empty());
+        assert!(alice.partage_position_expire_le().unwrap().is_some(), "the app can offer to renew");
+        regler_heure_simulee(None);
     }
 }

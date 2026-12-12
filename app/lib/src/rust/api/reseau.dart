@@ -41,6 +41,13 @@ Future<Profil> restaurerCompte(
 /// Minimum length of a backup passphrase.
 int phraseMin() => RustLib.instance.api.crateApiReseauPhraseMin();
 
+/// Is this passphrase strong enough for a new backup? (length, words, variety)
+bool phraseAssezForte({required String phrase}) =>
+    RustLib.instance.api.crateApiReseauPhraseAssezForte(phrase: phrase);
+
+/// A strong passphrase to write down (six pronounceable groups, about 75 bits).
+String proposerPhrase() => RustLib.instance.api.crateApiReseauProposerPhrase();
+
 /// Your invitation, to display as a QR code.
 Future<String> monInvitation() =>
     RustLib.instance.api.crateApiReseauMonInvitation();
@@ -236,6 +243,11 @@ Future<void> definirFiltreLangues({required List<String> codes}) =>
 
 /// My personal node, if paired: short network identifier, for display.
 Future<String?> noeudPerso() => RustLib.instance.api.crateApiReseauNoeudPerso();
+
+/// Verification code of a scanned node code: the node's terminal shows the same one.
+/// The app asks the person to compare them before handing over the account key.
+String codeVerificationNoeud({required String code}) =>
+    RustLib.instance.api.crateApiReseauCodeVerificationNoeud(code: code);
 
 /// Pairs the personal node whose code was scanned (`tilo-noeud1.…`): it receives this
 /// account's identity and a copy of everything, then serves my posts while the phone sleeps.
@@ -1053,6 +1065,9 @@ class VotationVue {
   /// My own choice, if I voted.
   final int? monChoix;
 
+  /// My ballot is missing from the author's signed result (it was not counted).
+  final bool monBulletinOmis;
+
   const VotationVue({
     required this.options,
     required this.clotureMs,
@@ -1060,6 +1075,7 @@ class VotationVue {
     required this.votants,
     required this.voix,
     this.monChoix,
+    required this.monBulletinOmis,
   });
 
   @override
@@ -1069,7 +1085,8 @@ class VotationVue {
       cloturee.hashCode ^
       votants.hashCode ^
       voix.hashCode ^
-      monChoix.hashCode;
+      monChoix.hashCode ^
+      monBulletinOmis.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1081,5 +1098,6 @@ class VotationVue {
           cloturee == other.cloturee &&
           votants == other.votants &&
           voix == other.voix &&
-          monChoix == other.monChoix;
+          monChoix == other.monChoix &&
+          monBulletinOmis == other.monBulletinOmis;
 }

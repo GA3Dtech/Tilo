@@ -128,6 +128,8 @@ pub struct VotationVue {
     pub voix: Vec<u32>,
     /// My own choice, if I voted.
     pub mon_choix: Option<u8>,
+    /// My ballot is missing from the author's signed result (it was not counted).
+    pub mon_bulletin_omis: bool,
 }
 
 /// Length limits for the composer.
@@ -199,6 +201,18 @@ pub fn restaurer_compte(dossier: String, chemin: String, phrase: String) -> Resu
 #[flutter_rust_bridge::frb(sync)]
 pub fn phrase_min() -> u32 {
     noyau::sauvegarde::PHRASE_MIN as u32
+}
+
+/// Is this passphrase strong enough for a new backup? (length, words, variety)
+#[flutter_rust_bridge::frb(sync)]
+pub fn phrase_assez_forte(phrase: String) -> bool {
+    noyau::sauvegarde::verifier_phrase(&phrase).is_ok()
+}
+
+/// A strong passphrase to write down (six pronounceable groups, about 75 bits).
+#[flutter_rust_bridge::frb(sync)]
+pub fn proposer_phrase() -> String {
+    noyau::sauvegarde::phrase_generee()
 }
 
 fn lancer(compte: Compte, dossier: PathBuf) -> Result<Profil> {
@@ -567,6 +581,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
             votants: r.votants as u32,
             voix: r.voix.into_iter().map(|v| v as u32).collect(),
             mon_choix: r.mon_choix,
+            mon_bulletin_omis: r.mon_bulletin_omis,
         }),
     }
 }
@@ -856,7 +871,7 @@ pub fn empreinte_liaison(code: String) -> Result<String> {
     Ok(noyau::DemandeLiaison::decoder(&code)?.empreinte())
 }
 
-/// Links the computer (after comparing fingerprints) for 30 days.
+/// Links the computer (after comparing fingerprints): 30 days read-only, 7 days with full rights.
 pub fn lier_ordinateur(code: String, lecture_seule: bool) -> Result<AppareilLieVue> {
     let noeud = NOEUD.get().ok_or_else(|| anyhow!("nœud non démarré"))?;
     let droits = if lecture_seule {
@@ -955,6 +970,13 @@ pub fn noeud_perso() -> Result<Option<String>> {
             Err(_) => "?".into(),
         }))
     })
+}
+
+/// Verification code of a scanned node code: the node's terminal shows the same one.
+/// The app asks the person to compare them before handing over the account key.
+#[flutter_rust_bridge::frb(sync)]
+pub fn code_verification_noeud(code: String) -> Result<String> {
+    noeud::code_de_verification(&code)
 }
 
 /// Pairs the personal node whose code was scanned (`tilo-noeud1.…`): it receives this

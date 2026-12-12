@@ -11,6 +11,10 @@
 //!   signed ballot (`Bulletin`), carried by the usual synchronisation like a direct message:
 //!   the voter hands it to the author, the author passes all ballots on to the audience.
 //!   Nobody can forge a ballot; results are shown only once the votation is closed.
+//! - At closing, the author signs the list of the ballots counted (`ResultatSigne`, the
+//!   fingerprints of the ballots). Every voter checks that their own ballot is in it and the
+//!   interfaces warn when one is missing; ballots not listed are not counted. The author only
+//!   accepts ballots from contacts inside the votation's audience (security brief P1-2).
 //!
 //! Prototype: replies travel to the replier's own contacts (and the discussion's topics or
 //! radius); a dedicated gossip room per discussion will come with the real network.
@@ -26,6 +30,7 @@ use crate::{maintenant_ms, Audience, CleAuteur, Compte, Erreur, Media, Post, Res
 
 const PREFIXE_QUOTA: &str = "quota:";
 const PREFIXE_BULLETINS: &str = "bulletins:";
+const PREFIXE_RESULTAT: &str = "resultat:";
 const JOUR_MS: u64 = 24 * 3600 * 1000;
 
 /// What the person may publish right now, for one advanced kind.
@@ -70,7 +75,36 @@ impl Bulletin {
     pub fn verifier(&self) -> Resultat<()> {
         self.contenu
             .votant
-            .verifier(&postcard::to_stdvec(&self.contenu)?, &self.signature)
+            .verifier_avec_contexte(crate::identite::contexte::BULLETIN, &self.contenu, &self.signature)
+    }
+}
+
+/// Fingerprint of a ballot, as listed in a signed result.
+pub fn empreinte_bulletin(b: &Bulletin) -> [u8; 32] {
+    *blake3::hash(&postcard::to_stdvec(b).unwrap_or_default()).as_bytes()
+}
+
+/// What the author signs at closing: the ballots counted.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ContenuResultat {
+    pub votation: String,
+    pub auteur: CleAuteur,
+    pub cloture: u64,
+    /// Fingerprints of the ballots counted, sorted.
+    pub bulletins: Vec<[u8; 32]>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ResultatSigne {
+    pub contenu: ContenuResultat,
+    pub signature: Signature,
+}
+
+impl ResultatSigne {
+    pub fn verifier(&self) -> Resultat<()> {
+        self.contenu
+            .auteur
+            .verifier_avec_contexte(crate::identite::contexte::RESULTAT, &self.contenu, &self.signature)
     }
 }
 
@@ -87,6 +121,12 @@ pub struct Resultats {
     pub voix: Vec<usize>,
     /// My own choice, if I voted.
     pub mon_choix: Option<u8>,
+    /// The count comes from the author's signed result (or I am the author).
+    pub verifie: bool,
+    /// Valid ballots I know of that the author's signed result leaves out.
+    pub bulletins_omis: usize,
+    /// My own ballot is missing from the author's signed result.
+    pub mon_bulletin_omis: bool,
 }
 
 fn options_et_cloture(votation: &Post) -> Resultat<(&Vec<String>, u64)> {
@@ -331,36 +371,122 @@ impl Compte {
             choix,
             horodatage: maintenant_ms(),
         };
-        let signature = self.identite.signer(&postcard::to_stdvec(&contenu)?);
+        let signature = self.identite.signer_avec_contexte(crate::identite::contexte::BULLETIN, &contenu)?;
         let bulletin = Bulletin { contenu, signature };
         bulletins.push(bulletin.clone());
         self.enregistrer_bulletins(&id, &bulletins)?;
         Ok(bulletin)
     }
 
-    /// The count as this device knows it. Votes per option only once closed.
+    /// The count as this device knows it. Votes per option only once closed; then, for
+    /// someone else's votation, only the ballots listed in the author's signed result count.
     pub fn resultats(&self, votation: &Post) -> Resultat<Resultats> {
         let (options, cloture) = options_et_cloture(votation)?;
-        let bulletins = self.bulletins(&votation.id())?;
+        let id = votation.id();
+        let bulletins = self.bulletins(&id)?;
         let cloturee = maintenant_ms() > cloture;
+        let auteur = votation.contenu.auteur == self.cle();
+        let signe = if auteur { None } else { self.resultat_recu(&id)? };
+        let liste: Option<Vec<[u8; 32]>> = signe.map(|r| r.contenu.bulletins);
+        let compte = |b: &Bulletin| liste.as_ref().is_none_or(|l| l.contains(&empreinte_bulletin(b)));
         let mut voix = vec![0; options.len()];
+        let mut votants = 0;
+        let mut omis = 0;
         for b in &bulletins {
-            if let Some(v) = voix.get_mut(b.contenu.choix as usize) {
-                *v += 1;
+            if compte(b) {
+                votants += 1;
+                if let Some(v) = voix.get_mut(b.contenu.choix as usize) {
+                    *v += 1;
+                }
+            } else {
+                omis += 1;
             }
         }
+        let mien = bulletins.iter().find(|b| b.contenu.votant == self.cle());
         Ok(Resultats {
             question: votation.contenu.texte.clone(),
             options: options.clone(),
             cloture,
             cloturee,
-            votants: bulletins.len(),
+            votants,
             voix: if cloturee { voix } else { vec![] },
-            mon_choix: bulletins
-                .iter()
-                .find(|b| b.contenu.votant == self.cle())
-                .map(|b| b.contenu.choix),
+            mon_choix: mien.map(|b| b.contenu.choix),
+            verifie: auteur || liste.is_some(),
+            bulletins_omis: omis,
+            mon_bulletin_omis: liste.is_some() && mien.is_some_and(|b| !compte(b)),
         })
+    }
+
+    fn resultat_recu(&self, votation: &str) -> Resultat<Option<ResultatSigne>> {
+        Ok(self
+            .depot
+            .reglage(&format!("{PREFIXE_RESULTAT}{votation}"))?
+            .and_then(|b| postcard::from_bytes(&b).ok()))
+    }
+
+    /// Signed results of my closed votations that this requester can see.
+    pub fn resultats_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<ResultatSigne>> {
+        let Some(contact) = self.depot.contact(demandeur)? else {
+            return Ok(vec![]);
+        };
+        let maintenant = maintenant_ms();
+        let mut sortie = Vec::new();
+        for post in self.mes_posts()? {
+            let Genre::Votation { cloture, .. } = post.contenu.genre else {
+                continue;
+            };
+            if cloture >= maintenant || !self.visible_pour(&post, &contact)? {
+                continue;
+            }
+            let mut empreintes: Vec<[u8; 32]> = self.bulletins(&post.id())?.iter().map(empreinte_bulletin).collect();
+            empreintes.sort();
+            let contenu = ContenuResultat {
+                votation: post.id(),
+                auteur: self.cle(),
+                cloture,
+                bulletins: empreintes,
+            };
+            let signature = self
+                .identite
+                .signer_avec_contexte(crate::identite::contexte::RESULTAT, &contenu)?;
+            sortie.push(ResultatSigne { contenu, signature });
+        }
+        Ok(sortie)
+    }
+
+    /// Signed results received from `de` (the author), kept for the voters' check.
+    /// The first valid result received for a votation is kept: an author cannot quietly
+    /// replace it later.
+    pub(crate) fn recevoir_resultats(&mut self, de: &CleAuteur, resultats: Vec<ResultatSigne>) -> Resultat<usize> {
+        let mut nouveaux = 0;
+        for r in resultats {
+            let c = &r.contenu;
+            if c.auteur != *de || r.verifier().is_err() || self.resultat_recu(&c.votation)?.is_some() {
+                continue;
+            }
+            let Some(votation) = self.depot.post(&c.votation)? else {
+                continue;
+            };
+            match options_et_cloture(&votation) {
+                Ok((_, cloture)) if votation.contenu.auteur == *de && cloture == c.cloture => {}
+                _ => continue,
+            }
+            self.depot
+                .definir_reglage(&format!("{PREFIXE_RESULTAT}{}", c.votation), Some(&postcard::to_stdvec(&r)?))?;
+            nouveaux += 1;
+        }
+        Ok(nouveaux)
+    }
+
+    /// Signed results I received for votations by `auteur` (passed on by a personal node).
+    pub(crate) fn resultats_recus_de(&self, auteur: &CleAuteur) -> Resultat<Vec<ResultatSigne>> {
+        let mut sortie = Vec::new();
+        for post in self.depot.posts(usize::MAX)? {
+            if post.contenu.auteur == *auteur && matches!(post.contenu.genre, Genre::Votation { .. }) {
+                sortie.extend(self.resultat_recu(&post.id())?);
+            }
+        }
+        Ok(sortie)
     }
 
     /// Ballots to hand to this requester during synchronisation: my votes on its
@@ -411,6 +537,16 @@ impl Compte {
                 || c.horodatage > cloture
             {
                 continue;
+            }
+            // On my own votation: only from the voter, a contact inside the audience (P1-2).
+            if c.auteur_votation == self.cle() {
+                let dans_l_audience = match self.depot.contact(&c.votant)? {
+                    Some(contact) => c.votant == *de && self.visible_pour(&votation, &contact)?,
+                    None => false,
+                };
+                if !dans_l_audience {
+                    continue;
+                }
             }
             let mut liste = self.bulletins(&c.votation)?;
             if liste.iter().any(|x| x.contenu.votant == c.votant) {
@@ -574,6 +710,72 @@ mod tests {
         assert!(fin.cloturee);
         assert_eq!(fin.voix, vec![2, 0, 0]);
         assert_eq!(fin.mon_choix, Some(0));
+        regler_heure_simulee(None);
+    }
+
+    /// Security brief P1-2: a ballot from someone outside the declared audience is not counted.
+    #[test]
+    fn bulletin_hors_audience_ignore() {
+        let debut = 1_700_000_000_000;
+        regler_heure_simulee(Some(debut));
+        let (mut alice, mut bob, mut dave) = (compte("Alice"), compte("Bob"), compte("Dave"));
+        se_connaitre(&mut alice, &mut bob);
+        se_connaitre(&mut alice, &mut dave);
+        alice.classer(&bob.cle(), Some(Groupe::Voisins), 1).unwrap();
+        donner_points(&mut alice, 120);
+        let v = alice
+            .publier_votation("Un banc ?", &["Oui", "Non"], 3, Audience::cercle(Groupe::Voisins, 1))
+            .unwrap();
+        synchroniser(&mut bob, &alice);
+        // Dave is not in the audience but got hold of the votation (screenshot, copy…).
+        dave.depot.inserer_post(&v).unwrap();
+        let vb = bob.depot.post(&v.id()).unwrap().unwrap();
+        bob.voter(&vb, 0).unwrap();
+        dave.voter(&v, 1).unwrap();
+        synchroniser(&mut alice, &bob);
+        synchroniser(&mut alice, &dave);
+        assert_eq!(alice.resultats(&v).unwrap().votants, 1, "Dave's ballot is ignored");
+        regler_heure_simulee(None);
+    }
+
+    /// Security brief P1-2: an author who leaves a ballot out of the count is caught by the voter.
+    #[test]
+    fn auteur_qui_omet_un_bulletin_est_detecte() {
+        let debut = 1_700_000_000_000;
+        regler_heure_simulee(Some(debut));
+        let (mut alice, mut bob, mut carole) = (compte("Alice"), compte("Bob"), compte("Carole"));
+        se_connaitre(&mut alice, &mut bob);
+        se_connaitre(&mut alice, &mut carole);
+        donner_points(&mut alice, 120);
+        let v = alice
+            .publier_votation("Fête le 1er août ?", &["Oui", "Non"], 3, Audience::tous())
+            .unwrap();
+        synchroniser(&mut bob, &alice);
+        synchroniser(&mut carole, &alice);
+        let vb = bob.depot.post(&v.id()).unwrap().unwrap();
+        let vc = carole.depot.post(&v.id()).unwrap().unwrap();
+        bob.voter(&vb, 0).unwrap();
+        carole.voter(&vc, 1).unwrap();
+        synchroniser(&mut alice, &bob);
+        synchroniser(&mut alice, &carole);
+        // A modified client drops Carole's ballot before closing.
+        let gardes: Vec<Bulletin> = alice
+            .bulletins(&v.id())
+            .unwrap()
+            .into_iter()
+            .filter(|b| b.contenu.votant != carole.cle())
+            .collect();
+        alice.enregistrer_bulletins(&v.id(), &gardes).unwrap();
+        regler_heure_simulee(Some(debut + 3 * JOUR_MS + 1000));
+        synchroniser(&mut bob, &alice);
+        synchroniser(&mut carole, &alice);
+        let rb = bob.resultats(&vb).unwrap();
+        assert!(rb.verifie && !rb.mon_bulletin_omis);
+        assert_eq!(rb.voix, vec![1, 0]);
+        let rc = carole.resultats(&vc).unwrap();
+        assert!(rc.verifie, "Carole received the signed result");
+        assert!(rc.mon_bulletin_omis, "and sees her ballot is missing from it");
+        assert_eq!(rc.bulletins_omis, 1);
         regler_heure_simulee(None);
     }
 

@@ -1,6 +1,6 @@
 //! Network layer: peer-to-peer post synchronisation with Iroh (QUIC).
 //!
-//! Protocol `reseau-local/sync/0`, one question and one answer per stream:
+//! Protocol `tilo/sync/1`, one question and one answer per stream:
 //! 1. The requester proves its identity: it signs the network identifiers of
 //!    both devices with its account key.
 //! 2. For each author it is interested in, it states the next sequence
@@ -25,13 +25,13 @@ use noyau::{
 };
 use serde::{Deserialize, Serialize};
 
-pub const ALPN: &[u8] = b"reseau-local/sync/0";
+pub const ALPN: &[u8] = b"tilo/sync/1";
 /// Commands from a linked computer to the phone.
-pub const ALPN_PILOTAGE: &[u8] = b"tilo/pilotage/0";
+pub const ALPN_PILOTAGE: &[u8] = b"tilo/pilotage/1";
 /// Link confirmation, from the phone to the computer.
-pub const ALPN_LIAISON: &[u8] = b"tilo/liaison/0";
+pub const ALPN_LIAISON: &[u8] = b"tilo/liaison/1";
 /// Phone ↔ personal node (same owner): pairing, then snapshot / collection exchanges.
-pub const ALPN_PERSO: &[u8] = b"tilo/noeud-perso/0";
+pub const ALPN_PERSO: &[u8] = b"tilo/noeud-perso/1";
 /// Prefix of the pairing code shown by a personal node.
 const PREFIXE_CODE_NOEUD: &str = "tilo-noeud1.";
 /// On a personal node: the network identifiers of the paired phones, one per line.
@@ -560,6 +560,21 @@ struct CodeNoeud {
     secret: [u8; 32],
 }
 
+/// Verification code shown both by the node (terminal) and by the phone before pairing.
+/// The phone hands over the account key only after the person confirmed the two match:
+/// a fake QR code (a sticker, a screenshot from someone else) leads to another node, whose
+/// code differs from the one on the person's own terminal.
+pub fn code_de_verification(code: &str) -> Result<String> {
+    let c = CodeNoeud::decoder(code)?;
+    let adresse = decoder_adresse(&c.adresse)?;
+    let mut h = blake3::Hasher::new();
+    h.update(b"tilo/sas-noeud/1");
+    h.update(adresse.id.as_bytes());
+    h.update(&c.secret);
+    let n = u32::from_le_bytes(h.finalize().as_bytes()[..4].try_into()?) % 1_000_000;
+    Ok(format!("{:03} {:03}", n / 1000, n % 1000))
+}
+
 impl CodeNoeud {
     fn encoder(&self) -> Result<String> {
         Ok(format!(
@@ -857,5 +872,18 @@ mod tests {
         assert_eq!(decoder_adresse(&compacte).unwrap(), adresse);
         // Invitations from earlier versions (JSON) are still read.
         assert_eq!(decoder_adresse(&json).unwrap(), adresse);
+    }
+
+    #[test]
+    fn code_de_verification_propre_a_chaque_noeud() {
+        let code = |secret: [u8; 32]| {
+            let adresse = EndpointAddr::new(SecretKey::generate().public());
+            CodeNoeud { adresse: encoder_adresse(&adresse).unwrap(), secret }.encoder().unwrap()
+        };
+        let (vrai, faux) = (code([1; 32]), code([1; 32]));
+        let v = code_de_verification(&vrai).unwrap();
+        assert_eq!(v, code_de_verification(&vrai).unwrap(), "stable");
+        assert_eq!(v.len(), 7, "{v}");
+        assert_ne!(v, code_de_verification(&faux).unwrap(), "another node, another code");
     }
 }

@@ -117,11 +117,21 @@ flutter run
 - Topics, neighbourhood channel, explorer, moderation, discussions, articles and votations live in
   the core and the demo, **not yet on the real Iroh network** (iroh-gossip rooms to do).
 - The score is computed on the person's own device; sanctions must become signed decisions
-  verified by others.
+  verified by others (design awaiting validation: `docs/design/score-verifiable.md`,
+  `docs/design/jury.md`). Sponsorship points are capped and only count between people who met
+  in person, but a person with several phones can still "meet" themselves until the meeting
+  proof lands (`docs/design/preuve-de-rencontre.md`). Invitations (`inv1…`) are not yet signed
+  or time-limited: a screenshot of one still creates a "met in person" contact.
+- Moderation (reports judged by sponsors) runs only in the simulation and the demo; one report
+  suspends a post everywhere there.
+- The personal node receives the phone's secret key at pairing (protected by a verification code
+  compared on both screens); a stolen node is a stolen identity until per-device sub-keys exist.
+- Fuzzing is not set up yet (a no-panic test on random bytes stands in); security policy and
+  reporting: [SECURITY.md](SECURITY.md), threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 - The real web client for the linked computer is still to be assembled (Iroh already compiles
   to `wasm32-unknown-unknown` with the `tls-ring` feature).
-- Several bridge functions (messages, backup, score, neighbourhood, linked computers) have no
-  Flutter screen yet; discussions, articles and votations exist only in the core and the web demo.
+- The app cannot link a computer yet (it can only list and unlink), and has no screen for
+  sharing the exact position.
 - Some text is still produced in French by the core and shown as is in every language (trust line,
   audience in the app, journal events, error messages). Translations into Italian, German, Swiss German
   and Spanish are machine-made and need a native-speaker review.

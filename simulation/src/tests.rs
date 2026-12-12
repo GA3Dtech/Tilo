@@ -345,3 +345,58 @@ fn langues_et_publications_avancees() {
     // Unlocks: a sprout cannot open a discussion.
     assert!(m.publier_discussion(HUGO, "Titre", "Texte", Audience::tous()).is_err());
 }
+
+/// Security brief P0-2: 21 accounts held by colluders, who all "meet" and sponsor each other
+/// every day. Sponsorship alone must not open articles and votations (Tilleul, 100 points)
+/// within 30 days. Before the fix they all reached Grand tilleul (300) on the first day.
+#[test]
+fn un_anneau_de_parrainage_ne_fabrique_pas_de_confiance() {
+    use noyau::{regler_heure_simulee, Compte, Palier, StockageMemoire};
+    const JOUR: u64 = 24 * 3600 * 1000;
+    let debut = 1_900_000_000_000;
+    regler_heure_simulee(Some(debut));
+    let n = 21;
+    let mut c: Vec<Compte> = (0..n)
+        .map(|i| Compte::creer(Box::new(StockageMemoire::nouveau()), &format!("Faux {i}"), 46.5, 6.6).unwrap())
+        .collect();
+    fn deux(c: &mut [Compte], i: usize, j: usize) -> (&mut Compte, &mut Compte) {
+        if i < j {
+            let (a, b) = c.split_at_mut(j);
+            (&mut a[i], &mut b[0])
+        } else {
+            let (a, b) = c.split_at_mut(i);
+            (&mut b[0], &mut a[j])
+        }
+    }
+    for i in 0..n {
+        for j in 0..n {
+            if i != j {
+                let inv = c[j].invitation_brute(None).unwrap();
+                c[i].ajouter_invitation(&inv).unwrap();
+            }
+        }
+    }
+    for jour in 0..30u64 {
+        regler_heure_simulee(Some(debut + jour * JOUR));
+        for i in 0..n {
+            for j in 0..n {
+                if i == j {
+                    continue;
+                }
+                let (parrain, filleul) = deux(&mut c, i, j);
+                let inv = filleul.invitation_brute(None).unwrap();
+                if let Ok(p) = parrain.parrainer(&inv) {
+                    filleul.recevoir_parrainage(&p).unwrap();
+                }
+            }
+        }
+        for x in &c {
+            assert!(
+                x.score().unwrap().niveau() < Palier::Tilleul,
+                "day {jour}: {} points from sponsorship alone",
+                x.score().unwrap().points
+            );
+        }
+    }
+    regler_heure_simulee(None);
+}

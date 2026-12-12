@@ -33,9 +33,10 @@ pub enum Action {
     Publier,
     Relayer,
     Message,
-    /// Vouching for a person you have met (outside the cap).
+    /// Vouching for a person you have met (outside the daily cap, but capped per period:
+    /// see `gagner_parrainage`).
     Parrainer,
-    /// Being sponsored (outside the cap).
+    /// Being sponsored by someone you have met (same).
     EtreParraine,
 }
 
@@ -49,6 +50,27 @@ impl Action {
             Action::EtreParraine => (5, false),
         }
     }
+}
+
+/// Direction of a sponsorship, for the per-period cap.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SensParrainage {
+    Donne,
+    Recu,
+}
+
+/// When counted sponsorships happened (kept apart from `Score` so its stored format is unchanged).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+struct HistoriqueParrainages {
+    donnes: Vec<u64>,
+    recus: Vec<u64>,
+}
+
+const REGLAGE_PARRAINAGES: &str = "score_parrainages";
+
+/// Points of a sponsorship in a ring where `partages` sponsors are already shared.
+pub fn rendement_parrainage(base: i64, partages: usize) -> i64 {
+    base / (1 + partages as i64)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -203,6 +225,38 @@ impl Compte {
 
     pub(crate) fn enregistrer_score(&mut self, s: &Score) -> Resultat<()> {
         self.depot.definir_reglage(REGLAGE, Some(&postcard::to_stdvec(s)?))
+    }
+
+    /// Points for a sponsorship given or received (security brief P0-2):
+    /// - at most `PARRAINAGES_COMPTES_PAR_PERIODE` counted per direction and per period;
+    /// - diminishing returns in a dense ring: the base is divided by `1 + partages`, where
+    ///   `partages` counts the sponsors already shared with the other person (+1 if reciprocal).
+    ///
+    /// Returns the points earned.
+    pub(crate) fn gagner_parrainage(&mut self, sens: SensParrainage, partages: usize) -> Resultat<i64> {
+        use crate::limites::{PARRAINAGES_COMPTES_PAR_PERIODE, PERIODE_PARRAINAGE_MS};
+        let maintenant = maintenant_ms();
+        let mut h: HistoriqueParrainages = self
+            .depot
+            .reglage(REGLAGE_PARRAINAGES)?
+            .and_then(|b| postcard::from_bytes(&b).ok())
+            .unwrap_or_default();
+        let (liste, action) = match sens {
+            SensParrainage::Donne => (&mut h.donnes, Action::Parrainer),
+            SensParrainage::Recu => (&mut h.recus, Action::EtreParraine),
+        };
+        liste.retain(|t| maintenant.saturating_sub(*t) < PERIODE_PARRAINAGE_MS);
+        if liste.len() >= PARRAINAGES_COMPTES_PAR_PERIODE {
+            return Ok(0);
+        }
+        liste.push(maintenant);
+        self.depot
+            .definir_reglage(REGLAGE_PARRAINAGES, Some(&postcard::to_stdvec(&h)?))?;
+        let gain = rendement_parrainage(action.points().0, partages);
+        let mut s = self.score()?;
+        s.points += gain;
+        self.enregistrer_score(&s)?;
+        Ok(gain)
     }
 
     pub(crate) fn gagner(&mut self, action: Action) -> Resultat<()> {

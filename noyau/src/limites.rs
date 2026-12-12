@@ -56,3 +56,31 @@ pub const VOTATION_DUREE_MIN_MS: u64 = 24 * 3600 * 1000;
 pub const VOTATION_DUREE_MAX_MS: u64 = 14 * 24 * 3600 * 1000;
 /// Window over which the weekly quotas of advanced publications are counted.
 pub const FENETRE_QUOTA_MS: u64 = 7 * 24 * 3600 * 1000;
+
+/// What one sync response may carry, checked by the receiver (security brief P2): a
+/// malicious contact cannot saturate a phone with an oversized answer.
+pub const SYNCHRO_POSTS_MAX: usize = 200;
+pub const SYNCHRO_MESSAGES_MAX: usize = 500;
+pub const SYNCHRO_BULLETINS_MAX: usize = 2_000;
+pub const SYNCHRO_RESULTATS_MAX: usize = 50;
+pub const SYNCHRO_PARRAINAGES_MAX: usize = 64;
+/// Entries of one manifest (posts listed for me, showcase included).
+pub const MANIFESTE_ENTREES_MAX: usize = 2_000;
+/// Decoding a picture: hard limits against decompression bombs.
+pub const DECODAGE_COTE_MAX: u32 = 12_000;
+pub const DECODAGE_MEMOIRE_MAX: u64 = 256 * 1024 * 1024;
+
+/// Linked computer: longest link with full rights (it can publish and write in my name),
+/// and with read-only rights (security brief P2).
+pub const DUREE_LIAISON_COMPLET_MAX_MS: u64 = 7 * 24 * 3600 * 1000;
+pub const DUREE_LIAISON_LECTURE_MAX_MS: u64 = 30 * 24 * 3600 * 1000;
+
+/// Sharing my exact position with family expires after this and must be confirmed again
+/// (security brief P1-6: against coercive control, a share is never forgotten "on").
+pub const PARTAGE_POSITION_DUREE_MS: u64 = 30 * 24 * 3600 * 1000;
+
+/// Sponsorships that earn points, per period and per direction (given / received).
+/// Further sponsorships stay valid and visible but earn nothing (security brief P0-2).
+pub const PARRAINAGES_COMPTES_PAR_PERIODE: usize = 3;
+/// Period over which counted sponsorships are capped.
+pub const PERIODE_PARRAINAGE_MS: u64 = 30 * 24 * 3600 * 1000;

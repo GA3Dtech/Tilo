@@ -29,7 +29,9 @@ Future<String?> demanderPhrase(BuildContext context,
   final phrase = TextEditingController();
   final encore = TextEditingController();
   final min = phraseMin();
+  final regle = tf('Au moins {0} caractères et 3 mots', [min]);
   String? erreur;
+  var visible = false;
   return showDialog<String>(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -40,16 +42,33 @@ Future<String?> demanderPhrase(BuildContext context,
           children: [
             TextField(
               controller: phrase,
-              obscureText: true,
+              obscureText: !visible,
               autofocus: true,
               decoration: InputDecoration(
                   labelText: t('Phrase secrète'),
-                  helperText: tf('Au moins {0} caractères', [min])),
+                  helperText: confirmer ? regle : null,
+                  helperMaxLines: 2),
             ),
+            if (confirmer)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.casino_outlined),
+                  label: Text(t('Proposer une phrase')),
+                  onPressed: () => maj(() {
+                    final p = proposerPhrase();
+                    phrase.text = p;
+                    encore.text = p;
+                    visible = true;
+                    erreur = t(
+                        'Notez-la sur papier : sans elle, la sauvegarde est illisible.');
+                  }),
+                ),
+              ),
             if (confirmer)
               TextField(
                 controller: encore,
-                obscureText: true,
+                obscureText: !visible,
                 decoration: InputDecoration(labelText: t('Encore une fois')),
               ),
             if (erreur != null)
@@ -67,8 +86,8 @@ Future<String?> demanderPhrase(BuildContext context,
               child: Text(t('Annuler'))),
           FilledButton(
             onPressed: () {
-              if (phrase.text.characters.length < min) {
-                maj(() => erreur = tf('Au moins {0} caractères', [min]));
+              if (confirmer && !phraseAssezForte(phrase: phrase.text)) {
+                maj(() => erreur = regle);
               } else if (confirmer && phrase.text != encore.text) {
                 maj(() => erreur = t('Les deux phrases diffèrent.'));
               } else {

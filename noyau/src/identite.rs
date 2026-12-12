@@ -2,7 +2,7 @@
 //! Prototype: a single key per account. The next version will separate the main
 //! key (kept safe) from per-device subkeys.
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -12,10 +12,51 @@ use crate::{geohash, maintenant_ms, Erreur, Resultat};
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CleAuteur(pub [u8; 32]);
 
+/// Signature contexts (domain separation, security brief P0-3): every signed object is signed
+/// over `len(context) || context || postcard(content)`, so a signature made for one kind of
+/// object is never valid for another. Versioned: changing one is a wire format change.
+pub mod contexte {
+    pub const POST: &str = "tilo/post/1";
+    pub const MANIFESTE: &str = "tilo/manifeste/1";
+    pub const PARRAINAGE: &str = "tilo/parrainage/1";
+    pub const MESSAGE: &str = "tilo/message/1";
+    pub const BULLETIN: &str = "tilo/bulletin/1";
+    pub const APPAREILS: &str = "tilo/appareils/1";
+    /// Signed result of a closed votation (list of the ballots counted).
+    pub const RESULTAT: &str = "tilo/resultat/1";
+    pub const PILOTAGE: &str = "tilo/pilotage/2";
+    /// Sync proof of identity ("I am talking to this device, now"); its message is built by
+    /// `synchro::message_preuve`.
+    pub const PREUVE: &str = "tilo/preuve/3";
+
+    pub const TOUS: [&str; 9] = [POST, MANIFESTE, PARRAINAGE, MESSAGE, BULLETIN, APPAREILS, RESULTAT, PILOTAGE, PREUVE];
+}
+
+/// The bytes actually signed for `contenu` under `contexte`.
+pub fn message_signe(contexte: &str, contenu: &impl Serialize) -> Resultat<Vec<u8>> {
+    let mut message = Vec::with_capacity(64);
+    message.push(contexte.len() as u8);
+    message.extend_from_slice(contexte.as_bytes());
+    message.extend(postcard::to_stdvec(contenu)?);
+    Ok(message)
+}
+
 impl CleAuteur {
-    pub fn verifier(&self, message: &[u8], signature: &Signature) -> Resultat<()> {
+    /// Raw verification: only for messages that already carry their context
+    /// (see `contexte`). Everything else goes through `verifier_avec_contexte`.
+    pub(crate) fn verifier(&self, message: &[u8], signature: &Signature) -> Resultat<()> {
         let cle = VerifyingKey::from_bytes(&self.0).map_err(|_| Erreur::SignatureInvalide)?;
-        cle.verify(message, signature).map_err(|_| Erreur::SignatureInvalide)
+        cle.verify_strict(message, signature).map_err(|_| Erreur::SignatureInvalide)
+    }
+
+    /// Verifies a signature made with `Identite::signer_avec_contexte`.
+    pub fn verifier_avec_contexte(
+        &self,
+        contexte: &'static str,
+        contenu: &impl Serialize,
+        signature: &Signature,
+    ) -> Resultat<()> {
+        self.verifier(&message_signe(contexte, contenu)?, signature)
     }
 
     /// Short readable form, for display and logs.
@@ -82,8 +123,14 @@ impl Identite {
         CleAuteur(self.cle.verifying_key().to_bytes())
     }
 
-    pub fn signer(&self, message: &[u8]) -> Signature {
+    /// Raw signature: only for messages that already carry their context (sync proof).
+    pub(crate) fn signer(&self, message: &[u8]) -> Signature {
         self.cle.sign(message)
+    }
+
+    /// Signs `contenu` for one kind of object (see `contexte`).
+    pub fn signer_avec_contexte(&self, contexte: &'static str, contenu: &impl Serialize) -> Resultat<Signature> {
+        Ok(self.cle.sign(&message_signe(contexte, contenu)?))
     }
 
     /// Invitation to share (QR code) so that a close one can add you.
@@ -107,7 +154,7 @@ impl Identite {
             nom_filleul: filleul.nom.clone(),
             horodatage: maintenant_ms(),
         };
-        let signature = self.signer(&postcard::to_stdvec(&contenu)?);
+        let signature = self.signer_avec_contexte(contexte::PARRAINAGE, &contenu)?;
         Ok(Parrainage { contenu, signature })
     }
 }
@@ -173,14 +220,37 @@ pub struct Parrainage {
 
 impl Parrainage {
     pub fn verifier(&self) -> Resultat<()> {
-        let message = postcard::to_stdvec(&self.contenu)?;
-        self.contenu.parrain.verifier(&message, &self.signature)
+        self.contenu
+            .parrain
+            .verifier_avec_contexte(contexte::PARRAINAGE, &self.contenu, &self.signature)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Security brief P0-3: a signature valid for one kind of object is rejected for all others.
+    #[test]
+    fn signature_valable_pour_un_seul_contexte() {
+        let id = Identite::generer("Alice", 46.5, 6.6).unwrap();
+        let contenu = (42u64, "même contenu".to_string());
+        for signe in contexte::TOUS {
+            let signature = id.signer_avec_contexte(signe, &contenu).unwrap();
+            for verifie in contexte::TOUS {
+                let ok = id
+                    .cle_publique()
+                    .verifier_avec_contexte(verifie, &contenu, &signature)
+                    .is_ok();
+                assert_eq!(ok, signe == verifie, "signed as {signe}, checked as {verifie}");
+            }
+            // Without any context (the old format) it is rejected too.
+            assert!(id
+                .cle_publique()
+                .verifier(&postcard::to_stdvec(&contenu).unwrap(), &signature)
+                .is_err());
+        }
+    }
 
     #[test]
     fn invitation_aller_retour() {

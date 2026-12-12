@@ -75,7 +75,7 @@ impl AppareilsSignes {
         }
         self.contenu
             .auteur
-            .verifier(&postcard::to_stdvec(&self.contenu)?, &self.signature)
+            .verifier_avec_contexte(crate::identite::contexte::APPAREILS, &self.contenu, &self.signature)
     }
 }
 
@@ -259,6 +259,7 @@ impl Compte {
                     position: self.position_de(&contact.cle)?,
                     bulletins,
                     appareils: self.appareils_de(&contact.cle)?,
+                    resultats: self.resultats_recus_de(&contact.cle)?,
                 },
             ));
         }
@@ -299,7 +300,7 @@ impl Compte {
             adresses,
             horodatage: maintenant_ms(),
         };
-        let signature = self.identite.signer(&postcard::to_stdvec(&contenu)?);
+        let signature = self.identite.signer_avec_contexte(crate::identite::contexte::APPAREILS, &contenu)?;
         let signes = AppareilsSignes { contenu, signature };
         self.depot
             .definir_reglage(REGLAGE_MES_APPAREILS, Some(&postcard::to_stdvec(&signes)?))?;

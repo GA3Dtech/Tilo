@@ -1542,6 +1542,76 @@ const Map<String, List<String>> _traductions = {
     'The street is still empty: no showcase among your contacts or neighbours.',
     'La calle sigue vacía: ningún escaparate entre tus contactos o vecinos.'
   ],
+  'Photographier le code': [
+    'Fotografa il codice',
+    'Code fotografieren',
+    'Code fotografiere',
+    'Take a photo of the code',
+    'Fotografiar el código'
+  ],
+  'Choisir une capture d\'écran': [
+    'Scegli uno screenshot',
+    'Screenshot auswählen',
+    'Screenshot uswähle',
+    'Choose a screenshot',
+    'Elegir una captura de pantalla'
+  ],
+  'Aucun code Tilo trouvé sur la photo.': [
+    'Nessun codice Tilo trovato nella foto.',
+    'Kein Tilo-Code auf dem Foto gefunden.',
+    'Kei Tilo-Code uf em Foto gfunde.',
+    'No Tilo code found in the photo.',
+    'No se encontró ningún código Tilo en la foto.'
+  ],
+  'Votre bulletin manque dans le résultat signé par l\'auteur : il n\'a pas été compté.': [
+    'La tua scheda manca nel risultato firmato dall\'autore: non è stata contata.',
+    'Ihr Stimmzettel fehlt im signierten Ergebnis der Autorin oder des Autors: Er wurde nicht gezählt.',
+    'Din Stimmzettel fählt im signierte Resultat vom Autor: Er isch nöd zellt worde.',
+    'Your ballot is missing from the author\'s signed result: it was not counted.',
+    'Tu papeleta falta en el resultado firmado por el autor: no se ha contado.'
+  ],
+  'Au moins {0} caractères et 3 mots': [
+    'Almeno {0} caratteri e 3 parole',
+    'Mindestens {0} Zeichen und 3 Wörter',
+    'Mindestens {0} Zeiche und 3 Wörter',
+    'At least {0} characters and 3 words',
+    'Al menos {0} caracteres y 3 palabras'
+  ],
+  'Proposer une phrase': [
+    'Proponi una frase',
+    'Passphrase vorschlagen',
+    'Passphrase vorschlah',
+    'Suggest a passphrase',
+    'Proponer una frase'
+  ],
+  'Notez-la sur papier : sans elle, la sauvegarde est illisible.': [
+    'Annotala su carta: senza di essa il backup è illeggibile.',
+    'Schreiben Sie sie auf Papier: Ohne sie ist die Sicherung unlesbar.',
+    'Schriibed Sie s uf Papier: Ohni sie isch d Sicherig nöd läsbar.',
+    'Write it down on paper: without it, the backup cannot be read.',
+    'Anótala en papel: sin ella, la copia de seguridad es ilegible.'
+  ],
+  'Code de vérification': [
+    'Codice di verifica',
+    'Prüfcode',
+    'Prüefcode',
+    'Verification code',
+    'Código de verificación'
+  ],
+  'Le terminal de votre nœud affiche-t-il exactement ce code ? Sinon, n\'appairez pas : ce code ne vient pas de votre appareil, et il recevrait votre identité.': [
+    'Il terminale del tuo nodo mostra esattamente questo codice? Altrimenti non associarlo: il codice non viene dal tuo dispositivo e riceverebbe la tua identità.',
+    'Zeigt das Terminal Ihres Knotens genau diesen Code? Sonst nicht koppeln: Der Code stammt nicht von Ihrem Gerät und würde Ihre Identität erhalten.',
+    'Zeigt s Terminal vo dim Chnote genau dä Code? Susch nöd verbinde: De Code chunnt nöd vo dim Gerät und würd dini Identität übercho.',
+    'Does your node\'s terminal show exactly this code? If not, do not pair: the code does not come from your device, and it would receive your identity.',
+    '¿El terminal de tu nodo muestra exactamente este código? Si no, no lo vincules: el código no viene de tu dispositivo y recibiría tu identidad.'
+  ],
+  'Oui, c\'est le même': [
+    'Sì, è lo stesso',
+    'Ja, es ist derselbe',
+    'Jo, s isch dä glich',
+    'Yes, it is the same',
+    'Sí, es el mismo'
+  ],
   'Glissez pour remonter la rue.': [
     'Scorri per risalire la via.',
     'Wischen Sie, um die Gasse entlangzugehen.',

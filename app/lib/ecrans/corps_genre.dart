@@ -199,6 +199,9 @@ class BulletinVotation extends StatelessWidget {
                 : tf('Ouverte jusqu\'au {0} · {1}',
                     [dateCourte(v.clotureMs.toInt()), votants]),
             style: discret),
+        if (v.monBulletinOmis)
+          Text(t("Votre bulletin manque dans le résultat signé par l'auteur : il n'a pas été compté."),
+              style: TextStyle(color: theme.colorScheme.error)),
         if (!v.cloturee)
           Text(
               t('Les résultats s\'affichent à la clôture : chacun vote sans suivre la foule.'),

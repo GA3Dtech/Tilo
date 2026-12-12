@@ -30,7 +30,7 @@ contacts ──(normal sync)──────────▶ phone or node, whi
 - The phone publishes a **signed list of its devices** (phone + node). Contacts receive it with
   the normal sync and from then on try both devices; whichever answers first wins.
 
-Protocol: ALPN `tilo/noeud-perso/0`; core logic in `noyau/src/appareils.rs`, network in
+Protocol: ALPN `tilo/noeud-perso/1`; core logic in `noyau/src/appareils.rs`, network in
 `noeud/src/lib.rs`, end-to-end test in `noeud/tests/noeud_perso.rs`.
 
 ## What you need
@@ -79,7 +79,9 @@ On the Pi, in the folder where the three files are:
 The script installs `noeud` in `/usr/local/bin`, shows a **QR code in the terminal**, waits for
 your phone, then installs and starts the `tilo-noeud` system service (restarts on boot).
 
-On the phone: **Me → Personal node → Scan** and point at the terminal. If the terminal's QR code is
+On the phone: **Me → Personal node → Scan** and point at the terminal. The phone then shows a
+**verification code**: pair only if it is exactly the one printed on the node's terminal
+(a fake QR code would lead to someone else's node, which would receive your identity). If the terminal's QR code is
 hard to scan, copy the `tilo-noeud1.…` text below it and use **Paste** in the app.
 
 Check that it runs:
