@@ -360,6 +360,8 @@ pub struct PreuvesScore {
     pub jours_actifs: usize,
     /// Penalties from valid jury decisions: date, points (negative).
     pub sanctions: Vec<(u64, i64)>,
+    /// Simulation and demo only: history older than the simulated world.
+    pub historique: i64,
 }
 
 /// The score an author has *in my eyes*.
@@ -372,6 +374,8 @@ pub struct ScoreObserve {
     pub anciennete: i64,
     pub activite: i64,
     pub sanctions: i64,
+    /// Simulation and demo only (`regler_historique_simulation`).
+    pub historique: i64,
     /// Observed block: every post of the author signed in `[debut, fin)` is refused.
     pub blocage: Option<(u64, u64)>,
 }
@@ -379,6 +383,11 @@ pub struct ScoreObserve {
 impl ScoreObserve {
     pub fn palier(&self) -> Palier {
         Palier::de_points(self.points)
+    }
+
+    /// Blocked right now in my eyes.
+    pub fn bloque(&self) -> bool {
+        self.bloque_a(maintenant_ms())
     }
 
     pub fn bloque_a(&self, horodatage: u64) -> bool {
@@ -438,20 +447,28 @@ impl ScoreObserve {
         }
         s.activite = (p.jours_actifs as i64 * POINTS_ACTIVITE_JOUR).min(PLAFOND_ACTIVITE);
         s.sanctions = p.sanctions.iter().map(|x| -x.1.abs()).sum();
-        s.points =
-            s.rencontres_ancrees + s.rencontres_non_ancrees + s.parrainages + s.anciennete + s.activite + s.sanctions;
+        s.historique = p.historique;
+        s.points = s.rencontres_ancrees
+            + s.rencontres_non_ancrees
+            + s.parrainages
+            + s.anciennete
+            + s.activite
+            + s.sanctions
+            + s.historique;
 
-        // Below the threshold because of a decision less than 7 days old: blocked.
-        let recentes: Vec<u64> = p
-            .sanctions
-            .iter()
-            .filter(|x| x.1 != 0 && p.maintenant < x.0.saturating_add(DUREE_BLOCAGE_MS))
-            .map(|x| x.0)
-            .collect();
-        if s.points < SEUIL_BLOCAGE && !recentes.is_empty() {
-            let debut = *recentes.iter().min().unwrap_or(&0);
-            let fin = recentes.iter().max().unwrap_or(&0).saturating_add(DUREE_BLOCAGE_MS);
-            s.blocage = Some((debut, fin));
+        // Below the threshold because of decisions: every post signed from the first of the
+        // latest decisions until 7 days after the last one is refused (even received later).
+        if let Some(derniere) = p.sanctions.iter().filter(|x| x.1 != 0).map(|x| x.0).max() {
+            if s.points < SEUIL_BLOCAGE {
+                let debut = p
+                    .sanctions
+                    .iter()
+                    .filter(|x| x.1 != 0 && x.0.saturating_add(DUREE_BLOCAGE_MS) > derniere)
+                    .map(|x| x.0)
+                    .min()
+                    .unwrap_or(derniere);
+                s.blocage = Some((debut, derniere.saturating_add(DUREE_BLOCAGE_MS)));
+            }
         }
         s
     }
@@ -501,6 +518,7 @@ impl Compte {
             parrainages,
             jours_actifs: self.jours_actifs(cle)?,
             sanctions: self.sanctions_observees(cle)?,
+            historique: self.historique_simulation(cle)?,
         })
     }
 
@@ -588,7 +606,9 @@ mod tests_observe {
         assert!(s.bloque_a(T + 2 * JOUR_MS));
         assert!(!s.bloque_a(T - 1), "posts signed before the decision stay");
         p.maintenant = T + 8 * JOUR_MS;
-        assert!(ScoreObserve::calculer(&p).blocage.is_none(), "after 7 days");
+        let s = ScoreObserve::calculer(&p);
+        assert!(!s.bloque_a(T + 8 * JOUR_MS), "after 7 days");
+        assert!(s.bloque_a(T + 2 * JOUR_MS), "what was signed during the block stays refused");
     }
 
     /// Hand-built evidence in a real account: my contact's meetings count as anchored.

@@ -704,13 +704,15 @@ impl Compte {
         let preuve = self
             .identite
             .signer(&synchro::message_preuve(contexte_serveur, contexte_moi, horodatage));
-        let connus = self
+        let mut connus: Vec<String> = self
             .depot
             .posts(usize::MAX)?
             .iter()
             .filter(|p| p.contenu.auteur == auteur)
             .map(|p| p.id())
             .collect();
+        // Removed or to edit by a jury: not asked again.
+        connus.extend(self.racines_jugees()?);
         Ok(Demande {
             demandeur: self.cle(),
             horodatage,

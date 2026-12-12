@@ -282,6 +282,16 @@ impl Compte {
         Ok(ids)
     }
 
+    /// Original posts removed or waiting for an edit by a jury.
+    pub(crate) fn racines_jugees(&self) -> Resultat<Vec<String>> {
+        Ok(self
+            .depot
+            .reglages(PREFIXE_MASQUE_JURY)?
+            .into_iter()
+            .map(|(cle, _)| cle[PREFIXE_MASQUE_JURY.len()..].to_string())
+            .collect())
+    }
+
     /// Reports a post I received. It is hidden for me at once (never suspended for others: a
     /// single report must not silence anyone) and, if enough independent people live around
     /// its author, a jury is drawn and convened by sealed mail.
@@ -317,7 +327,7 @@ impl Compte {
             mes_proches.contains(&j.cle)
                 || self
                     .score_observe(&j.cle)
-                    .map(|s| s.palier() == Palier::Sursis || s.blocage.is_some())
+                    .map(|s| s.palier() == Palier::Sursis || s.bloque())
                     .unwrap_or(false)
                 || graphe.route(&moi, &j.cle, &auteur).is_none()
         };
