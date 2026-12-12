@@ -171,3 +171,45 @@ pub const INSTITUTION_VERIFICATION_MS: u64 = 30 * 24 * 3600 * 1000;
 pub const INSTITUTION_JSON_MAX_OCTETS: usize = 64 * 1024;
 /// A signer key seen for less than this gets the "new account" banner.
 pub const COMPTE_RECENT_MS: u64 = 30 * 24 * 3600 * 1000;
+
+// --- Replies to points, sealed envelopes, passage contacts (points-tilo.md §3.3, §7) ---
+
+/// A reply to a point or a passage message, in characters: text only, no media.
+pub const PASSAGE_MESSAGE_MAX_CARACTERES: usize = 500;
+/// Messages per rolling week with one passage contact, each way (the receiver drops more).
+pub const PASSAGE_MESSAGES_SEMAINE: usize = 10;
+/// A passage contact is erased after this, unless the two people meet (signed `Rencontre`).
+pub const PASSAGE_DUREE_MS: u64 = 30 * 24 * 3600 * 1000;
+/// Passage contacts one device keeps at once (new strangers beyond are refused).
+pub const PASSAGES_MAX: usize = 100;
+/// "I saw it" reports a lost/found point's author accepts per day, all scanners together.
+pub const VUS_PAR_JOUR_MAX: usize = 30;
+/// A sealed envelope travels at most this long (carriers and mailboxes drop it after).
+pub const ENVELOPPE_DUREE_MS: u64 = 7 * 24 * 3600 * 1000;
+/// Size of a sealed envelope's ciphertext.
+pub const ENVELOPPE_MAX_OCTETS: usize = 2_048;
+/// Proof of work a community mailbox requires (leading zero bits of a blake3 hash): about a
+/// second on a phone, so freshly generated keys cannot flood a mailbox.
+pub const ENVELOPPE_TRAVAIL_BITS: u32 = 18;
+/// My own envelopes waiting for a carrier (outbox).
+pub const ENVELOPPES_SORTANTES_MAX: usize = 50;
+/// Envelopes one sync request may deposit, and one sync response may hand over.
+pub const SYNCHRO_ENVELOPPES_MAX: usize = 50;
+/// Envelopes a phone carries for its contacts at once, and per depositor.
+pub const ENVELOPPES_PORTEES_MAX: usize = 200;
+pub const ENVELOPPES_PAR_DEPOSANT: usize = 20;
+/// Fingerprints of envelopes already opened, kept to drop copies arriving by another path.
+pub const ENVELOPPES_VUES_MAX: usize = 1_000;
+
+// --- Community mailbox (`noeud` in relay mode, points-tilo.md §7) ---
+
+/// Points one mailbox serves at once, and per author.
+pub const BOITE_POINTS_MAX: usize = 5_000;
+pub const BOITE_POINTS_PAR_AUTEUR: usize = 30;
+/// Envelopes a mailbox keeps per point, and in all.
+pub const BOITE_ENVELOPPES_PAR_POINT: usize = 100;
+pub const BOITE_ENVELOPPES_MAX: usize = 20_000;
+/// Envelopes handed over in one collection.
+pub const BOITE_RELEVE_MAX: usize = 200;
+/// Validity of a collection proof (replay guard).
+pub const BOITE_PREUVE_VALIDITE_MS: u64 = 5 * 60 * 1000;

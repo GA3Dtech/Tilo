@@ -30,6 +30,7 @@ pub mod post;
 pub mod publications;
 pub mod rencontre;
 pub mod reseau;
+pub mod retour;
 pub mod sauvegarde;
 pub mod score;
 #[cfg(feature = "sqlite")]
@@ -62,6 +63,7 @@ pub use post::{
 pub use publications::{Bulletin, DroitAvance, Resultats};
 pub use rencontre::{DemiRencontre, InvitationDurable, InvitationEphemere, Rencontre};
 pub use reseau::{LienReseau, NoeudReseau, Reseau};
+pub use retour::{Enveloppe, GenreRetour, Retour};
 pub use sauvegarde::Resume as ResumeSauvegarde;
 pub use score::{Action, Palier, Sanction, Score};
 #[cfg(feature = "sqlite")]
