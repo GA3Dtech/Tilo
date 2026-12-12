@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "noyau"
 description = "Core of the local, trusted social network: identity, signed posts, lightweight media, local storage, synchronisation."
 version.workspace = true
@@ -16,7 +17,7 @@ rand = "0.8"
 serde = { version = "1", features = ["derive"] }
 postcard = { version = "1", features = ["use-std"] }
 blake3 = "1"
-rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+rusqlite = { version = "0.44", features = ["bundled"], optional = true }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
 data-encoding = "2"
 thiserror = "1"

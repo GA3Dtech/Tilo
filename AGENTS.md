@@ -169,6 +169,8 @@ tried on a real Pi). Next steps, roughly in order:
     exact position with "who sees it" and renewal after 30 days.
 11. Web client for the linked computer (Iroh in WASM); `noeud` CLI commands for the advanced kinds.
 12. Native-speaker review of the it/de/gsw/es translations.
+13. Move to ed25519-dalek 3 / curve25519-dalek 5.1 (rand_core 0.9) and drop the RUSTSEC-2026-0620
+    exception in `deny.toml` and `.cargo/audit.toml`.
 
 ## 9. Decision log
 
