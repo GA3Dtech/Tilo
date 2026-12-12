@@ -2370,6 +2370,7 @@ impl SseDecode for crate::api::reseau::VotationVue {
         let mut var_votants = <u32>::sse_decode(deserializer);
         let mut var_voix = <Vec<u32>>::sse_decode(deserializer);
         let mut var_monChoix = <Option<u8>>::sse_decode(deserializer);
+        let mut var_monBulletinOmis = <bool>::sse_decode(deserializer);
         return crate::api::reseau::VotationVue {
             options: var_options,
             cloture_ms: var_clotureMs,
@@ -2377,6 +2378,7 @@ impl SseDecode for crate::api::reseau::VotationVue {
             votants: var_votants,
             voix: var_voix,
             mon_choix: var_monChoix,
+            mon_bulletin_omis: var_monBulletinOmis,
         };
     }
 }
@@ -2832,6 +2834,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::reseau::VotationVue {
             self.votants.into_into_dart().into_dart(),
             self.voix.into_into_dart().into_dart(),
             self.mon_choix.into_into_dart().into_dart(),
+            self.mon_bulletin_omis.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3385,6 +3388,7 @@ impl SseEncode for crate::api::reseau::VotationVue {
         <u32>::sse_encode(self.votants, serializer);
         <Vec<u32>>::sse_encode(self.voix, serializer);
         <Option<u8>>::sse_encode(self.mon_choix, serializer);
+        <bool>::sse_encode(self.mon_bulletin_omis, serializer);
     }
 }
 

@@ -128,6 +128,8 @@ pub struct VotationVue {
     pub voix: Vec<u32>,
     /// My own choice, if I voted.
     pub mon_choix: Option<u8>,
+    /// My ballot is missing from the author's signed result (it was not counted).
+    pub mon_bulletin_omis: bool,
 }
 
 /// Length limits for the composer.
@@ -567,6 +569,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
             votants: r.votants as u32,
             voix: r.voix.into_iter().map(|v| v as u32).collect(),
             mon_choix: r.mon_choix,
+            mon_bulletin_omis: r.mon_bulletin_omis,
         }),
     }
 }

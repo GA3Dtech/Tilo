@@ -39,6 +39,8 @@ pub struct VueVotation {
     /// Votes per option, only once closed.
     pub voix: Vec<usize>,
     pub mon_choix: Option<u8>,
+    /// My ballot is missing from the author's signed result.
+    pub mon_bulletin_omis: bool,
 }
 
 impl Monde {
@@ -168,6 +170,7 @@ impl Monde {
                     votants: r.votants,
                     voix: r.voix,
                     mon_choix: r.mon_choix,
+                    mon_bulletin_omis: r.mon_bulletin_omis,
                 }),
                 Err(_) => VueGenre::Post,
             },

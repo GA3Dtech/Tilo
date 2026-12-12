@@ -1053,6 +1053,9 @@ class VotationVue {
   /// My own choice, if I voted.
   final int? monChoix;
 
+  /// My ballot is missing from the author's signed result (it was not counted).
+  final bool monBulletinOmis;
+
   const VotationVue({
     required this.options,
     required this.clotureMs,
@@ -1060,6 +1063,7 @@ class VotationVue {
     required this.votants,
     required this.voix,
     this.monChoix,
+    required this.monBulletinOmis,
   });
 
   @override
@@ -1069,7 +1073,8 @@ class VotationVue {
       cloturee.hashCode ^
       votants.hashCode ^
       voix.hashCode ^
-      monChoix.hashCode;
+      monChoix.hashCode ^
+      monBulletinOmis.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1081,5 +1086,6 @@ class VotationVue {
           cloturee == other.cloturee &&
           votants == other.votants &&
           voix == other.voix &&
-          monChoix == other.monChoix;
+          monChoix == other.monChoix &&
+          monBulletinOmis == other.monBulletinOmis;
 }

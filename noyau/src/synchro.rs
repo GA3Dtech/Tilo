@@ -55,6 +55,8 @@ pub enum Reponse {
         bulletins: Vec<Bulletin>,
         /// The author's signed device list (phone, personal node): where to reach them.
         appareils: Option<AppareilsSignes>,
+        /// Signed results of the author's closed votations (list of the ballots counted).
+        resultats: Vec<crate::publications::ResultatSigne>,
     },
     Refus(String),
 }
@@ -98,6 +100,10 @@ pub trait Source {
     }
     /// Votation ballots for this requester (none by default).
     fn bulletins_pour(&self, _demandeur: &CleAuteur) -> Resultat<Vec<Bulletin>> {
+        Ok(vec![])
+    }
+    /// Signed votation results for this requester (none by default).
+    fn resultats_pour(&self, _demandeur: &CleAuteur) -> Resultat<Vec<crate::publications::ResultatSigne>> {
         Ok(vec![])
     }
     /// The owner's signed device list (none by default).
@@ -166,6 +172,7 @@ fn repondre_ou_erreur(
         position,
         bulletins,
         appareils: if muet { None } else { source.appareils()? },
+        resultats: if muet { vec![] } else { source.resultats_pour(&demande.demandeur)? },
     })
 }
 

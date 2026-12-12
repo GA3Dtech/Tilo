@@ -15,6 +15,10 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   `tilo/manifeste/1`, `tilo/parrainage/1`, `tilo/message/1`, `tilo/bulletin/1`,
   `tilo/appareils/1`, `tilo/pilotage/2`, `tilo/preuve/3`), and verified with `verify_strict`.
   A signature made for one kind of object is rejected for every other.
+- **Votation integrity** (P1-2): the author only accepts ballots from contacts inside the
+  votation's audience; at closing they sign the list of the ballots counted (`ResultatSigne`,
+  context `tilo/resultat/1`, new field `resultats` in the sync response). Others count only the
+  listed ballots, and a voter whose ballot was left out sees a warning (app and demo).
 - **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
   protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
   `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new

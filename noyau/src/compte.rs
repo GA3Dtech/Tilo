@@ -702,7 +702,7 @@ impl Compte {
     /// Integrates the response from the device that serves `auteur`. Everything is verified.
     /// What the manifest no longer mentions is erased; my relays follow.
     pub fn integrer(&mut self, auteur: CleAuteur, reponse: Reponse) -> Resultat<Bilan> {
-        let (manifeste, posts, parrainages, messages, position, bulletins, appareils) = match reponse {
+        let (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats) = match reponse {
             Reponse::Contenu {
                 manifeste,
                 posts,
@@ -711,7 +711,8 @@ impl Compte {
                 position,
                 bulletins,
                 appareils,
-            } => (manifeste, posts, parrainages, messages, position, bulletins, appareils),
+                resultats,
+            } => (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats),
             Reponse::Refus(raison) => return Err(Erreur::Refus(raison)),
         };
         let Some(mut contact) = self.depot.contact(&auteur)? else {
@@ -766,6 +767,7 @@ impl Compte {
         }
         // After the posts: a ballot is kept only if its votation is known.
         bilan.bulletins = self.recevoir_bulletins(&auteur, bulletins)?;
+        self.recevoir_resultats(&auteur, resultats)?;
         Ok(bilan)
     }
 
@@ -888,6 +890,10 @@ impl Source for Compte {
 
     fn appareils(&self) -> Resultat<Option<crate::AppareilsSignes>> {
         self.mes_appareils()
+    }
+
+    fn resultats_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::publications::ResultatSigne>> {
+        Compte::resultats_pour(self, demandeur)
     }
 }
 

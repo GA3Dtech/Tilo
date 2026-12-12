@@ -2219,8 +2219,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   VotationVue dco_decode_votation_vue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return VotationVue(
       options: dco_decode_list_String(arr[0]),
       clotureMs: dco_decode_i_64(arr[1]),
@@ -2228,6 +2228,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       votants: dco_decode_u_32(arr[3]),
       voix: dco_decode_list_prim_u_32_strict(arr[4]),
       monChoix: dco_decode_opt_box_autoadd_u_8(arr[5]),
+      monBulletinOmis: dco_decode_bool(arr[6]),
     );
   }
 
@@ -2938,13 +2939,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_votants = sse_decode_u_32(deserializer);
     var var_voix = sse_decode_list_prim_u_32_strict(deserializer);
     var var_monChoix = sse_decode_opt_box_autoadd_u_8(deserializer);
+    var var_monBulletinOmis = sse_decode_bool(deserializer);
     return VotationVue(
         options: var_options,
         clotureMs: var_clotureMs,
         cloturee: var_cloturee,
         votants: var_votants,
         voix: var_voix,
-        monChoix: var_monChoix);
+        monChoix: var_monChoix,
+        monBulletinOmis: var_monBulletinOmis);
   }
 
   @protected
@@ -3515,6 +3518,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.votants, serializer);
     sse_encode_list_prim_u_32_strict(self.voix, serializer);
     sse_encode_opt_box_autoadd_u_8(self.monChoix, serializer);
+    sse_encode_bool(self.monBulletinOmis, serializer);
   }
 
   @protected

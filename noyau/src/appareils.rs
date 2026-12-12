@@ -259,6 +259,7 @@ impl Compte {
                     position: self.position_de(&contact.cle)?,
                     bulletins,
                     appareils: self.appareils_de(&contact.cle)?,
+                    resultats: self.resultats_recus_de(&contact.cle)?,
                 },
             ));
         }

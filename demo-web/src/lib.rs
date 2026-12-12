@@ -1301,6 +1301,8 @@ fn vue_votation(personne: usize, id: String, r: VueVotation) -> AnyView {
                 })
                 .collect_view()}
             <p class="note">{fin}</p>
+            {r.mon_bulletin_omis
+                .then(|| view! { <p class="note erreur">{t("Votre bulletin manque dans le résultat signé par l'auteur : il n'a pas été compté.")}</p> })}
             {(!r.cloturee)
                 .then(|| view! { <p class="note">{t("Les résultats s'affichent à la clôture : chacun vote sans suivre la foule.")}</p> })}
         </div>

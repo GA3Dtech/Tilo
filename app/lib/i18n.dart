@@ -1563,6 +1563,13 @@ const Map<String, List<String>> _traductions = {
     'No Tilo code found in the photo.',
     'No se encontró ningún código Tilo en la foto.'
   ],
+  'Votre bulletin manque dans le résultat signé par l\'auteur : il n\'a pas été compté.': [
+    'La tua scheda manca nel risultato firmato dall\'autore: non è stata contata.',
+    'Ihr Stimmzettel fehlt im signierten Ergebnis der Autorin oder des Autors: Er wurde nicht gezählt.',
+    'Din Stimmzettel fählt im signierte Resultat vom Autor: Er isch nöd zellt worde.',
+    'Your ballot is missing from the author\'s signed result: it was not counted.',
+    'Tu papeleta falta en el resultado firmado por el autor: no se ha contado.'
+  ],
   'Glissez pour remonter la rue.': [
     'Scorri per risalire la via.',
     'Wischen Sie, um die Gasse entlangzugehen.',

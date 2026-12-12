@@ -55,6 +55,13 @@ pub const TEXTES: &[Entree] = &[
     ("{0} votants", ["{0} votanti", "{0} Stimmen", "{0} Stimme", "{0} voters", "{0} votantes"]),
     ("Votation close · {0}", ["Votazione chiusa · {0}", "Abstimmung beendet · {0}", "Abstimmig fertig · {0}", "Votation closed · {0}", "Votación cerrada · {0}"]),
     ("Ouverte jusqu'au {0} · {1}", ["Aperta fino al {0} · {1}", "Offen bis {0} · {1}", "Offe bis {0} · {1}", "Open until {0} · {1}", "Abierta hasta el {0} · {1}"]),
+    ("Votre bulletin manque dans le résultat signé par l'auteur : il n'a pas été compté.", [
+        "La tua scheda manca nel risultato firmato dall'autore: non è stata contata.",
+        "Ihr Stimmzettel fehlt im signierten Ergebnis der Autorin oder des Autors: Er wurde nicht gezählt.",
+        "Din Stimmzettel fählt im signierte Resultat vom Autor: Er isch nöd zellt worde.",
+        "Your ballot is missing from the author's signed result: it was not counted.",
+        "Tu papeleta falta en el resultado firmado por el autor: no se ha contado.",
+    ]),
     ("Les résultats s'affichent à la clôture : chacun vote sans suivre la foule.", [
         "I risultati appaiono alla chiusura: ognuno vota senza seguire la folla.",
         "Die Ergebnisse erscheinen beim Abschluss: Alle stimmen ab, ohne der Masse zu folgen.",

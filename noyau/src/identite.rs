@@ -22,12 +22,14 @@ pub mod contexte {
     pub const MESSAGE: &str = "tilo/message/1";
     pub const BULLETIN: &str = "tilo/bulletin/1";
     pub const APPAREILS: &str = "tilo/appareils/1";
+    /// Signed result of a closed votation (list of the ballots counted).
+    pub const RESULTAT: &str = "tilo/resultat/1";
     pub const PILOTAGE: &str = "tilo/pilotage/2";
     /// Sync proof of identity ("I am talking to this device, now"); its message is built by
     /// `synchro::message_preuve`.
     pub const PREUVE: &str = "tilo/preuve/3";
 
-    pub const TOUS: [&str; 8] = [POST, MANIFESTE, PARRAINAGE, MESSAGE, BULLETIN, APPAREILS, PILOTAGE, PREUVE];
+    pub const TOUS: [&str; 9] = [POST, MANIFESTE, PARRAINAGE, MESSAGE, BULLETIN, APPAREILS, RESULTAT, PILOTAGE, PREUVE];
 }
 
 /// The bytes actually signed for `contenu` under `contexte`.
