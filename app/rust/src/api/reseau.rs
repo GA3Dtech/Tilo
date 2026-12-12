@@ -49,6 +49,14 @@ pub struct ContactVue {
     pub masque: bool,
     /// Restricted: they receive nothing from me any more.
     pub restreint: bool,
+    /// My private hashtags on them (Pro and Acquaintances only; never sent to anyone).
+    pub etiquettes: Vec<String>,
+    /// Can carry hashtags (filed in Pro or Acquaintances).
+    pub etiquetable: bool,
+    /// When I added them (milliseconds), if known.
+    pub ajoute_le_ms: Option<i64>,
+    /// Never filed by hand yet.
+    pub a_classer: bool,
 }
 
 /// A group up to a level: `Famille` level 1, etc.
@@ -281,6 +289,10 @@ fn vue_contact(compte: &Compte, c: noyau::Contact) -> ContactVue {
     let masques = compte.liste(Liste::Masques).unwrap_or_default();
     let restreints = compte.liste(Liste::Restreints).unwrap_or_default();
     ContactVue {
+        etiquettes: compte.etiquettes(&c.cle).unwrap_or_default(),
+        etiquetable: noyau::etiquettes::groupe_etiquetable(c.groupe),
+        ajoute_le_ms: compte.contact_ajoute_le(&c.cle).ok().flatten().map(|t| t as i64),
+        a_classer: compte.contact_a_classer(&c.cle).unwrap_or(false),
         parrains: c.parrainages.iter().map(|p| p.contenu.nom_parrain.clone()).collect(),
         parraine_par_moi: c.parrainages.iter().any(|p| p.contenu.parrain == moi),
         rencontre_en_vrai: c.rencontre_en_vrai,
@@ -303,6 +315,30 @@ fn groupe(nom: &str) -> Result<Groupe> {
         .copied()
         .find(|g| g.nom().eq_ignore_ascii_case(nom))
         .ok_or_else(|| anyhow!("groupe inconnu : {nom}"))
+}
+
+/// Sets my private hashtags on a contact (Pro or Acquaintances). Returns them normalised.
+pub fn definir_etiquettes(cle: String, etiquettes: Vec<String>) -> Result<Vec<String>> {
+    avec_noeud(|n| {
+        let cle = CleAuteur::depuis_hex(&cle).ok_or_else(|| anyhow!("clé invalide"))?;
+        Ok(n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .definir_etiquettes(&cle, &etiquettes)?)
+    })
+}
+
+/// My hashtags in use, most used first.
+pub fn etiquettes_utilisees() -> Result<Vec<String>> {
+    avec_noeud(|n| {
+        Ok(n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .etiquettes_utilisees()?
+            .into_iter()
+            .map(|(e, _)| e)
+            .collect())
+    })
 }
 
 /// Files a contact into a group (or none), at level 1 to 3.
