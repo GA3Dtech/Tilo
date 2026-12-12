@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'ecrans/navigation.dart';
 import 'ecrans/creation_compte.dart';
 import 'i18n.dart';
+import 'theme.dart';
 import 'src/rust/api/reseau.dart';
 import 'src/rust/frb_generated.dart';
 
@@ -11,6 +12,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
   await initialiserLangue();
+  await initialiserTheme();
   final dossier = (await getApplicationSupportDirectory()).path;
   runApp(Appli(dossier: dossier));
 }
@@ -24,11 +26,12 @@ class Appli extends StatelessWidget {
   Widget build(BuildContext context) {
     // Rebuilt when the interface language changes. Material's own widgets keep
     // their default (English) localizations: no flutter_localizations, which has no gsw.
-    return ValueListenableBuilder<Langue>(
-      valueListenable: langueUi,
-      builder: (context, langue, _) => MaterialApp(
+    return AnimatedBuilder(
+      animation: Listenable.merge([langueUi, themeUi]),
+      builder: (context, _) => MaterialApp(
         title: 'Tilo',
         debugShowCheckedModeBanner: false,
+        themeMode: themeUi.value,
         // Linden green on lime plaster (design/IDENTITE.md); the street turns to evening in dark mode.
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
