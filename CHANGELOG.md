@@ -118,6 +118,49 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   lifetimes and renewals, size classes (sticker 450, A6 800, poster 1 200 characters); a point
   never carries an invitation (`inv1`/`inv2`) or a personal network address (IP literals,
   `a1.…`, tickets, `http://` are refused in mailbox hints, mirrors and text).
+- **Replies to points and sealed envelopes** (`noyau/src/retour.rs`): contact the seller,
+  "I saw it" on a lost / found poster, a vote on a place question, and later passage messages
+  are one `Retour` signed under `tilo/point-retour/1`, sealed in an `Enveloppe` for its
+  recipient only (X25519 derived from the Ed25519 account keys, ChaCha20-Poly1305, the visible
+  part — recipient, point, expiry — authenticated as associated data; ≤ 2 KiB, 7 days), with a
+  proof of work (18 bits) when a community mailbox may carry it.
+- **Passage contacts** (`noyau/src/passage.rs`, `Lien::Passage`): the weak link opened by a reply
+  to a point. Not a contact: no group, no manifest, no feed, no relay; always labelled "you do not
+  know this person", never with sponsorships; 10 messages a week each way, 500 characters, text
+  only, no invitation or address inside; erased after 30 days unless the two people meet (a
+  signed `Rencontre` removes the passage record); either side can end it and hide the key. Votes
+  on a place question are counted by its author, one per key, with the share of voters they
+  know (a key farm shows as a crowd of strangers).
+- **Envelopes over normal sync** (two hops): a sync request hands my outbox to the contact I sync
+  with; that contact keeps envelopes for itself or for one of its own contacts (20 per
+  depositor, 200 in all, until they expire) and hands them over in its next answer. The
+  recipient sees "known via Marie". A personal node passes the raw envelopes it received to the
+  phone (`Collecte.enveloppes`).
+- **Community mailbox** (`noyau/src/boite.rs`, `noeud/src/boite.rs`, `noeud boite --url …`): a
+  relay keeps the public state of the points that list its URL (newest revision, withdrawal)
+  and sealed envelopes about them (proof of work, 100 per point, 7 days), and hands envelopes
+  only on a fresh signed collection proof (`tilo/boite/1`, 5 minutes). Its address comes from an
+  announcement at `<url>/.well-known/tilo-boite.json`; phones visit the mailboxes of their
+  points and passage contacts at every sync round (protocol `tilo/boite/1`).
+- **Assembly sessions** (`noyau/src/seance.rs`): an organiser signs a session (`tilo/seance/1`)
+  with a fresh session key, the question and a 30 s step; the room's screen shows `pz1.` codes
+  whose token is signed by the session key (`tilo/presence/1`); ballots (`tilo/bulletin/2`)
+  carry the token and are accepted by the session device only within the token's window + 60 s,
+  one per key; the signed result (`tilo/resultat-seance/1`) lists every ballot fingerprint, the
+  headcount and the ballots outside the members' roll. The question travels in the session
+  (no `Assemblee` point kind). Core, simulation and demo; the session endpoint (step 20) and the
+  app are not done.
+- App: contact the seller / "I saw it" / vote from the point screen, *Passage contacts* screens
+  (labelled, safety tips, weekly allowance, end), mailbox announcements fetched over HTTPS.
+  Demo: the same in the street, and an assembly panel with the rotating QR. Simulation: every
+  point lists the neighbourhood mailbox; scenarios for the sale, the cat, the place question and
+  the assembly.
+- **Incompatible wire change (points replies)**: `Demande` gains `enveloppes`,
+  `Reponse::Contenu` gains `enveloppes`, `Collecte` gains `enveloppes`; new signature contexts
+  `tilo/point-retour/1`, `tilo/boite/1`, `tilo/seance/1`, `tilo/presence/1`, `tilo/bulletin/2`,
+  `tilo/resultat-seance/1`; new protocol `tilo/boite/1`. The sync protocol name was already
+  bumped to `tilo/sync/2` in this version. Storage: no schema change (passage contacts, outbox,
+  carried envelopes, votes and mailbox addresses live in settings); `Bilan` gains `enveloppes`.
 - **Point quotas and tier gates** (`score.rs`, `points_compte.rs`): listings and lost / found
   from Sprout (listings 3 / 5 / 8 / 12 a week by tier, lost / found 1), shop windows and open
   places from Young linden, questions and article flyers from Linden; live points 3 / 6 / 12 /

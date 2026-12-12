@@ -145,10 +145,12 @@ tried on a real Pi). Next steps, roughly in order:
    the jury on real phones (a report needs people two meetings away from the author: a village
    of a dozen testers). Jury follow-ups: redraw after a valid contestation, a cache of the
    observed tier, `noeud` CLI commands to report and judge, jury mail through the personal node.
-   **Tilo points**: core, simulation, demo, web viewer and app done (steps 1–4, 8, 9, 11–15,
-   17); remaining, in order: replies and sealed envelopes (5), passage contacts (6), envelopes
-   over sync (7), assembly sessions (10), passage screens in the app (16), community mailbox
-   (18), gossip rooms per point (19), assembly endpoint (20) (see `docs/design/points-tilo.md` §17).
+   **Tilo points**: steps 1–18 done except the app side of assemblies (replies and sealed
+   envelopes `retour.rs`, passage contacts `passage.rs`, two-hop carriage over sync, community
+   mailbox `boite.rs` + `noeud boite`, assembly sessions `seance.rs` in core, simulation and
+   demo, passage screens in the app); remaining: assembly screens in the app and the session
+   endpoint (20), gossip rooms per point (19), serving mailbox announcements on a real host,
+   a field test of a mailbox on a Pi (see `docs/design/points-tilo.md` §17).
    Publishing on GitHub Pages: `docs/PUBLICATION.md`.
 
 2. Try 0.7 on real phones and a real Pi (every device must be updated: 0.6 and 0.7 refuse each
@@ -212,3 +214,6 @@ Append, newest last. One line each: date — decision — reason.
 - 2026-12-12 — Everything public on GitHub Pages: demo at `ga3dtech.github.io/Tilo/`, point viewer
   at `/Tilo/p/`, `assetlinks.json` in the `GA3Dtech.github.io` root repository; release key kept
   outside the repository. — Owner's choice; free, versioned, no other host to maintain.
+- 2026-12-12 — Community mailboxes carry sealed envelopes for passage contacts only (decision 3,
+  CONCEPT §5 amended); assembly questions travel in the signed session, not as a point kind. —
+  Strangers can answer a point without exposing anyone's address; no change to point quotas.
