@@ -36,10 +36,17 @@ enum Commande {
         #[arg(long, allow_hyphen_values = true)]
         lon: f64,
     },
-    /// Shows your invitation, to hand to a close contact (QR code in the app).
+    /// Shows your online invitation (`inv2…`, valid 30 days): it creates an online contact
+    /// only. To meet in person, use `rencontrer` / `scanner`.
     Invitation,
-    /// Adds a contact from their invitation.
+    /// Adds an online contact from their `inv2…` invitation.
     Ajouter { invitation: String },
+    /// Meet in person: shows a meeting code (valid 10 minutes) and waits for someone to scan
+    /// it; you confirm after comparing the 4 digits on both screens.
+    Rencontrer,
+    /// Meet in person: scans (pastes) someone's meeting code `rdv1…`, then confirm after
+    /// comparing the 4 digits on both screens.
+    Scanner { code: String },
     /// Lists your contacts.
     Contacts,
     /// Publishes a post (500 characters at most), with an image or a GIF.
@@ -275,6 +282,51 @@ async fn main() -> Result<()> {
             println!("{}", noeud.invitation()?);
             noeud.arreter().await?;
         }
+        Commande::Rencontrer => {
+            let noeud = Noeud::demarrer(compte, &cli.dossier, mode, cli.port).await?;
+            noeud.attendre_en_ligne(Duration::from_secs(10)).await;
+            let code = noeud.montrer_rencontre()?;
+            afficher_qr(&code);
+            println!("\nOr paste this code:\n{code}\n\nWaiting for someone to scan it (10 minutes)…");
+            let debut = std::time::Instant::now();
+            while debut.elapsed() < Duration::from_millis(noyau::limites::INVITATION_EPHEMERE_MS) {
+                if let Some(e) = noeud.rencontres_entrantes().into_iter().next() {
+                    afficher_apercu(&e.apercu, &e.sas);
+                    let oui = demander_oui("Do both screens show these digits, and is this the person in front of you?")?;
+                    noeud.decider_rencontre(&e.apercu.cle, oui)?;
+                    if oui {
+                        for _ in 0..600 {
+                            if noeud.compte.lock().map_err(|_| anyhow::anyhow!("lock"))?.contact(&e.apercu.cle)?.is_some_and(|c| c.rencontre.is_some()) {
+                                println!("You met {}: the meeting is signed by both.", e.apercu.nom);
+                                break;
+                            }
+                            tokio::time::sleep(Duration::from_millis(200)).await;
+                        }
+                    }
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+            noeud.arreter().await?;
+        }
+        Commande::Scanner { code } => {
+            let noeud = Noeud::demarrer(compte, &cli.dossier, mode, cli.port).await?;
+            noeud.attendre_en_ligne(Duration::from_secs(10)).await;
+            let s = noeud.scanner_rencontre(&code).await?;
+            afficher_apercu(&s.apercu, &s.sas);
+            if demander_oui("Do both screens show these digits, and is this the person in front of you?")? {
+                if s.en_ligne {
+                    noeud.confirmer_rencontre(&s.apercu.cle).await?;
+                    println!("You met {}: the meeting is signed by both.", s.apercu.nom);
+                } else {
+                    let demi = noeud.code_rencontre_sans_reseau(&s.apercu.cle)?;
+                    println!("No network: let {} scan this code.\n", s.apercu.nom);
+                    afficher_qr(&demi);
+                    println!("\n{demi}\n\nThe meeting completes at your next sync with them.");
+                }
+            }
+            noeud.arreter().await?;
+        }
         Commande::Synchroniser => {
             let noeud = Noeud::demarrer(compte, &cli.dossier, mode, cli.port).await?;
             noeud.attendre_en_ligne(Duration::from_secs(10)).await;
@@ -297,7 +349,35 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
+/// "Who signed this and since when", before confirming a meeting.
+fn afficher_apercu(a: &noyau::rencontre::Apercu, sas: &str) {
+    println!("\n{} (zone {}), key fingerprint {}", a.nom, a.zone, a.empreinte);
+    if a.deja_rencontre {
+        println!("Already met: this confirms your meeting again.");
+    } else if a.deja_contact {
+        println!("Already a contact: this confirms your meeting.");
+    }
+    if !a.parrains_connus.is_empty() {
+        println!("Sponsored by your contacts: {}", a.parrains_connus.join(", "));
+    }
+    if let Some(depuis) = a.connu_depuis {
+        println!("Known since {} (Unix ms)", depuis);
+    }
+    if a.inconnu() {
+        println!("New to you: nobody you know has met this account.");
+    }
+    println!("\n    Digits: {sas}\n");
+}
+
+fn demander_oui(question: &str) -> Result<bool> {
+    println!("{question} [y/N]");
+    let mut ligne = String::new();
+    std::io::stdin().read_line(&mut ligne)?;
+    Ok(matches!(ligne.trim(), "y" | "Y" | "yes" | "o" | "oui"))
+}
+
 /// Runs continuously: serves the posts and synchronises every `intervalle` seconds.
+
 async fn servir(
     compte: Compte,
     dossier: &std::path::Path,
