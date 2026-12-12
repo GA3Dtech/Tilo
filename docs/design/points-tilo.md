@@ -1,7 +1,7 @@
 # Tilo points — design
 
-Status: **proposal, awaiting the owner's validation** (see "Decisions for the owner" at the end).
-Nothing here is implemented yet. Source: the owner's adoption brainstorm (situations that make
+Status: **validated by the owner (2026-12-12), all 13 decisions as recommended; partly
+implemented** (see "Implementation status" at the end). Source: the owner's adoption brainstorm (situations that make
 Tilo worth installing), the security brief (P0-3 signature contexts, P0-4 ephemeral invitations,
 P0-5 receiver-side verification, P1-2 votation integrity, P1-4 what a QR holds), and the code as
 of 0.6 (`noyau/src/canaux.rs`, `identite.rs`, `post.rs`, `publications.rs`, `limites.rs`,
@@ -588,3 +588,40 @@ design validated. Each step: tests first, `cargo test -p noyau -p simulation`, C
 **Docs**: `CONCEPT.md` (points, passage contacts, §5 amendment), `AGENTS.md` decision log,
 `CHANGELOG.md` (new wire structures: `Demande.veut`, `bulletin/2`), the printable templates
 (`design/affiches/`), and an institution guide for `tilo.json`.
+
+## 17. Implementation status (2026-12-12)
+
+Done (steps 1–4, 8, 9, 11–15, 17 of §16):
+
+| Step | Where | Notes |
+|---|---|---|
+| 1–2 Data model, contexts, `pt1` encoding | `noyau/src/points.rs` | `IdPoint`, `ContenuPoint` (with `cree_le`, the date of revision 0, so renewals are verifiable), `GenrePoint` without `Assemblee` (comes with step 10), `RetraitPoint`, `PointPartage`; contexts `tilo/point/1`, `tilo/point-retrait/1`; size classes `FormatQr`; `Point::verifier` refuses invitations, IP literals, compact addresses, tickets and long opaque codes anywhere in the point (the signature covers them, so the decoder refuses the whole point rather than dropping fields) |
+| 3 Quotas and tier gates | `noyau/src/score.rs`, `points_compte.rs`, `limites.rs` | numbers of §11; live points 0 / 3 / 6 / 12 / 20 by tier (Sursis to Grand tilleul), 30 for institutions; receivers cap 12 points of a kind per author and week, 30 live per author |
+| 4 Points as channels | `noyau/src/points_compte.rs`, `canaux.rs`, `post.rs` | `Canal::Point`, `Audience.points` (at most one point, radius ≤ 5 km), `Lien::ViaPoint`; the point's author may always post in it (shop windows 3 posts a day, checked by receivers); open places accept sponsored authors; closed places accept only the author until membership lists exist (phase 2); points kept in the account settings (`point:<id>`), so memory and SQLite stores and backups carry them |
+| 8 Signer card | `noyau/src/carte.rs`, `mots.rs` | 256 words per language, same row = same idea; the card shows the words in the reader's language and as printed (the point's language); account age counts only first sight on this device and sponsorships signed by people I know; sticker memory for shop windows and places (zone + kind + title) |
+| 9 Institution keys | `noyau/src/institution.rs`, fixtures in `noyau/tests/fixtures/` | `verifier(json, domaine, cle)`, 30-day cache, revocation drops the badge at once; `declarer_institution` unlocks places and questions without tier |
+| 11 Simulation | `simulation/src/points.rs` | sale, lost cat, place question, book box, fake sticker; point rooms simulated from the author's device; guided-tour step |
+| 12 Demo | `demo-web/src/points.rs` | street elements in the Street tab, camera on nearby posters, signer card, follow, sold / found, news, printing with QR and promises |
+| 13 Web viewer | `voir-web/` | static page, core in WebAssembly (~150 kB gzipped), optional explicit `tilo.json` check; `construire.sh` prints the wasm SHA-256 |
+| 14–15 App | `app/lib/ecrans/points.dart`, `app/rust/src/api/points.rs` | Network → Points: scan (`pt1` from any host), signer card first, follow, create (gated), renew, withdraw, news, print sticker or poster as PNG with the fingerprint and promises; claimed domains checked over HTTPS without redirects |
+| 17 Deep links and first launch | `MainActivity.kt`, `AndroidManifest.xml`, `app/lib/liens.dart`, `navigation.dart` | App Link filter for `https://ga3dtech.github.io/Tilo/p…`; opening from a point follows it and offers the neighbourhood at 5 km (pre-ticked, visible); a fresh account is offered once to read a copied code from the clipboard, with consent |
+
+Remaining (not implemented):
+
+- **Step 5** replies to points and sealed envelopes (`Retour`, `Enveloppe`, contexts
+  `tilo/point-retour/1`), **step 6** passage contacts, **step 7** envelopes over normal sync
+  (`Demande.veut`). Until then, a scanner cannot contact a seller, say "I saw the cat" or vote on
+  a place question from the poster.
+- **Step 10** assembly sessions and presence tokens (`seance.rs`, `tilo/seance/1`,
+  `tilo/presence/1`, `tilo/bulletin/2`), and the `Assemblee` kind of point.
+- **Step 16** passage-contact screens in the app.
+- **Steps 18–20** community mailbox in `noeud`, iroh-gossip rooms per point (revisions,
+  withdrawals and channel posts of other people's points do not travel on the real network yet,
+  only in the simulation), assembly session endpoint.
+- The `pr1` (reference) and `pz1` (assembly) prefixes, photos by reference, the `miroir` fetch.
+- Hosting: choose the Tilo domain; App Links need `/.well-known/assetlinks.json` at the **root**
+  of the viewer's host (not possible on a GitHub project page), with the release signing
+  certificate's SHA-256; then update `VISIONNEUSE` and the manifest's host.
+- The printable templates of `docs/ADOPTION.md` §7 (`design/affiches/`), mismatch hints (point
+  zone far from the phone), the official list of Swiss commune domains (decision 6, phase 4),
+  `CONCEPT.md` §5 amendment (decision 3, with step 18).

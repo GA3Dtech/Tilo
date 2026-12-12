@@ -4,6 +4,45 @@
 
 Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
 
+- **Sponsoring requires a contact met in person** (P0-1): a stranger's invitation used to be
+  accepted, with +10 points.
+- **Sponsorship points are capped** (P0-2): only from / to contacts met in person, at most
+  `PARRAINAGES_COMPTES_PAR_PERIODE` (3) counted per direction every 30 days, once per person,
+  and divided by `1 + shared sponsors` in dense rings. A ring of 21 colluding accounts no longer
+  reaches Tilleul within 30 days (it reached Grand tilleul on day one).
+- **Domain-separated signatures** (P0-3): every signed object is signed over
+  `len(context) || context || postcard(content)` with a versioned context (`tilo/post/1`,
+  `tilo/manifeste/1`, `tilo/parrainage/1`, `tilo/message/1`, `tilo/bulletin/1`,
+  `tilo/appareils/1`, `tilo/pilotage/2`, `tilo/preuve/3`), and verified with `verify_strict`.
+  A signature made for one kind of object is rejected for every other.
+- **Votation integrity** (P1-2): the author only accepts ballots from contacts inside the
+  votation's audience; at closing they sign the list of the ballots counted (`ResultatSigne`,
+  context `tilo/resultat/1`, new field `resultats` in the sync response). Others count only the
+  listed ballots, and a voter whose ballot was left out sees a warning (app and demo).
+- **Stronger backups** (P1-5): format `TILO-SAUVEGARDE-2` writes its Argon2id parameters in
+  the header (64 MiB, 3 iterations, 1 lane; forged costly headers are refused); weak
+  passphrases are refused (16 characters and 3 words at least) and the app can propose a
+  generated one. Format 1 backups are still read.
+- **Exact-position sharing expires** after 30 days and must be confirmed again (P1-6);
+  `qui_voit_ma_position` lists who sees it; stopping is silent for the others.
+- **Personal node pairing shows a verification code** on the node's terminal and on the phone;
+  the phone hands over the account key only after the person confirms they match (a fake node
+  QR code used to receive the key).
+- **Robustness** (P2): sync answers beyond the limits in `limites.rs` (posts, messages, ballots,
+  results, sponsorships, manifest entries) are refused as a whole; received GIFs are checked
+  frame by frame; picture decoding has hard size and memory limits (decompression bombs);
+  decoding random bytes is covered by a no-panic test (until real fuzzing).
+- **Linked computer**: links with full rights last at most 7 days, read-only links 30 days.
+- `SECURITY.md` (private reporting), CI workflow (tests, WebAssembly build of the core,
+  `cargo deny`, `cargo audit`).
+- **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
+  protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
+  `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new
+  version on every phone and node; received sponsorships must be given again, posts from
+  before the update stop travelling (they expire within 7 days anyway).
+
+### Tilo points (adoption, `docs/design/points-tilo.md`)
+
 - **Tilo points** (`docs/design/points-tilo.md`, core): signed public objects attached to a
   place or a thing (listing, lost / found, shop window, place channel, place question, article
   flyer), `noyau/src/points.rs`. New signature contexts `tilo/point/1` and
@@ -47,45 +86,17 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   point with the core compiled to WebAssembly (about 150 kB gzipped) and shows the signer card,
   the point and the promises; nothing is sent anywhere (an optional, explicit check of a
   claimed domain's `tilo.json` aside). `voir-web/construire.sh` prints the wasm SHA-256.
+- **App: Tilo points** (Network → Points): scan a point (`#pt1.…` from any host; the scanner
+  takes an extra acceptance rule), signer card first, follow, create within the tier's quotas,
+  renew, withdraw, post news, print a sticker or a poster as PNG (QR, signer, three-word
+  fingerprint, dates, promises), check a claimed domain's `tilo.json`. Android App Links for
+  `https://ga3dtech.github.io/Tilo/p…`: opening the app from a point lands on it, already
+  followed, with the neighbourhood (5 km) offered pre-ticked; a fresh account is offered once
+  to read a copied point code from the clipboard. Bridge: `app/rust/src/api/points.rs`.
+- Remaining for points: replies, sealed envelopes and passage contacts, assembly sessions,
+  community mailbox and gossip rooms (`docs/design/points-tilo.md` §17).
 - **Incompatible wire change**: `Audience` gained `points`, so posts signed before this change
   no longer decode (0.7 is already incompatible with 0.6).
-
-- **Sponsoring requires a contact met in person** (P0-1): a stranger's invitation used to be
-  accepted, with +10 points.
-- **Sponsorship points are capped** (P0-2): only from / to contacts met in person, at most
-  `PARRAINAGES_COMPTES_PAR_PERIODE` (3) counted per direction every 30 days, once per person,
-  and divided by `1 + shared sponsors` in dense rings. A ring of 21 colluding accounts no longer
-  reaches Tilleul within 30 days (it reached Grand tilleul on day one).
-- **Domain-separated signatures** (P0-3): every signed object is signed over
-  `len(context) || context || postcard(content)` with a versioned context (`tilo/post/1`,
-  `tilo/manifeste/1`, `tilo/parrainage/1`, `tilo/message/1`, `tilo/bulletin/1`,
-  `tilo/appareils/1`, `tilo/pilotage/2`, `tilo/preuve/3`), and verified with `verify_strict`.
-  A signature made for one kind of object is rejected for every other.
-- **Votation integrity** (P1-2): the author only accepts ballots from contacts inside the
-  votation's audience; at closing they sign the list of the ballots counted (`ResultatSigne`,
-  context `tilo/resultat/1`, new field `resultats` in the sync response). Others count only the
-  listed ballots, and a voter whose ballot was left out sees a warning (app and demo).
-- **Stronger backups** (P1-5): format `TILO-SAUVEGARDE-2` writes its Argon2id parameters in
-  the header (64 MiB, 3 iterations, 1 lane; forged costly headers are refused); weak
-  passphrases are refused (16 characters and 3 words at least) and the app can propose a
-  generated one. Format 1 backups are still read.
-- **Exact-position sharing expires** after 30 days and must be confirmed again (P1-6);
-  `qui_voit_ma_position` lists who sees it; stopping is silent for the others.
-- **Personal node pairing shows a verification code** on the node's terminal and on the phone;
-  the phone hands over the account key only after the person confirms they match (a fake node
-  QR code used to receive the key).
-- **Robustness** (P2): sync answers beyond the limits in `limites.rs` (posts, messages, ballots,
-  results, sponsorships, manifest entries) are refused as a whole; received GIFs are checked
-  frame by frame; picture decoding has hard size and memory limits (decompression bombs);
-  decoding random bytes is covered by a no-panic test (until real fuzzing).
-- **Linked computer**: links with full rights last at most 7 days, read-only links 30 days.
-- `SECURITY.md` (private reporting), CI workflow (tests, WebAssembly build of the core,
-  `cargo deny`, `cargo audit`).
-- **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
-  protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
-  `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new
-  version on every phone and node; received sponsorships must be given again, posts from
-  before the update stop travelling (they expire within 7 days anyway).
 
 ## 0.6 (in progress)
 

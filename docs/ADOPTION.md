@@ -1,6 +1,6 @@
 # Adoption roadmap
 
-Status: **proposal, awaiting the owner's validation**. Product and protocol details are in
+Status: **validated by the owner (2026-12-12)**; points core, demo, web viewer and app exist (see `docs/design/points-tilo.md` §17). Product and protocol details are in
 [`docs/design/points-tilo.md`](design/points-tilo.md); this document says **in which order** we
 build and field-test them, what we print, how we measure without spying, and how it fits the
 arcaded street.
