@@ -246,6 +246,14 @@ Future<void> masquer({required String cle, required bool oui}) =>
 Future<void> restreindre({required String cle, required bool oui}) =>
     RustLib.instance.api.crateApiReseauRestreindre(cle: cle, oui: oui);
 
+/// The main street: every showcase I know of, contacts and neighbours.
+Future<List<VitrineVue>> rueCentrale() =>
+    RustLib.instance.api.crateApiReseauRueCentrale();
+
+/// A person's page (`cle`: full key in hex), or mine with `None`.
+Future<PersonneVue> pagePersonne({String? cle}) =>
+    RustLib.instance.api.crateApiReseauPagePersonne(cle: cle);
+
 class AppareilLieVue {
   final String cle;
   final String nom;
@@ -599,6 +607,56 @@ class PalierVue {
           actuel == other.actuel;
 }
 
+/// A person's page: their showcase and their current posts.
+class PersonneVue {
+  final String cle;
+  final String nom;
+  final String zone;
+  final bool moi;
+  final bool contact;
+  final double? distanceKm;
+  final List<PostVue> vitrine;
+
+  /// Current posts not in the showcase, newest first (replies excluded).
+  final List<PostVue> posts;
+
+  const PersonneVue({
+    required this.cle,
+    required this.nom,
+    required this.zone,
+    required this.moi,
+    required this.contact,
+    this.distanceKm,
+    required this.vitrine,
+    required this.posts,
+  });
+
+  @override
+  int get hashCode =>
+      cle.hashCode ^
+      nom.hashCode ^
+      zone.hashCode ^
+      moi.hashCode ^
+      contact.hashCode ^
+      distanceKm.hashCode ^
+      vitrine.hashCode ^
+      posts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PersonneVue &&
+          runtimeType == other.runtimeType &&
+          cle == other.cle &&
+          nom == other.nom &&
+          zone == other.zone &&
+          moi == other.moi &&
+          contact == other.contact &&
+          distanceKm == other.distanceKm &&
+          vitrine == other.vitrine &&
+          posts == other.posts;
+}
+
 class PostVue {
   final String id;
 
@@ -887,6 +945,44 @@ class ScoreVue {
           palierSuivant == other.palierSuivant &&
           seuilSuivant == other.seuilSuivant &&
           sanctions == other.sanctions;
+}
+
+/// A showcase in the main street.
+class VitrineVue {
+  final String cle;
+  final String nom;
+  final String zone;
+
+  /// A contact (otherwise a neighbour known through the neighbourhood).
+  final bool contact;
+  final List<PostVue> posts;
+
+  const VitrineVue({
+    required this.cle,
+    required this.nom,
+    required this.zone,
+    required this.contact,
+    required this.posts,
+  });
+
+  @override
+  int get hashCode =>
+      cle.hashCode ^
+      nom.hashCode ^
+      zone.hashCode ^
+      contact.hashCode ^
+      posts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VitrineVue &&
+          runtimeType == other.runtimeType &&
+          cle == other.cle &&
+          nom == other.nom &&
+          zone == other.zone &&
+          contact == other.contact &&
+          posts == other.posts;
 }
 
 /// A votation as this device sees it. Votes per option only once closed.

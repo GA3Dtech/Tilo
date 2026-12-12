@@ -1008,6 +1008,99 @@ pub fn restreindre(cle: String, oui: bool) -> Result<()> {
     })
 }
 
+// --- Showcases and the main street ---
+
+/// A showcase in the main street.
+pub struct VitrineVue {
+    pub cle: String,
+    pub nom: String,
+    pub zone: String,
+    /// A contact (otherwise a neighbour known through the neighbourhood).
+    pub contact: bool,
+    pub posts: Vec<PostVue>,
+}
+
+/// A person's page: their showcase and their current posts.
+pub struct PersonneVue {
+    pub cle: String,
+    pub nom: String,
+    pub zone: String,
+    pub moi: bool,
+    pub contact: bool,
+    pub distance_km: Option<f64>,
+    pub vitrine: Vec<PostVue>,
+    /// Current posts not in the showcase, newest first (replies excluded).
+    pub posts: Vec<PostVue>,
+}
+
+/// The main street: every showcase I know of, contacts and neighbours.
+pub fn rue_centrale() -> Result<Vec<VitrineVue>> {
+    avec_noeud(|n| {
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        Ok(compte
+            .rue_centrale()?
+            .into_iter()
+            .map(|v| VitrineVue {
+                cle: v.auteur.hex(),
+                nom: v.nom,
+                zone: v.zone,
+                contact: v.contact,
+                posts: v.posts.iter().map(|p| vue(p, &compte)).collect(),
+            })
+            .collect())
+    })
+}
+
+/// A person's page (`cle`: full key in hex), or mine with `None`.
+pub fn page_personne(cle: Option<String>) -> Result<PersonneVue> {
+    avec_noeud(|n| {
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let cle = match cle {
+            Some(c) => cle_de(&c)?,
+            None => compte.cle(),
+        };
+        let moi = cle == compte.cle();
+        let posts: Vec<Post> = compte
+            .posts_de(&cle)?
+            .into_iter()
+            .filter(|p| !matches!(p.contenu.genre, Genre::Reponse { .. }))
+            .collect();
+        let contact = compte.contact(&cle)?;
+        let (nom, zone) = if moi {
+            (compte.identite().nom.clone(), compte.identite().zone.clone())
+        } else if let Some(c) = &contact {
+            (c.nom.clone(), c.zone.clone())
+        } else if let Some(p) = posts.first() {
+            (p.contenu.nom_auteur.clone(), p.contenu.zone.clone())
+        } else {
+            return Err(anyhow!("personne inconnue"));
+        };
+        let mut vitrine = Vec::new();
+        let mut courants = Vec::new();
+        for p in &posts {
+            if compte.en_vitrine(p)? {
+                vitrine.push(vue(p, &compte));
+            } else {
+                courants.push(vue(p, &compte));
+            }
+        }
+        Ok(PersonneVue {
+            cle: cle.hex(),
+            distance_km: if moi {
+                None
+            } else {
+                noyau::geohash::distance_km(&compte.identite().zone, &zone)
+            },
+            nom,
+            zone,
+            moi,
+            contact: contact.is_some(),
+            vitrine,
+            posts: courants,
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

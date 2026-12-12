@@ -115,6 +115,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SanctionVue> dco_decode_list_sanction_vue(dynamic raw);
 
   @protected
+  List<VitrineVue> dco_decode_list_vitrine_vue(dynamic raw);
+
+  @protected
   MediaVue dco_decode_media_vue(dynamic raw);
 
   @protected
@@ -151,6 +154,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PalierVue dco_decode_palier_vue(dynamic raw);
 
   @protected
+  PersonneVue dco_decode_personne_vue(dynamic raw);
+
+  @protected
   PostVue dco_decode_post_vue(dynamic raw);
 
   @protected
@@ -176,6 +182,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  VitrineVue dco_decode_vitrine_vue(dynamic raw);
 
   @protected
   VotationVue dco_decode_votation_vue(dynamic raw);
@@ -279,6 +288,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SanctionVue> sse_decode_list_sanction_vue(SseDeserializer deserializer);
 
   @protected
+  List<VitrineVue> sse_decode_list_vitrine_vue(SseDeserializer deserializer);
+
+  @protected
   MediaVue sse_decode_media_vue(SseDeserializer deserializer);
 
   @protected
@@ -316,6 +328,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PalierVue sse_decode_palier_vue(SseDeserializer deserializer);
 
   @protected
+  PersonneVue sse_decode_personne_vue(SseDeserializer deserializer);
+
+  @protected
   PostVue sse_decode_post_vue(SseDeserializer deserializer);
 
   @protected
@@ -341,6 +356,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  VitrineVue sse_decode_vitrine_vue(SseDeserializer deserializer);
 
   @protected
   VotationVue sse_decode_votation_vue(SseDeserializer deserializer);
@@ -462,6 +480,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<SanctionVue> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_vitrine_vue(
+      List<VitrineVue> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_media_vue(MediaVue self, SseSerializer serializer);
 
   @protected
@@ -503,6 +525,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_palier_vue(PalierVue self, SseSerializer serializer);
 
   @protected
+  void sse_encode_personne_vue(PersonneVue self, SseSerializer serializer);
+
+  @protected
   void sse_encode_post_vue(PostVue self, SseSerializer serializer);
 
   @protected
@@ -528,6 +553,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vitrine_vue(VitrineVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_votation_vue(VotationVue self, SseSerializer serializer);

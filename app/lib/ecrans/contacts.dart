@@ -5,6 +5,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
+import 'messages.dart';
+import 'vitrine.dart';
 
 /// Your invitation as a QR code, and adding contacts face to face.
 /// Body of the "Contacts" tab of the network screen.
@@ -311,6 +313,9 @@ class _ContactsState extends State<Contacts> {
           ),
           PopupMenuButton<String>(
             onSelected: (choix) => switch (choix) {
+              'page' => ouvrirPersonne(context, c.cle),
+              'ecrire' => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => EcranConversation(cle: c.cle, nom: c.nom))),
               'parrainer' => _parrainer(c),
               'masquer' => _agir(
                   () => masquer(cle: c.cle, oui: !c.masque),
@@ -325,6 +330,8 @@ class _ContactsState extends State<Contacts> {
               _ => null,
             },
             itemBuilder: (_) => [
+              PopupMenuItem(value: 'page', child: Text(t('Voir sa vitrine'))),
+              PopupMenuItem(value: 'ecrire', child: Text(t('Écrire'))),
               if (!c.parraineParMoi)
                 PopupMenuItem(
                   value: 'parrainer',

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1157988383;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -771406236;
 
 // Section: executor
 
@@ -824,6 +824,34 @@ fn wire__crate__api__reseau__mon_invitation_impl(
         },
     )
 }
+fn wire__crate__api__reseau__page_personne_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "page_personne",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cle = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move || {
+                    let output_ok = crate::api::reseau::page_personne(api_cle)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__reseau__paliers_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1131,6 +1159,33 @@ fn wire__crate__api__reseau__restreindre_impl(
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move || {
                     let output_ok = crate::api::reseau::restreindre(api_cle, api_oui)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__reseau__rue_centrale_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "rue_centrale",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move || {
+                    let output_ok = crate::api::reseau::rue_centrale()?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1747,6 +1802,18 @@ impl SseDecode for Vec<crate::api::reseau::SanctionVue> {
     }
 }
 
+impl SseDecode for Vec<crate::api::reseau::VitrineVue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::reseau::VitrineVue>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for crate::api::reseau::MediaVue {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1894,6 +1961,30 @@ impl SseDecode for crate::api::reseau::PalierVue {
             articles_semaine: var_articlesSemaine,
             votations_semaine: var_votationsSemaine,
             actuel: var_actuel,
+        };
+    }
+}
+
+impl SseDecode for crate::api::reseau::PersonneVue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_cle = <String>::sse_decode(deserializer);
+        let mut var_nom = <String>::sse_decode(deserializer);
+        let mut var_zone = <String>::sse_decode(deserializer);
+        let mut var_moi = <bool>::sse_decode(deserializer);
+        let mut var_contact = <bool>::sse_decode(deserializer);
+        let mut var_distanceKm = <Option<f64>>::sse_decode(deserializer);
+        let mut var_vitrine = <Vec<crate::api::reseau::PostVue>>::sse_decode(deserializer);
+        let mut var_posts = <Vec<crate::api::reseau::PostVue>>::sse_decode(deserializer);
+        return crate::api::reseau::PersonneVue {
+            cle: var_cle,
+            nom: var_nom,
+            zone: var_zone,
+            moi: var_moi,
+            contact: var_contact,
+            distance_km: var_distanceKm,
+            vitrine: var_vitrine,
+            posts: var_posts,
         };
     }
 }
@@ -2056,6 +2147,24 @@ impl SseDecode for () {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
 }
 
+impl SseDecode for crate::api::reseau::VitrineVue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_cle = <String>::sse_decode(deserializer);
+        let mut var_nom = <String>::sse_decode(deserializer);
+        let mut var_zone = <String>::sse_decode(deserializer);
+        let mut var_contact = <bool>::sse_decode(deserializer);
+        let mut var_posts = <Vec<crate::api::reseau::PostVue>>::sse_decode(deserializer);
+        return crate::api::reseau::VitrineVue {
+            cle: var_cle,
+            nom: var_nom,
+            zone: var_zone,
+            contact: var_contact,
+            posts: var_posts,
+        };
+    }
+}
+
 impl SseDecode for crate::api::reseau::VotationVue {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2118,25 +2227,27 @@ fn pde_ffi_dispatcher_primary_impl(
         26 => wire__crate__api__reseau__mettre_en_pause_impl(port, ptr, rust_vec_len, data_len),
         27 => wire__crate__api__reseau__modifier_impl(port, ptr, rust_vec_len, data_len),
         28 => wire__crate__api__reseau__mon_invitation_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__reseau__paliers_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__reseau__parrainer_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__reseau__publier_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__reseau__publier_avance_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__reseau__quartier_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__reseau__recevoir_parrainage_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__reseau__relayer_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__reseau__repondre_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__reseau__restreindre_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__reseau__sauvegarder_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__reseau__score_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__reseau__suivre_quartier_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__reseau__suivre_sujet_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__reseau__sujets_publies_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__reseau__sujets_suivis_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__reseau__supprimer_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__reseau__suspendre_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__reseau__synchroniser_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__reseau__voter_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__reseau__page_personne_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__reseau__paliers_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__reseau__parrainer_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__reseau__publier_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__reseau__publier_avance_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__reseau__quartier_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__reseau__recevoir_parrainage_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__reseau__relayer_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__reseau__repondre_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__reseau__restreindre_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__reseau__rue_centrale_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__reseau__sauvegarder_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__reseau__score_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__reseau__suivre_quartier_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__reseau__suivre_sujet_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__reseau__sujets_publies_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__reseau__sujets_suivis_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__reseau__supprimer_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__reseau__suspendre_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__reseau__synchroniser_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__reseau__voter_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2151,7 +2262,7 @@ fn pde_ffi_dispatcher_sync_impl(
     match func_id {
         21 => wire__crate__api__reseau__limite_texte_impl(ptr, rust_vec_len, data_len),
         22 => wire__crate__api__reseau__limites_publication_impl(ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__reseau__rayons_km_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__reseau__rayons_km_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2336,6 +2447,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::reseau::PalierVue> for crate:
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::reseau::PersonneVue {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.cle.into_into_dart().into_dart(),
+            self.nom.into_into_dart().into_dart(),
+            self.zone.into_into_dart().into_dart(),
+            self.moi.into_into_dart().into_dart(),
+            self.contact.into_into_dart().into_dart(),
+            self.distance_km.into_into_dart().into_dart(),
+            self.vitrine.into_into_dart().into_dart(),
+            self.posts.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::reseau::PersonneVue {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::reseau::PersonneVue> for crate::api::reseau::PersonneVue {
+    fn into_into_dart(self) -> crate::api::reseau::PersonneVue {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::reseau::PostVue {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2448,6 +2581,25 @@ impl flutter_rust_bridge::IntoDart for crate::api::reseau::ScoreVue {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::reseau::ScoreVue {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::reseau::ScoreVue> for crate::api::reseau::ScoreVue {
     fn into_into_dart(self) -> crate::api::reseau::ScoreVue {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::reseau::VitrineVue {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.cle.into_into_dart().into_dart(),
+            self.nom.into_into_dart().into_dart(),
+            self.zone.into_into_dart().into_dart(),
+            self.contact.into_into_dart().into_dart(),
+            self.posts.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::reseau::VitrineVue {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::reseau::VitrineVue> for crate::api::reseau::VitrineVue {
+    fn into_into_dart(self) -> crate::api::reseau::VitrineVue {
         self
     }
 }
@@ -2720,6 +2872,16 @@ impl SseEncode for Vec<crate::api::reseau::SanctionVue> {
     }
 }
 
+impl SseEncode for Vec<crate::api::reseau::VitrineVue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::reseau::VitrineVue>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::reseau::MediaVue {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2842,6 +3004,20 @@ impl SseEncode for crate::api::reseau::PalierVue {
     }
 }
 
+impl SseEncode for crate::api::reseau::PersonneVue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.cle, serializer);
+        <String>::sse_encode(self.nom, serializer);
+        <String>::sse_encode(self.zone, serializer);
+        <bool>::sse_encode(self.moi, serializer);
+        <bool>::sse_encode(self.contact, serializer);
+        <Option<f64>>::sse_encode(self.distance_km, serializer);
+        <Vec<crate::api::reseau::PostVue>>::sse_encode(self.vitrine, serializer);
+        <Vec<crate::api::reseau::PostVue>>::sse_encode(self.posts, serializer);
+    }
+}
+
 impl SseEncode for crate::api::reseau::PostVue {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2942,6 +3118,17 @@ impl SseEncode for u8 {
 impl SseEncode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
+}
+
+impl SseEncode for crate::api::reseau::VitrineVue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.cle, serializer);
+        <String>::sse_encode(self.nom, serializer);
+        <String>::sse_encode(self.zone, serializer);
+        <bool>::sse_encode(self.contact, serializer);
+        <Vec<crate::api::reseau::PostVue>>::sse_encode(self.posts, serializer);
+    }
 }
 
 impl SseEncode for crate::api::reseau::VotationVue {

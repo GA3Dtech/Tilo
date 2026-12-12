@@ -1409,4 +1409,104 @@ const Map<String, List<String>> _traductions = {
     'rust, garden, bike…',
     'rust, jardín, bici…'
   ],
+
+  // Showcase and main street (vitrine.dart)
+  'Aucun post en cours.': [
+    'Nessun post in corso.',
+    'Keine aktuellen Beiträge.',
+    'Kei aktuelli Biiträg.',
+    'No current posts.',
+    'Ninguna publicación en curso.'
+  ],
+  'La rue est encore vide : aucune vitrine chez vos contacts ou voisins.': [
+    'La strada è ancora vuota: nessuna vetrina tra i tuoi contatti o vicini.',
+    'Die Strasse ist noch leer: Kein Schaufenster bei Ihren Kontakten oder Nachbarn.',
+    'D Strass isch no leer: Kei Schuufänschter bi dine Kontakt oder Nachbere.',
+    'The street is still empty: no showcase among your contacts or neighbours.',
+    'La calle sigue vacía: ningún escaparate entre tus contactos o vecinos.'
+  ],
+  'Les vitrines de vos contacts et, si vous suivez « Autour de moi », des voisins. Touchez un nom pour entrer.': [
+    'Le vetrine dei tuoi contatti e, se segui « Intorno a me », dei vicini. Tocca un nome per entrare.',
+    'Die Schaufenster Ihrer Kontakte und, wenn Sie «In meiner Nähe» folgen, der Nachbarn. Tippen Sie auf einen Namen, um einzutreten.',
+    'D Schufänschter vo dine Kontäkt und, wenn du «I minere Nöchi» folgsch, vo de Nachbare. Tipp uf en Name, zum ie ga.',
+    'The showcases of your contacts and, if you follow “Around me”, of neighbours. Tap a name to go in.',
+    'Los escaparates de tus contactos y, si sigues «Cerca de mí», de los vecinos. Toca un nombre para entrar.'
+  ],
+  'Ma vitrine': [
+    'La mia vetrina',
+    'Mein Schaufenster',
+    'Mis Schaufänschter',
+    'My showcase',
+    'Mi escaparate'
+  ],
+  'Posts du moment': [
+    'Post del momento',
+    'Aktuelle Beiträge',
+    'Aktuelli Biiträg',
+    'Current posts',
+    'Publicaciones del momento'
+  ],
+  'Rien en vitrine pour l\'instant.': [
+    'Niente in vetrina per ora.',
+    'Im Moment nichts im Schaufenster.',
+    'Im Momänt nüt im Schufänschter.',
+    'Nothing in the showcase for now.',
+    'Nada en el escaparate por ahora.'
+  ],
+  'Rue': [
+    'Strada',
+    'Strasse',
+    'Strooss',
+    'Street',
+    'Calle'
+  ],
+  'Voir sa vitrine': [
+    'Vedi la sua vetrina',
+    'Schaufenster ansehen',
+    'Schaufänschter aaluege',
+    'See their showcase',
+    'Ver su escaparate'
+  ],
+  'Vos posts gardés en avant, et vos posts du moment.': [
+    'I tuoi post in evidenza e i tuoi post del momento.',
+    'Deine hervorgehobenen Beiträge und deine aktuellen Beiträge.',
+    'Dini hervorghobne Biiträg und dini aktuelle Biiträg.',
+    'Your posts kept up front, and your current posts.',
+    'Tus publicaciones destacadas y tus publicaciones del momento.'
+  ],
+  'Votre vitrine est vide : touchez « Vitrine » sous un de vos posts pour le garder en avant.': [
+    'La tua vetrina è vuota: tocca «Vetrina» sotto uno dei tuoi post per tenerlo in evidenza.',
+    'Dein Schaufenster ist leer: Tippe unter einem deiner Beiträge auf «Schaufenster», um ihn hervorzuheben.',
+    'Dis Schaufänschter isch leer: Tipp under eim vo dine Biiträg uf «Schaufänschter», zum en vorne z bhalte.',
+    'Your showcase is empty: tap “Showcase” under one of your posts to keep it up front.',
+    'Tu escaparate está vacío: toca «Escaparate» bajo una de tus publicaciones para destacarla.'
+  ],
+  'contact': [
+    'contatto',
+    'Kontakt',
+    'Kontakt',
+    'contact',
+    'contacto'
+  ],
+  'voisin·e': [
+    'vicino/a',
+    'Nachbar·in',
+    'Nachbar·in',
+    'neighbour',
+    'vecino/a'
+  ],
+  '{0} en vitrine': [
+    '{0} in vetrina',
+    '{0} im Schaufenster',
+    '{0} im Schaufänschter',
+    '{0} in the showcase',
+    '{0} en el escaparate'
+  ],
+  'Écrire': [
+    'Scrivi',
+    'Schreiben',
+    'Schriibe',
+    'Write',
+    'Escribir'
+  ],
 };

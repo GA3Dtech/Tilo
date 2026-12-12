@@ -4,6 +4,7 @@ import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 import 'corps_genre.dart';
 import 'score.dart';
+import 'vitrine.dart';
 
 /// First name: "Anna Muster" → "Anna".
 String prenom(String nom) => nom.split(' ').firstOrNull ?? nom;
@@ -117,8 +118,13 @@ class CartePost extends StatelessWidget {
                   style: discret?.copyWith(fontStyle: FontStyle.italic)),
             Row(
               children: [
-                Text(post.deMoi && !estRelais ? t('Vous') : post.auteur,
-                    style: theme.textTheme.titleSmall),
+                // Tap the author to open their page (showcase and current posts).
+                InkWell(
+                  onTap: () => ouvrirPersonne(context, post.cleAuteur),
+                  child: Text(
+                      post.deMoi && !estRelais ? t('Vous') : post.auteur,
+                      style: theme.textTheme.titleSmall),
+                ),
                 const SizedBox(width: 8),
                 Text('· ${_quand()}', style: discret),
                 const Spacer(),

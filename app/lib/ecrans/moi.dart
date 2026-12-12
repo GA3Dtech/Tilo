@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 import 'score.dart';
+import 'vitrine.dart';
 
 /// "Me": my profile and settings.
 class Moi extends StatefulWidget {
@@ -72,6 +73,14 @@ class _MoiState extends State<Moi> {
             if (_score != null)
               SectionScore(score: _score!, droits: _droits, paliers: _paliers),
             const Divider(),
+            ListTile(
+              leading: const Icon(Icons.star_outline),
+              title: Text(t('Ma vitrine')),
+              subtitle:
+                  Text(t('Vos posts gardés en avant, et vos posts du moment.')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => ouvrirPersonne(context, null),
+            ),
             ListTile(
               leading: const Icon(Icons.verified_user_outlined),
               title: Text(t('Mes parrains')),
