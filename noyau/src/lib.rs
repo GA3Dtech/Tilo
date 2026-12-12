@@ -7,6 +7,7 @@
 //! The real transport (Iroh) lives in the `noeud` crate, the simulation in `simulation`.
 
 pub mod appareils;
+pub mod attestations;
 pub mod canaux;
 pub mod compte;
 pub mod depot;
@@ -32,6 +33,7 @@ pub mod stockage;
 pub mod synchro;
 
 pub use appareils::{AppareilsSignes, Collecte, Instantane};
+pub use attestations::Attestations;
 pub use canaux::{Canal, Vitrine};
 pub use compte::{Bilan, Compte, Confiance, Lien};
 pub use depot::{Contact, Depot, Liste, Statut, StockageMemoire};
@@ -52,7 +54,7 @@ pub use publications::{Bulletin, DroitAvance, Resultats};
 pub use rencontre::{DemiRencontre, InvitationDurable, InvitationEphemere, Rencontre};
 pub use reseau::{LienReseau, NoeudReseau, Reseau};
 pub use sauvegarde::Resume as ResumeSauvegarde;
-pub use score::{Action, Palier, Sanction, Score};
+pub use score::{Action, Palier, Sanction, Score, ScoreObserve};
 #[cfg(feature = "sqlite")]
 pub use stockage::StockageSqlite;
 pub use synchro::{Demande, Hebergement, Reponse};

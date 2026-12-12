@@ -282,7 +282,7 @@ impl Parrainage {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Security brief P0-3: a signature valid for one kind of object is rejected for all others.
