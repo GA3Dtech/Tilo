@@ -2,6 +2,8 @@
 //! windows under the arches, market stalls, notices on the fountain, a question under the
 //! linden, a book box. A simulated camera scans the posters around the person and shows the
 //! signer card first; a small form prints a point (QR, three-word fingerprint, promises).
+//! Scanners can answer a point (contact the seller, "I saw it", vote on a question): that opens
+//! a passage contact, always labelled as a stranger, limited, expiring after 30 days.
 
 use leptos::prelude::*;
 use noyau::points::{BrouillonPoint, FormatQr, GenreLieu, GenrePoint, IdPoint, MotifRetrait, QuoiRecherche};
@@ -147,6 +149,7 @@ pub fn PointsRue(personne: usize) -> impl IntoView {
     let ouvert: RwSignal<Option<IdPoint>> = RwSignal::new(None);
     let code_colle = RwSignal::new(String::new());
     let nouvelle = RwSignal::new(String::new());
+    let reponse = RwSignal::new(String::new());
 
     let scanner = move |texte: String| {
         let Ok(partage) = noyau::PointPartage::decoder(&texte) else {
@@ -270,8 +273,9 @@ pub fn PointsRue(personne: usize) -> impl IntoView {
                                                 {prix.clone().map(|p| view! { <p><strong>{p}</strong></p> })}
                                                 {options.clone().map(|(o, c)| view! {
                                                     <p class="note">{tf("Consultatif · {0} · clôture le {1}", &[&o, &date_lisible(c)])}</p>
-                                                    <p class="note">{t("Voter depuis une affiche viendra avec les réponses aux points.")}</p>
                                                 })}
+                                                {vue_vote(personne, &v)}
+                                                {vue_repondre(personne, &v, reponse)}
                                                 {(!v.nouvelles.is_empty()).then(|| view! {
                                                     <ul class="nouvelles">{v.nouvelles.iter().take(3).map(|n| view! { <li>{n.clone()}</li> }).collect_view()}</ul>
                                                 })}
@@ -312,8 +316,139 @@ pub fn PointsRue(personne: usize) -> impl IntoView {
                 }
                 .into_any()
             }}
+            <Passages personne=personne />
+            <AssembleeSalle personne=personne />
             <ImprimerPoint personne=personne />
         </section>
+    }
+}
+
+/// Voting on a place question from the poster (scanner), or the tally (author).
+fn vue_vote(personne: usize, v: &VuePoint) -> Option<AnyView> {
+    let GenrePoint::Question { options, .. } = &v.genre else {
+        return None;
+    };
+    let etat = expect_context::<Etat>();
+    let id = v.id;
+    if v.de_moi {
+        let votes = lire(|m| m.votes_point(personne, &id))?;
+        return Some(
+            view! {
+                <div class="votes">
+                    <p class="note">{tf("{0} votes reçus, dont {1} de vos contacts (signés, consultatifs).", &[&votes.votants.to_string(), &votes.votants_connus.to_string()])}</p>
+                    <ul>{votes.options.iter().zip(votes.voix.iter()).map(|(o, n)| view! { <li>{format!("{o} : {n}")}</li> }).collect_view()}</ul>
+                </div>
+            }
+            .into_any(),
+        );
+    }
+    if !v.vivant {
+        return None;
+    }
+    let mon_vote = lire(|m| m.compte(personne).mon_vote_point(&id).ok().flatten());
+    Some(match mon_vote {
+        Some(c) => view! { <p class="note">{tf("Vous avez voté : {0}", &[&options.get(c as usize).cloned().unwrap_or_default()])}</p> }.into_any(),
+        None => view! {
+            <div class="actions">
+                <small>{t("Votre vote est visible de l'auteur (comme à main levée).")}</small>
+                {options.iter().enumerate().map(|(i, o)| {
+                    let o = o.clone();
+                    view! { <button on:click=move |_| { etat.agir_et_propager(move |m| m.voter_point(personne, &id, i as u8)); }>{o}</button> }
+                }).collect_view()}
+            </div>
+        }
+        .into_any(),
+    })
+}
+
+/// Contact the author of someone else's point, or say "I saw it" on a lost/found point.
+fn vue_repondre(personne: usize, v: &VuePoint, reponse: RwSignal<String>) -> Option<AnyView> {
+    if v.de_moi || !v.vivant || matches!(v.genre, GenrePoint::Question { .. }) {
+        return None;
+    }
+    let etat = expect_context::<Etat>();
+    let id = v.id;
+    let vu = matches!(v.genre, GenrePoint::Recherche { .. });
+    let (indice, bouton) = if vu {
+        ("Où et quand l'avez-vous vu ?", "J'ai vu !")
+    } else if matches!(v.genre, GenrePoint::Annonce { .. }) {
+        ("Votre message au vendeur", "Contacter le vendeur")
+    } else {
+        ("Votre message à l'auteur", "Écrire à l'auteur")
+    };
+    Some(
+        view! {
+            <div class="coller-code">
+                <input type="text" maxlength="500" placeholder=t(indice)
+                    prop:value=move || reponse.get()
+                    on:input=move |ev| reponse.set(event_target_value(&ev)) />
+                <button on:click=move |_| {
+                    let texte = reponse.get_untracked();
+                    if texte.trim().is_empty() {
+                        return;
+                    }
+                    let fait = etat.agir_et_propager(move |m| {
+                        if vu { m.signaler_vu(personne, &id, &texte) } else { m.contacter_point(personne, &id, &texte) }
+                    });
+                    if fait.is_some() {
+                        reponse.set(String::new());
+                    }
+                }>{t(bouton)}</button>
+            </div>
+            <p class="note">{t("Message scellé : seul l'auteur du point peut le lire. Il passe par un contact commun ou la boîte aux lettres du quartier.")}</p>
+        }
+        .into_any(),
+    )
+}
+
+/// Passage contacts: strangers I exchange with about a point.
+#[component]
+fn Passages(personne: usize) -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let brouillon = RwSignal::new(String::new());
+    move || {
+        etat.suivre();
+        let passages = lire(|m| m.passages(personne));
+        (!passages.is_empty()).then(|| view! {
+            <div class="passages">
+                <h4>{t("Contacts de passage")}</h4>
+                <p class="bandeau-prudence">{t("Vous ne connaissez pas ces personnes : personne que vous connaissez ne s'en porte garant.")}</p>
+                <p class="note">{t("Conseils : rencontrez-vous dans un lieu public, ne payez jamais d'avance. Tilo n'a pas de paiement et n'en aura jamais.")}</p>
+                {passages.into_iter().map(|p| {
+                    let autre = p.personne;
+                    let titre = p.titre_point.clone();
+                    view! {
+                        <div class="passage">
+                            <p>
+                                <strong>{p.nom.clone()}</strong>
+                                <small>{format!(" · « {titre} » · {}", tf("expire le {0}", &[&date_lisible(p.expire_le)]))}</small>
+                            </p>
+                            {p.connu_via.clone().map(|via| view! { <p class="note">{tf("Message porté par {0}, qui connaît cette personne.", &[&via])}</p> })}
+                            <ul class="nouvelles">
+                                {p.messages.iter().map(|(moi, texte)| view! {
+                                    <li class:de-moi=*moi>{format!("{} {texte}", if *moi { "→" } else { "←" })}</li>
+                                }).collect_view()}
+                            </ul>
+                            {autre.map(|a| view! {
+                                <div class="coller-code">
+                                    <input type="text" maxlength="500" placeholder=tf("{0} messages encore cette semaine", &[&p.restants.to_string()])
+                                        prop:value=move || brouillon.get()
+                                        on:input=move |ev| brouillon.set(event_target_value(&ev)) />
+                                    <button on:click=move |_| {
+                                        let texte = brouillon.get_untracked();
+                                        if !texte.trim().is_empty() && etat.agir_et_propager(move |m| m.ecrire_passage(personne, a, &texte)).is_some() {
+                                            brouillon.set(String::new());
+                                        }
+                                    }>{t("Répondre")}</button>
+                                    <button class="discret" on:click=move |_| { etat.agir(move |m| m.terminer_passage(personne, a)); }>{t("Terminer")}</button>
+                                </div>
+                            })}
+                            <p class="note">{t("Rencontrez-vous en vrai pour en faire un vrai contact ; sinon tout s'efface après 30 jours.")}</p>
+                        </div>
+                    }
+                }).collect_view()}
+            </div>
+        })
     }
 }
 
@@ -409,5 +544,85 @@ fn ImprimerPoint(personne: usize) -> impl IntoView {
             <p class="note">{t("Annonces et objets perdus dès le palier Pousse ; vitrines et lieux dès Jeune tilleul ; questions dès Tilleul.")}</p>
             <button class="principal" on:click=creer>{t("Signer et imprimer")}</button>
         </details>
+    }
+}
+
+/// An assembly with the rotating presence QR (points-tilo.md §10): the organiser's screen shows
+/// a code that changes every 30 s; people in the room scan it and vote; the organiser types
+/// the headcount and closes; the signed result lists every ballot.
+#[component]
+fn AssembleeSalle(personne: usize) -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let question = RwSignal::new(String::new());
+    let registre = RwSignal::new(true);
+    let effectif = RwSignal::new(String::new());
+    move || {
+        etat.suivre();
+        let vue = lire(|m| m.vue_assemblee());
+        let Some(v) = vue else {
+            return view! {
+                <details class="assemblee">
+                    <summary>{t("🗳️ Assemblée : QR de présence tournant")}</summary>
+                    <p class="note">{t("Une voix par personne présente : l'écran de la salle affiche un code qui change toutes les 30 s ; une photo transférée arrive trop tard.")}</p>
+                    <input type="text" maxlength="300" placeholder=t("Question posée à la salle")
+                        prop:value=move || question.get()
+                        on:input=move |ev| question.set(event_target_value(&ev)) />
+                    <label><input type="checkbox" prop:checked=move || registre.get()
+                        on:change=move |ev| registre.set(event_target_checked(&ev)) />
+                        {t(" Registre des membres (mes contacts) : les autres sont comptés à part")}</label>
+                    <button on:click=move |_| {
+                        let q = question.get_untracked();
+                        if q.trim().is_empty() {
+                            return;
+                        }
+                        let options = vec![t("Oui").to_string(), t("Non").to_string(), t("Abstention").to_string()];
+                        let r = registre.get_untracked();
+                        etat.agir(move |m| m.ouvrir_assemblee(personne, &q, options, r));
+                    }>{t("Ouvrir l'assemblée")}</button>
+                </details>
+            }
+            .into_any();
+        };
+        let organisateur = v.organisateur == personne;
+        let a_vote = v.votants.contains(&personne);
+        let close = v.voix.is_some();
+        let code = v.code.clone();
+        view! {
+            <div class="assemblee">
+                <h4>{tf("Assemblée : {0}", &[&v.question])}</h4>
+                <p class="note">{t("Bulletins signés et ouverts, comme à main levée : votre vote est visible de l'organisateur et de la salle.")}</p>
+                {(!close).then(|| view! {
+                    <div class="qr" inner_html=qr_svg(&code)></div>
+                    <p class="note">{tf("Code de l'écran (change toutes les 30 s) · {0} bulletins", &[&v.bulletins.to_string()])}</p>
+                })}
+                {(!close && !a_vote).then(|| view! {
+                    <div class="actions">
+                        <small>{t("Dans la salle, je scanne l'écran et je vote :")}</small>
+                        {v.options.iter().enumerate().map(|(i, o)| {
+                            let o = o.clone();
+                            view! { <button on:click=move |_| { etat.agir(move |m| m.voter_assemblee(personne, i as u8)); }>{o}</button> }
+                        }).collect_view()}
+                    </div>
+                })}
+                {(!close && organisateur).then(|| view! {
+                    <div class="coller-code">
+                        <input type="number" min="0" placeholder=t("Personnes comptées dans la salle")
+                            prop:value=move || effectif.get()
+                            on:input=move |ev| effectif.set(event_target_value(&ev)) />
+                        <button on:click=move |_| {
+                            let n = effectif.get_untracked().trim().parse::<u32>().ok();
+                            etat.agir(move |m| m.cloturer_assemblee(n));
+                        }>{t("Clore et signer le résultat")}</button>
+                    </div>
+                })}
+                {v.voix.clone().map(|voix| view! {
+                    <ul>{v.options.iter().zip(voix.iter()).map(|(o, n)| view! { <li>{format!("{o} : {n}")}</li> }).collect_view()}</ul>
+                    {v.effectif.map(|e| view! { <p class="note">{tf("{0} bulletins, {1} personnes comptées", &[&v.bulletins.to_string(), &e.to_string()])}</p> })}
+                    {v.exces.map(|e| view! { <p class="bandeau-prudence">{tf("{0} bulletin(s) de plus que de personnes comptées !", &[&e.to_string()])}</p> })}
+                    {(v.avec_registre && v.hors_registre > 0).then(|| view! { <p class="note">{tf("{0} bulletin(s) hors registre, comptés à part.", &[&v.hors_registre.to_string()])}</p> })}
+                })}
+            </div>
+        }
+        .into_any()
     }
 }

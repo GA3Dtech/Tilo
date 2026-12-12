@@ -3,11 +3,13 @@
 //! "scanned" by people standing in front of it; following it makes its channel travel like a
 //! topic, and its revisions and withdrawal travel in the same room.
 //!
-//! Not simulated yet (implementation plan steps 5–7): replies to a point (contact the seller,
-//! "I saw the cat", ballots on a place question) and passage contacts.
+//! Replies to a point (contact the seller, "I saw the cat", a vote on a place question) open
+//! passage contacts (`noyau::passage`); their sealed envelopes travel through a contact the
+//! two people share (normal sync, two hops) or through the neighbourhood's community mailbox
+//! (`Monde::boite_quartier`, run by the community relay), which every point lists by default.
 
 use noyau::points::{BrouillonPoint, FormatQr, GenrePoint, IdPoint, MotifRetrait, VISIONNEUSE};
-use noyau::{Audience, CarteSignataire, Erreur, LienSignataire, Resultat};
+use noyau::{Audience, CarteSignataire, Erreur, GenreRetour, LienSignataire, Recu, Resultat};
 
 use crate::{GenreEvenement, Monde};
 
@@ -31,6 +33,26 @@ pub struct VuePoint {
     pub de_moi: bool,
     /// Texts posted in the point's channel, newest first.
     pub nouvelles: Vec<String>,
+}
+
+/// URL of the neighbourhood's community mailbox in the simulated world.
+pub const BOITE_QUARTIER: &str = "https://boite.tilo-quartier.ch";
+
+/// A passage contact as one person sees it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VuePassage {
+    /// The other person, if they are in the simulated world.
+    pub personne: Option<usize>,
+    /// Their name as signed (unverified).
+    pub nom: String,
+    pub point: IdPoint,
+    pub titre_point: String,
+    pub mon_point: bool,
+    pub expire_le: u64,
+    pub connu_via: Option<String>,
+    /// Oldest first: (from me, text).
+    pub messages: Vec<(bool, String)>,
+    pub restants: usize,
 }
 
 /// A point printed by someone, visible in the street (not scanned yet).
@@ -74,8 +96,12 @@ impl Monde {
     }
 
     /// `personne` creates and prints a point (gated by their tier and quotas).
-    pub fn creer_point(&mut self, personne: usize, brouillon: BrouillonPoint) -> Resultat<IdPoint> {
+    pub fn creer_point(&mut self, personne: usize, mut brouillon: BrouillonPoint) -> Resultat<IdPoint> {
         self.verifier_actif(personne)?;
+        // Every point lists the neighbourhood's mailbox, so strangers can answer it.
+        if brouillon.boites.is_empty() {
+            brouillon.boites = vec![BOITE_QUARTIER.to_string()];
+        }
         let titre = brouillon.titre.clone();
         let partage = self.compte_mut(personne).creer_point(brouillon)?;
         let taille = partage.encoder()?.len();
@@ -293,6 +319,163 @@ impl Monde {
     }
 }
 
+impl Monde {
+    fn texte_retour(genre: &GenreRetour) -> String {
+        match genre {
+            GenreRetour::Vote { choix } => format!("(vote : option {})", choix + 1),
+            GenreRetour::Vu { texte, .. } => format!("Vu ! {texte}"),
+            other => other.texte().unwrap_or_default().to_string(),
+        }
+    }
+
+    /// `personne` contacts the author of a point they scanned (passage contact).
+    pub fn contacter_point(&mut self, personne: usize, id: &IdPoint, texte: &str) -> Resultat<()> {
+        self.verifier_actif(personne)?;
+        self.compte_mut(personne).contacter_point(id, texte)?;
+        let t = format!(
+            "{} écrit à l'auteur de « {} » : enveloppe scellée, seul l'auteur peut l'ouvrir. Contact de passage, 30 jours.",
+            self.personnes[personne].prenom,
+            self.titre_point(personne, id)
+        );
+        self.noter(GenreEvenement::Message, t);
+        Ok(())
+    }
+
+    /// "I saw it" on a lost/found point.
+    pub fn signaler_vu(&mut self, personne: usize, id: &IdPoint, texte: &str) -> Resultat<()> {
+        self.verifier_actif(personne)?;
+        let zone = self.zone(personne);
+        self.compte_mut(personne).signaler_vu(id, texte, Some(zone))?;
+        let t = format!(
+            "{} signale « vu ! » sur « {} ».",
+            self.personnes[personne].prenom,
+            self.titre_point(personne, id)
+        );
+        self.noter(GenreEvenement::Message, t);
+        Ok(())
+    }
+
+    /// A vote on a place question, from the poster.
+    pub fn voter_point(&mut self, personne: usize, id: &IdPoint, choix: u8) -> Resultat<()> {
+        self.verifier_actif(personne)?;
+        self.compte_mut(personne).voter_point(id, choix)?;
+        let t = format!(
+            "{} vote sur « {} » (consultatif, signé, visible de l'auteur).",
+            self.personnes[personne].prenom,
+            self.titre_point(personne, id)
+        );
+        self.noter(GenreEvenement::Publication, t);
+        Ok(())
+    }
+
+    /// A message to a passage contact (both sides).
+    pub fn ecrire_passage(&mut self, personne: usize, a: usize, texte: &str) -> Resultat<()> {
+        self.verifier_actif(personne)?;
+        let cle = self.compte(a).cle();
+        self.compte_mut(personne).ecrire_passage(&cle, texte)?;
+        let t = format!(
+            "{} répond à {} (contact de passage).",
+            self.personnes[personne].prenom, self.personnes[a].prenom
+        );
+        self.noter(GenreEvenement::Message, t);
+        Ok(())
+    }
+
+    /// Ends a passage contact (and hides the key).
+    pub fn terminer_passage(&mut self, personne: usize, a: usize) -> Resultat<()> {
+        let cle = self.compte(a).cle();
+        self.compte_mut(personne).terminer_passage(&cle)
+    }
+
+    /// The live passage contacts of `personne`.
+    pub fn passages(&self, personne: usize) -> Vec<VuePassage> {
+        let compte = self.compte(personne);
+        compte
+            .passages()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|p| VuePassage {
+                personne: self.personne_de_cle(&p.cle),
+                nom: p.nom,
+                point: p.point,
+                titre_point: p.titre_point,
+                mon_point: p.mon_point,
+                expire_le: p.expire_le,
+                connu_via: p.connu_via,
+                messages: compte
+                    .conversation_passage(&p.cle)
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|m| (m.de_moi, Self::texte_retour(&m.genre)))
+                    .collect(),
+                restants: compte.messages_passage_restants(&p.cle).unwrap_or(0),
+            })
+            .collect()
+    }
+
+    /// Votes on one of my place questions (author only).
+    pub fn votes_point(&self, personne: usize, id: &IdPoint) -> Option<noyau::VotesPoint> {
+        self.compte(personne).votes_point(id).ok().flatten()
+    }
+
+    /// The neighbourhood mailbox (on the community relay, when it is online): everyone
+    /// publishes the points that list it, deposits their envelopes, collects their own.
+    pub(crate) fn synchro_boite(&mut self) {
+        if !self.appareils[crate::qui::RELAIS].en_ligne {
+            return;
+        }
+        let maintenant = noyau::maintenant_ms();
+        let visiteurs: Vec<usize> = (0..self.personnes.len())
+            .filter(|&p| {
+                self.appareils[self.telephone(p)].en_ligne
+                    && !self.personnes[p].debranchee
+                    && self
+                        .compte(p)
+                        .boites_a_visiter()
+                        .unwrap_or_default()
+                        .iter()
+                        .any(|b| b == BOITE_QUARTIER)
+            })
+            .collect();
+        // First everyone hands in, then everyone collects (a round is "at the same time").
+        for &personne in &visiteurs {
+            let compte = self.compte(personne);
+            let etats = compte.points_pour_boite(BOITE_QUARTIER).unwrap_or_default();
+            let enveloppes = compte.enveloppes_pour_boite(BOITE_QUARTIER).unwrap_or_default();
+            let _ = self.boite_quartier.publier(etats, maintenant);
+            let _ = self.boite_quartier.deposer(enveloppes, maintenant);
+        }
+        for personne in visiteurs {
+            let Ok(releve) = self.compte(personne).releve(BOITE_QUARTIER) else { continue };
+            let recues = self.boite_quartier.relever(&releve, maintenant).unwrap_or_default();
+            let recus = self.compte_mut(personne).recevoir_enveloppes(recues, None).unwrap_or_default();
+            for r in recus {
+                let texte = match r {
+                    Recu::Passage(cle) => {
+                        let nom = self
+                            .compte(personne)
+                            .passage(&cle)
+                            .ok()
+                            .flatten()
+                            .map(|p| p.nom)
+                            .unwrap_or_default();
+                        format!(
+                            "{} relève la boîte aux lettres du quartier : un message de {nom} (inconnu·e, contact de passage).",
+                            self.personnes[personne].prenom
+                        )
+                    }
+                    Recu::Vote(id) => format!(
+                        "{} relève un vote sur « {} » dans la boîte du quartier.",
+                        self.personnes[personne].prenom,
+                        self.titre_point(personne, &id)
+                    ),
+                };
+                self.noter(GenreEvenement::Message, texte);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use noyau::points::{GenreLieu, QuoiRecherche};
@@ -495,5 +678,103 @@ mod tests {
             .is_none());
         let carte = m.scanner_point_de(HUGO, GAELLE, &faux).unwrap();
         assert!(carte.alerte_autocollant.is_some());
+    }
+
+    /// Contact the seller: Gaëlle and Carole share no contact; the mailbox carries both ways,
+    /// sealed. Then they meet at the sale and the passage contact becomes a real contact.
+    #[test]
+    fn contacter_la_vendeuse_par_la_boite() {
+        let mut m = Monde::nouveau();
+        let velo = m
+            .creer_point(CAROLE, annonce("Vélo de ville", "3 vitesses, 80 francs."))
+            .unwrap();
+        m.scanner_point_de(GAELLE, CAROLE, &velo).unwrap();
+        m.contacter_point(GAELLE, &velo, "Il est encore là ? Je peux passer samedi.")
+            .unwrap();
+        m.tour_de_synchro();
+        let chez_carole = m.passages(CAROLE);
+        assert_eq!(chez_carole.len(), 1);
+        assert_eq!(chez_carole[0].personne, Some(GAELLE));
+        assert!(chez_carole[0].mon_point);
+        assert!(!m.est_contact(CAROLE, GAELLE));
+        m.ecrire_passage(CAROLE, GAELLE, "Oui, samedi 10 h devant la poste.").unwrap();
+        m.tour_de_synchro();
+        let chez_gaelle = m.passages(GAELLE);
+        assert_eq!(chez_gaelle[0].messages.len(), 2);
+        assert!(!chez_gaelle[0].messages[1].0);
+        // They meet at the sale: a real contact, the passage record is gone on both sides.
+        m.rencontrer(CAROLE, GAELLE).unwrap();
+        m.tour_de_synchro();
+        assert!(m.passages(CAROLE).is_empty());
+        assert!(m.passages(GAELLE).is_empty());
+        assert!(m.est_contact(CAROLE, GAELLE));
+    }
+
+    /// "I saw the cat" travels without the mailbox through a shared contact (two hops), and
+    /// the owner sees who carried it.
+    #[test]
+    fn vu_le_chat_par_un_contact_commun() {
+        let mut m = Monde::nouveau();
+        let chat = m
+            .creer_point(
+                EMMA,
+                BrouillonPoint::nouveau(
+                    "Chat perdu : Filou",
+                    "Tigré, collier rouge.",
+                    GenrePoint::Recherche {
+                        quoi: QuoiRecherche::Animal,
+                        perdu: true,
+                    },
+                ),
+            )
+            .unwrap();
+        // The community relay is down: only the two-hop path works.
+        m.appareils[crate::qui::RELAIS].en_ligne = false;
+        m.rencontrer(HUGO, FARID).unwrap();
+        m.rencontrer(FARID, EMMA).unwrap();
+        assert!(!m.est_contact(HUGO, EMMA));
+        m.scanner_point_de(HUGO, EMMA, &chat).unwrap();
+        m.signaler_vu(HUGO, &chat, "Il dort sous ma voiture, rue du Lac.").unwrap();
+        m.tour_de_synchro();
+        m.tour_de_synchro();
+        let chez_emma = m.passages(EMMA);
+        assert_eq!(chez_emma.len(), 1);
+        assert_eq!(chez_emma[0].personne, Some(HUGO));
+        assert_eq!(chez_emma[0].connu_via.as_deref(), Some(m.compte(FARID).identite().nom.as_str()));
+        assert!(chez_emma[0].messages[0].1.starts_with("Vu !"));
+    }
+
+    /// A place question answered from the poster; a key farm shows as a crowd of strangers.
+    #[test]
+    fn voter_sur_la_question_du_tilleul() {
+        let mut m = Monde::nouveau();
+        m.compte_mut(ALICE).regler_points_simulation(150).unwrap();
+        let id = m
+            .creer_point(
+                ALICE,
+                BrouillonPoint::nouveau(
+                    "Un banc sous le tilleul ?",
+                    "Question consultative.",
+                    GenrePoint::Question {
+                        options: vec!["Oui".into(), "Non".into()],
+                        cloture: maintenant_ms() + 7 * JOUR,
+                    },
+                ),
+            )
+            .unwrap();
+        if !m.est_contact(ALICE, BOB) {
+            m.rencontrer(ALICE, BOB).unwrap();
+        }
+        for (p, choix) in [(BOB, 0), (DAVID, 0), (HUGO, 1)] {
+            m.scanner_point_de(p, ALICE, &id).unwrap();
+            m.voter_point(p, &id, choix).unwrap();
+        }
+        assert!(m.voter_point(BOB, &id, 1).is_err(), "once");
+        m.tour_de_synchro();
+        let v = m.votes_point(ALICE, &id).unwrap();
+        assert_eq!(v.voix, vec![2, 1]);
+        assert_eq!(v.votants, 3);
+        assert!(v.votants_connus >= 1, "Bob is Alice's contact");
+        assert!(v.votants_connus < v.votants);
     }
 }

@@ -114,6 +114,19 @@ enum Commande {
         #[arg(long, default_value_t = 30)]
         intervalle: u64,
     },
+    /// Runs a community mailbox for Tilo points (relay mode, no account): it keeps the public
+    /// state of the points that list `url` and sealed envelopes about them, at most 7 days.
+    /// Prints the announcement to serve at `<url>/.well-known/tilo-boite.json`.
+    Boite {
+        /// The https URL points list as their mailbox, e.g. https://boite.example.ch
+        #[arg(long)]
+        url: String,
+        /// Proof of work required on deposits (leading zero bits).
+        #[arg(long, default_value_t = noyau::limites::ENVELOPPE_TRAVAIL_BITS)]
+        travail: u32,
+    },
+    /// Remembers the network address of a community mailbox (from its announcement).
+    ConnaitreBoite { url: String, adresse: String },
 }
 
 #[tokio::main]
@@ -152,6 +165,17 @@ async fn main() -> Result<()> {
         }
         return servir(compte, &cli.dossier, mode, cli.port, *intervalle).await;
     }
+    if let Commande::Boite { url, travail } = &cli.commande {
+        let boite = noeud::BoiteCommunautaire::demarrer(&cli.dossier, url, *travail, mode, cli.port).await?;
+        boite.attendre_en_ligne(Duration::from_secs(10)).await;
+        println!("Mailbox running. Serve this at {url}{}:\n", noyau::boite::CHEMIN_ANNONCE);
+        println!("{}", boite.annonce()?.json());
+        loop {
+            tokio::time::sleep(Duration::from_secs(300)).await;
+            let (points, enveloppes) = boite.etat()?;
+            println!("{points} point(s) served, {enveloppes} envelope(s) waiting");
+        }
+    }
     let stockage = ouvrir_stockage(&cli.dossier)?;
 
     if let Commande::Creer { nom, lat, lon } = &cli.commande {
@@ -167,7 +191,11 @@ async fn main() -> Result<()> {
     let mut compte = Compte::ouvrir(stockage)?;
 
     match cli.commande {
-        Commande::Creer { .. } => unreachable!(),
+        Commande::Creer { .. } | Commande::Boite { .. } => unreachable!(),
+        Commande::ConnaitreBoite { url, adresse } => {
+            compte.definir_boite(&url, Some(&adresse))?;
+            println!("Mailbox {url} known.");
+        }
         Commande::Ajouter { invitation } => {
             let contact = compte.ajouter_contact(&invitation)?;
             println!("Contact added: {} (zone {})", contact.nom, contact.zone);

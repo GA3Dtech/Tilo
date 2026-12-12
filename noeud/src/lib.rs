@@ -25,7 +25,9 @@ use noyau::{
 };
 use serde::{Deserialize, Serialize};
 
+mod boite;
 mod rencontre;
+pub use boite::{ALPN_BOITE, BoiteCommunautaire, VisiteBoite};
 pub use rencontre::{ALPN_RENCONTRE, RencontreEntrante, RencontreSortante};
 
 pub const ALPN: &[u8] = b"tilo/sync/2";
@@ -256,6 +258,10 @@ impl Noeud {
                 self.noter(false, format!("{}: no network address", contact.nom));
             }
         }
+        // Community mailboxes of my points and of my passage contacts' points.
+        if let Err(e) = self.echanger_avec_boites().await {
+            self.noter(false, format!("mailboxes: {e:#}"));
+        }
         Ok(total)
     }
 
@@ -419,8 +425,9 @@ impl Service {
     /// All the rules (proof, contacts, restricted) live in `noyau::synchro`.
     async fn traiter(&self, connexion: &Connection, reception: &mut RecvStream) -> Result<Reponse> {
         let demande: Demande = postcard::from_bytes(&lire(reception).await?)?;
-        let compte = verrou(&self.compte)?;
-        Ok(compte.repondre(&demande, self.moi_reseau.as_bytes(), connexion.remote_id().as_bytes()))
+        let mut compte = verrou(&self.compte)?;
+        // Also takes the sealed envelopes the requester hands over (passage contacts, two hops).
+        Ok(compte.servir(&demande, self.moi_reseau.as_bytes(), connexion.remote_id().as_bytes()))
     }
 }
 

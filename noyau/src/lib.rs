@@ -7,6 +7,7 @@
 //! The real transport (Iroh) lives in the `noeud` crate, the simulation in `simulation`.
 
 pub mod appareils;
+pub mod boite;
 pub mod attestations;
 pub mod canaux;
 pub mod carte;
@@ -27,6 +28,7 @@ pub mod limites;
 pub mod media;
 pub mod messages;
 pub mod mots;
+pub mod passage;
 pub mod pilotage;
 pub mod points;
 pub mod points_compte;
@@ -35,13 +37,16 @@ pub mod post;
 pub mod publications;
 pub mod rencontre;
 pub mod reseau;
+pub mod retour;
 pub mod sauvegarde;
 pub mod score;
+pub mod seance;
 #[cfg(feature = "sqlite")]
 pub mod stockage;
 pub mod synchro;
 
 pub use appareils::{AppareilsSignes, Collecte, Instantane};
+pub use boite::{AnnonceBoite, Boite, DemandeBoite, Releve, ReponseBoite};
 pub use attestations::Attestations;
 pub use canaux::{Canal, Vitrine};
 pub use carte::{CarteSignataire, LienSignataire};
@@ -56,6 +61,7 @@ pub use jury::{Choix, Decision, Motif};
 pub use langue::Langue;
 pub use media::{Media, TypeMedia};
 pub use messages::{Conversation, MessageDirect};
+pub use passage::{ContactPassage, MessagePassage, Recu, VotesPoint};
 pub use pilotage::{ClientPilote, Commande, DemandeLiaison, Droits, OrdreSigne, ReponsePilote};
 pub use points::{
     BrouillonPoint, FormatQr, GenreLieu, GenrePoint, IdPoint, MotifRetrait, Point, PointPartage, QuoiRecherche,
@@ -70,6 +76,7 @@ pub use post::{
 pub use publications::{Bulletin, DroitAvance, Resultats};
 pub use rencontre::{DemiRencontre, InvitationDurable, InvitationEphemere, Rencontre};
 pub use reseau::{LienReseau, NoeudReseau, Reseau};
+pub use retour::{Enveloppe, GenreRetour, Retour};
 pub use sauvegarde::Resume as ResumeSauvegarde;
 pub use score::{Action, Palier, Sanction, Score, ScoreObserve};
 #[cfg(feature = "sqlite")]

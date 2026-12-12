@@ -53,6 +53,9 @@ pub struct Instantane {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Collecte {
     pub reponses: Vec<(CleAuteur, Reponse)>,
+    /// Sealed envelopes for me the node received (from carriers or a mailbox): the phone
+    /// opens them itself.
+    pub enveloppes: Vec<crate::Enveloppe>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -265,6 +268,7 @@ impl Compte {
                     appareils: self.appareils_de(&contact.cle)?,
                     resultats: self.resultats_recus_de(&contact.cle)?,
                     rencontres: contact.rencontre.clone().into_iter().collect(),
+                    enveloppes: vec![],
                     attestations: self.attestations_de(&contact.cle)?.map(|(a, _)| a),
                     attestations_tiers: vec![],
                     decisions: std::mem::take(&mut decisions),
@@ -274,7 +278,10 @@ impl Compte {
                 },
             ));
         }
-        Ok(Collecte { reponses })
+        Ok(Collecte {
+            reponses,
+            enveloppes: self.enveloppes_recues()?,
+        })
     }
 
     /// Integrates what my node collected. Each response is verified as in a normal sync.
@@ -287,10 +294,12 @@ impl Compte {
                 total.rejetes += b.rejetes;
                 total.messages += b.messages;
                 total.bulletins += b.bulletins;
+                total.enveloppes += b.enveloppes;
                 total.rejetes_palier += b.rejetes_palier;
                 total.decisions += b.decisions;
             }
         }
+        total.enveloppes += self.recevoir_enveloppes(collecte.enveloppes, None)?.len();
         Ok(total)
     }
 

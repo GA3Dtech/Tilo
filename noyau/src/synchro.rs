@@ -40,6 +40,9 @@ pub struct Demande {
     pub connus: Vec<String>,
     /// Timestamp of the last direct message received from this author.
     pub messages_depuis: u64,
+    /// Sealed envelopes the requester hands over (points-tilo.md §7): for the server's owner,
+    /// or for one of its contacts (two-hop carriage). Bounded by `SYNCHRO_ENVELOPPES_MAX`.
+    pub enveloppes: Vec<crate::Enveloppe>,
     /// Hash of the author's evidence bundle I hold (zero if none): resent only if it changed.
     pub attestations_connues: [u8; 32],
     /// Bundles I would like from the author's device: people around the author (2 hops),
@@ -74,6 +77,8 @@ pub enum Reponse {
         /// The meeting signed by the author and the requester, if any: completes the
         /// requester's half after a two-scan meeting without network.
         rencontres: Vec<crate::Rencontre>,
+        /// Sealed envelopes for the requester that the author carries or wrote.
+        enveloppes: Vec<crate::Enveloppe>,
         /// The author's evidence bundle, if the requester's copy is outdated (P0-5).
         attestations: Option<Attestations>,
         /// Bundles of other people: root authors of relayed advanced publications, and the
@@ -139,6 +144,10 @@ pub trait Source {
     }
     /// Meetings signed by the owner and this requester (none by default).
     fn rencontres_pour(&self, _demandeur: &CleAuteur) -> Resultat<Vec<crate::Rencontre>> {
+        Ok(vec![])
+    }
+    /// Sealed envelopes for this requester (none by default).
+    fn enveloppes_pour(&self, _demandeur: &CleAuteur) -> Resultat<Vec<crate::Enveloppe>> {
         Ok(vec![])
     }
     /// The owner's signed device list (none by default).
@@ -231,6 +240,7 @@ fn repondre_ou_erreur(
         appareils: if muet { None } else { source.appareils()? },
         resultats: if muet { vec![] } else { source.resultats_pour(&demande.demandeur)? },
         rencontres: if muet { vec![] } else { source.rencontres_pour(&demande.demandeur)? },
+        enveloppes: if muet { vec![] } else { source.enveloppes_pour(&demande.demandeur)? },
         attestations: if muet {
             None
         } else {

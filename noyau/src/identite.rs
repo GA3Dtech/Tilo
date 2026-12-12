@@ -46,8 +46,20 @@ pub mod contexte {
     pub const POINT: &str = "tilo/point/1";
     /// Withdrawal of a point (sold, found, withdrawn), signed by its author.
     pub const POINT_RETRAIT: &str = "tilo/point-retrait/1";
+    /// A reply from a scanner to a point's author, or a passage message (`retour::ContenuRetour`).
+    pub const POINT_RETOUR: &str = "tilo/point-retour/1";
+    /// Proof that the recipient collects its envelopes from a community mailbox.
+    pub const BOITE: &str = "tilo/boite/1";
+    /// An assembly session (`seance::ContenuSeance`), signed by its organiser.
+    pub const SEANCE: &str = "tilo/seance/1";
+    /// A presence token (session id, window), signed by the session's fresh key.
+    pub const PRESENCE: &str = "tilo/presence/1";
+    /// An assembly ballot carrying a presence token (`seance::ContenuBulletinSeance`).
+    pub const BULLETIN_2: &str = "tilo/bulletin/2";
+    /// The signed result of an assembly session (counts, ballot fingerprints, headcount).
+    pub const RESULTAT_SEANCE: &str = "tilo/resultat-seance/1";
 
-    pub const TOUS: [&str; 17] = [
+    pub const TOUS: [&str; 23] = [
         POST,
         MANIFESTE,
         PARRAINAGE,
@@ -62,6 +74,12 @@ pub mod contexte {
         INVITATION_DURABLE,
         POINT,
         POINT_RETRAIT,
+        POINT_RETOUR,
+        BOITE,
+        SEANCE,
+        PRESENCE,
+        BULLETIN_2,
+        RESULTAT_SEANCE,
         SIGNALEMENT,
         VERDICT,
         CONTESTATION,

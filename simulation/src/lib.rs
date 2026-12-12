@@ -9,6 +9,7 @@
 //! reporter, a jury drawn around the author receives the case by sealed mail over the normal
 //! sync, and the decision travels back the same way.
 
+mod assemblee;
 mod avance;
 mod jury;
 mod ordinateur;
@@ -214,8 +215,13 @@ pub struct Monde {
     pub sauvegardes: Vec<Option<(Vec<u8>, u64)>>,
     /// The computer's browser (a single page open in the demo).
     pub navigateur: Navigateur,
+    /// The neighbourhood's community mailbox for Tilo points (run by the community relay).
+    pub boite_quartier: noyau::Boite,
+    /// The assembly in progress (rotating presence QR), if any.
+    pub assemblee: Option<assemblee::Assemblee>,
 }
 
+pub use assemblee::{Assemblee, VueAssemblee};
 pub use avance::{VueGenre, VueReponse, VueVotation};
 
 /// Fixed indices of the demo world.
@@ -252,6 +258,9 @@ impl Monde {
             photo_exemple: None,
             sauvegardes: vec![],
             navigateur: Navigateur::nouveau(),
+            boite_quartier: noyau::Boite::nouvelle(points::BOITE_QUARTIER, noyau::limites::ENVELOPPE_TRAVAIL_BITS)
+                .expect("valid mailbox URL"),
+            assemblee: None,
         };
         let gens = [
             ("Alice", "Alice Martin", true, "Lausanne", 46.5197, 6.6323),
@@ -955,6 +964,7 @@ impl Monde {
         self.synchro_hebergements();
         self.synchro_contacts();
         self.synchro_points();
+        self.synchro_boite();
         self.synchro_sujets();
         self.expirations();
         self.annoncer_decisions();
@@ -1048,17 +1058,18 @@ impl Monde {
     }
 
     fn reponse_de(
-        &self,
+        &mut self,
         serveur: usize,
         auteur: &noyau::CleAuteur,
         demande: &noyau::Demande,
         client: usize,
     ) -> Option<noyau::Reponse> {
-        let app = &self.appareils[serveur];
-        let source: &dyn Source = match &app.compte {
-            Some(compte) => compte,
-            None => app.hebergements.iter().find(|h| h.proprietaire == *auteur)?,
-        };
+        let app = &mut self.appareils[serveur];
+        // An account also takes the sealed envelopes the requester hands over (two hops).
+        if let Some(compte) = app.compte.as_mut() {
+            return Some(compte.servir(demande, &contexte(serveur), &contexte(client)));
+        }
+        let source: &dyn Source = app.hebergements.iter().find(|h| h.proprietaire == *auteur)?;
         Some(synchro::repondre(
             source,
             demande,
@@ -1131,6 +1142,17 @@ impl Monde {
                                 de(&self.prenom(auteur))
                             );
                             self.noter(GenreEvenement::Reception, texte);
+                        }
+                        if bilan.enveloppes > 0 {
+                            let texte = format!(
+                                "{} reçoit {} scellée{} portée{} par {} (contact commun : elle ne peut pas la lire).",
+                                self.prenom(lecteur),
+                                pluriel(bilan.enveloppes, "enveloppe", "enveloppes"),
+                                if bilan.enveloppes > 1 { "s" } else { "" },
+                                if bilan.enveloppes > 1 { "s" } else { "" },
+                                self.prenom(auteur)
+                            );
+                            self.noter(GenreEvenement::Message, texte);
                         }
                         if bilan.messages > 0 {
                             self.transferts.push(Transfert {
@@ -1580,6 +1602,7 @@ fn formater_confiance(c: &noyau::Confiance) -> String {
         Lien::ViaSujet(s) => format!("Inconnu·e · via #{s}{parrains}"),
         Lien::ViaQuartier => format!("Voisin·e · via « Autour de moi »{parrains}"),
         Lien::ViaPoint(t) => format!("Inconnu·e · via le point « {t} »{parrains}"),
+        Lien::Passage { .. } => "Contact de passage : vous ne connaissez pas cette personne".into(),
         Lien::Inconnu => "Inconnu·e".into(),
     }
 }

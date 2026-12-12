@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `avec_compte`, `id_de`, `lieu_depuis`, `nom_genre`, `nom_lieu`, `nom_motif`, `vue_carte`, `vue_point`
@@ -33,26 +34,27 @@ Future<List<DroitPointVue>> droitsPoints() =>
 
 /// Creates and signs a point. `genre`: "vente", "don", "pret", "perdu", "trouve",
 /// "vitrine", "lieu" (with `lieu`) or "question" (with `options` and `jours`).
-Future<PointVue> creerPoint(
-        {required String genre,
-        required String titre,
-        required String texte,
-        int? prixCentimes,
-        required bool animal,
-        String? horaires,
-        String? lieu,
-        required List<String> options,
-        required int jours}) =>
-    RustLib.instance.api.crateApiPointsCreerPoint(
-        genre: genre,
-        titre: titre,
-        texte: texte,
-        prixCentimes: prixCentimes,
-        animal: animal,
-        horaires: horaires,
-        lieu: lieu,
-        options: options,
-        jours: jours);
+Future<PointVue> creerPoint({
+  required String genre,
+  required String titre,
+  required String texte,
+  int? prixCentimes,
+  required bool animal,
+  String? horaires,
+  String? lieu,
+  required List<String> options,
+  required int jours,
+}) => RustLib.instance.api.crateApiPointsCreerPoint(
+  genre: genre,
+  titre: titre,
+  texte: texte,
+  prixCentimes: prixCentimes,
+  animal: animal,
+  horaires: horaires,
+  lieu: lieu,
+  options: options,
+  jours: jours,
+);
 
 /// Renews one of my points for a full lifetime (counts in the weekly quota).
 Future<void> renouvelerPoint({required String id}) =>
@@ -67,16 +69,22 @@ Future<void> publierDansPoint({required String id, required String texte}) =>
     RustLib.instance.api.crateApiPointsPublierDansPoint(id: id, texte: texte);
 
 /// The code to print for one of my points: `format` is "autocollant", "a6", "affiche" or "ecran".
-Future<ImpressionVue> imprimerPoint(
-        {required String id, required String format}) =>
-    RustLib.instance.api.crateApiPointsImprimerPoint(id: id, format: format);
+Future<ImpressionVue> imprimerPoint({
+  required String id,
+  required String format,
+}) => RustLib.instance.api.crateApiPointsImprimerPoint(id: id, format: format);
 
 /// Records the `.well-known/tilo.json` fetched by the app for a point's claimed domain.
 /// Returns whether the key is listed (and not revoked).
-Future<bool> enregistrerVerification(
-        {required String domaine, required String cle, required String json}) =>
-    RustLib.instance.api.crateApiPointsEnregistrerVerification(
-        domaine: domaine, cle: cle, json: json);
+Future<bool> enregistrerVerification({
+  required String domaine,
+  required String cle,
+  required String json,
+}) => RustLib.instance.api.crateApiPointsEnregistrerVerification(
+  domaine: domaine,
+  cle: cle,
+  json: json,
+);
 
 /// Where to fetch a domain's keys (https only).
 String urlTiloJson({required String domaine}) =>
@@ -386,10 +394,7 @@ class ScanVue {
   final PointVue point;
   final CarteVue carte;
 
-  const ScanVue({
-    required this.point,
-    required this.carte,
-  });
+  const ScanVue({required this.point, required this.carte});
 
   @override
   int get hashCode => point.hashCode ^ carte.hashCode;

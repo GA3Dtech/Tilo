@@ -97,7 +97,11 @@ Votations are not relayable and cannot be edited: the question is for the group 
 
 - Only a 5 km zone is stored for location; exact position only for chosen family, revocable.
 - Restricting someone makes your posts vanish from their device, relays included.
-- Direct messages never pass through a community relay.
+- Direct messages between contacts never pass through a community relay; first contacts from a
+  public point may, sealed (only the point's author can open them; the relay sees the recipient
+  key, the point, the size and the time). These *passage contacts* are labelled as strangers,
+  limited to 10 short messages a week each way, and erased after 30 days unless the two people
+  meet in person.
 - A linked computer stores nothing; every action is a signed command executed by the phone.
 
 ## 6. Out of scope (on purpose)

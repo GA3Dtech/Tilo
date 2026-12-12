@@ -51,6 +51,9 @@ pub enum Lien {
     ViaQuartier,
     /// Not a contact: published in the channel of a Tilo point I follow (its title).
     ViaPoint(String),
+    /// Passage contact (`passage.rs`): a stranger I exchange with about this point. Nobody I
+    /// know vouches for them; it expires unless we meet.
+    Passage { point: crate::IdPoint },
     Inconnu,
 }
 
@@ -77,6 +80,8 @@ pub struct Bilan {
     pub rejetes_palier: usize,
     /// New jury decisions received.
     pub decisions: usize,
+    /// Sealed envelopes opened (passage messages, votes on my points).
+    pub enveloppes: usize,
 }
 
 impl Compte {
@@ -691,6 +696,7 @@ impl Compte {
             }
         }
         supprimes += self.purger_points()?;
+        supprimes += self.purger_passages()?;
         Ok(supprimes)
     }
 
@@ -733,6 +739,7 @@ impl Compte {
             auteur,
             connus,
             messages_depuis: self.dernier_message_de(&auteur)?,
+            enveloppes: self.enveloppes_a_deposer()?,
             attestations_connues: self.empreinte_attestations(&auteur)?,
             attestations_de: self.attestations_a_demander(&auteur)?,
             decisions_connues: self.decisions_connues()?,
@@ -743,6 +750,16 @@ impl Compte {
 
     pub fn repondre(&self, demande: &Demande, contexte_moi: &[u8], contexte_demandeur: &[u8]) -> Reponse {
         synchro::repondre(self, demande, contexte_moi, contexte_demandeur)
+    }
+
+    /// Like `repondre`, and also takes the sealed envelopes the requester hands over (to open
+    /// them, or to carry them to one of my contacts). Transports call this one.
+    pub fn servir(&mut self, demande: &Demande, contexte_moi: &[u8], contexte_demandeur: &[u8]) -> Reponse {
+        let reponse = self.repondre(demande, contexte_moi, contexte_demandeur);
+        if matches!(reponse, Reponse::Contenu { .. }) {
+            let _ = self.deposer_enveloppes(&demande.demandeur, demande.enveloppes.clone());
+        }
+        reponse
     }
 
     /// Integrates the response from the device that serves `auteur`. Everything is verified.
@@ -764,6 +781,7 @@ impl Compte {
             contestations,
             courrier,
             refus,
+            enveloppes,
         ) = match reponse {
             Reponse::Contenu {
                 manifeste,
@@ -781,6 +799,7 @@ impl Compte {
                 contestations,
                 courrier,
                 refus,
+                enveloppes,
             } => (
                 manifeste,
                 posts,
@@ -797,6 +816,7 @@ impl Compte {
                 contestations,
                 courrier,
                 refus,
+                enveloppes,
             ),
             Reponse::Refus(raison) => return Err(Erreur::Refus(raison)),
         };
@@ -818,6 +838,7 @@ impl Compte {
                 || resultats.len() > SYNCHRO_RESULTATS_MAX
                 || parrainages.len() > SYNCHRO_PARRAINAGES_MAX
                 || rencontres.len() > SYNCHRO_RENCONTRES_MAX
+                || enveloppes.len() > SYNCHRO_ENVELOPPES_MAX
                 || attestations_tiers.len() > SYNCHRO_ATTESTATIONS_TIERS_MAX
                 || decisions.len() > SYNCHRO_DECISIONS_MAX
                 || contestations.len() > SYNCHRO_DECISIONS_MAX
@@ -934,6 +955,7 @@ impl Compte {
         // After the posts: a ballot is kept only if its votation is known.
         bilan.bulletins = self.recevoir_bulletins(&auteur, bulletins)?;
         self.recevoir_resultats(&auteur, resultats)?;
+        bilan.enveloppes = self.recevoir_enveloppes(enveloppes, Some(auteur))?.len();
         self.entretenir_jury()?;
         Ok(bilan)
     }
@@ -1061,6 +1083,10 @@ impl Source for Compte {
 
     fn resultats_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::publications::ResultatSigne>> {
         Compte::resultats_pour(self, demandeur)
+    }
+
+    fn enveloppes_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::Enveloppe>> {
+        Compte::enveloppes_pour(self, demandeur)
     }
 
     fn rencontres_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::Rencontre>> {
