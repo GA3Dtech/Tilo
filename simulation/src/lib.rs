@@ -214,6 +214,8 @@ pub struct Monde {
     pub sauvegardes: Vec<Option<(Vec<u8>, u64)>>,
     /// The computer's browser (a single page open in the demo).
     pub navigateur: Navigateur,
+    /// The neighbourhood's community mailbox for Tilo points (run by the community relay).
+    pub boite_quartier: noyau::Boite,
 }
 
 pub use avance::{VueGenre, VueReponse, VueVotation};
@@ -252,6 +254,8 @@ impl Monde {
             photo_exemple: None,
             sauvegardes: vec![],
             navigateur: Navigateur::nouveau(),
+            boite_quartier: noyau::Boite::nouvelle(points::BOITE_QUARTIER, noyau::limites::ENVELOPPE_TRAVAIL_BITS)
+                .expect("valid mailbox URL"),
         };
         let gens = [
             ("Alice", "Alice Martin", true, "Lausanne", 46.5197, 6.6323),
@@ -955,6 +959,7 @@ impl Monde {
         self.synchro_hebergements();
         self.synchro_contacts();
         self.synchro_points();
+        self.synchro_boite();
         self.synchro_sujets();
         self.expirations();
         self.annoncer_decisions();
@@ -1132,6 +1137,17 @@ impl Monde {
                                 de(&self.prenom(auteur))
                             );
                             self.noter(GenreEvenement::Reception, texte);
+                        }
+                        if bilan.enveloppes > 0 {
+                            let texte = format!(
+                                "{} reçoit {} scellée{} portée{} par {} (contact commun : elle ne peut pas la lire).",
+                                self.prenom(lecteur),
+                                pluriel(bilan.enveloppes, "enveloppe", "enveloppes"),
+                                if bilan.enveloppes > 1 { "s" } else { "" },
+                                if bilan.enveloppes > 1 { "s" } else { "" },
+                                self.prenom(auteur)
+                            );
+                            self.noter(GenreEvenement::Message, texte);
                         }
                         if bilan.messages > 0 {
                             self.transferts.push(Transfert {
