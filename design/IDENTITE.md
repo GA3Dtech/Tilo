@@ -1,5 +1,7 @@
 # Tilo's visual identity
 
+![Board: logo, icon, palette, street by day and by evening, inside a shop, houses of the app](planche.png)
+
 Two images carry Tilo: **a linden tree**, majestic and calm, and **an arcaded market street**
 of a Swiss old town (Bern, Murten, Thun, Aarberg). The tree is the brand; the street is the
 world you walk through in the app.
