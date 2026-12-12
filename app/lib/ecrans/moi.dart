@@ -4,6 +4,7 @@ import '../i18n.dart';
 import '../theme.dart';
 import '../src/rust/api/reseau.dart';
 import 'journal.dart';
+import 'jury.dart';
 import 'noeud_perso.dart';
 import 'sauvegarde.dart';
 import 'score.dart';
@@ -25,6 +26,7 @@ class _MoiState extends State<Moi> {
   List<DroitVue> _droits = [];
   List<PalierVue> _paliers = [];
   List<String> _parrains = [];
+  int _aJuger = 0;
 
   @override
   void initState() {
@@ -38,6 +40,8 @@ class _MoiState extends State<Moi> {
     final droits = await droitsAvances();
     final liste = await paliers();
     final parrains = await mesParrains();
+    final aJuger =
+        (await dossiersAJuger()).where((d) => d.monChoix == null).length;
     if (mounted) {
       setState(() {
         _pause = pause;
@@ -45,6 +49,7 @@ class _MoiState extends State<Moi> {
         _droits = droits;
         _paliers = liste;
         _parrains = parrains;
+        _aJuger = aJuger;
       });
     }
   }
@@ -91,6 +96,19 @@ class _MoiState extends State<Moi> {
               subtitle: Text(_parrains.isEmpty
                   ? t('Personne ne s\'est encore porté garant de vous. Demandez à un proche rencontré en vrai de vous parrainer, puis scannez son code dans l\'onglet Réseau.')
                   : _parrains.join(', ')),
+            ),
+            ListTile(
+              leading: const Icon(Icons.gavel_outlined),
+              title: Text(t('Jury')),
+              subtitle: Text(_aJuger > 0
+                  ? tf('{0} dossier(s) à juger', [_aJuger])
+                  : t('Dossiers à juger et décisions sur vos posts')),
+              trailing: _aJuger > 0
+                  ? Badge(label: Text('$_aJuger'))
+                  : const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const EcranJury()))
+                  .then((_) => _charger()),
             ),
             const Divider(),
             SwitchListTile(

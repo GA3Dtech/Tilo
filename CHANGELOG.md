@@ -60,6 +60,37 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   the last 30 days) and by contacts still to file, sort by name or newest first; **private
   hashtags** on Pro and Acquaintance contacts (`#plombier`), stored on my devices only and never
   sent to anyone (`noyau/src/etiquettes.rs`). App and demo.
+- **Tiers are verified by the receivers** (P0-5, `docs/design/score-verifiable.md`): every
+  author hands their contacts an evidence bundle (`Attestations`: their signed meetings, at most
+  64, and sponsorships received, at most 32, ≤ 24 KiB); each receiver computes the author's
+  *observed* score from evidence anchored on its own contacts met in person (meetings +6 / +2,
+  sponsorships +10 / +3 with the P0-2 caps, seniority, activity it saw itself, −25 / −10 / −5 for
+  jury decisions; `Compte::score_observe`). `Compte::integrer` (and topic channels) refuse an
+  advanced publication whose root author's observed tier or weekly quota does not allow it, one
+  signed more than 10 minutes ahead, and every post of an author under an observed block;
+  refusals count in `Bilan.rejetes` (`Bilan.rejetes_palier` for tier and quota) and the author
+  is told ("not accepted by N contacts"). Relays carry the root author's bundle; a requester may
+  ask for bundles of people two meetings away. The local score is for the person's own screen.
+- **Moderation by a random jury** (P1-1, `docs/design/jury.md`), in the core: a report hides the
+  post for the reporter only; the reporter's device draws 5 jurors (3 at 3 hops or with few
+  people; none below 3) at two meetings from the author, seeded by the post, excluding the
+  author's met contacts, its sponsorship circle and the reporter's sponsors and sponsees; it sends
+  them the signed report by **sealed mail** (X25519 + ChaCha20-Poly1305) routed along signed
+  meetings, never through the author, carried by the sync (8 envelopes per contact per day);
+  silent jurors are replaced after 72 h, cases close "not judged" after 7 days; the decision
+  (case, signed verdicts, majority) is published after a random delay, verified by every device
+  and applied (post removed everywhere, or hidden until edited). The reporter is never named.
+  An author can contest a decision that left out eligible people. New signature contexts
+  `tilo/signalement/1`, `tilo/verdict/1`, `tilo/contestation/1`. The simulation's sponsor vote is
+  gone: the simulation, the demo and its guided tour run on the core jury; the app can report a
+  post and has a Jury screen (cases to judge, decisions about my posts).
+- **Incompatible wire change (P0-5, P1-1)**: `Demande` gains `attestations_connues`,
+  `attestations_de`, `decisions_connues`, `refuses`, `courrier_recu`; `Reponse::Contenu` gains
+  `attestations`, `attestations_tiers`, `decisions`, `contestations`, `courrier`, `refus`;
+  `PublicationSujet` gains `attestations`. Network protocols bumped to `tilo/sync/2` and
+  `tilo/noeud-perso/2`. Storage: no schema change (bundles, decisions, cases and mail live in
+  settings); the personal node keeps the bundles and decisions it fetched. Advanced
+  publications from authors your device has no evidence about are now refused.
 - **Incompatible change (proof of meeting)**: invitations (`inv1` refused, `rdv1` / `rdm1` /
   `inv2` added), sponsorships (`tilo/parrainage/2` with the meeting) and the sync response (new
   field `rencontres`) change format; SQLite schema 5 adds the meeting of each contact. Contacts are
@@ -67,6 +98,10 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   our meeting*); they stay in groups and feeds but cannot be sponsored and earn no points. Stored
   and received sponsorships are dropped and must be given again after a signed meeting. Backups
   from before are still read (contacts kept as "to confirm", sponsorships dropped).
+- **Publishing on GitHub Pages** (`docs/PUBLICATION.md`): the demo at `ga3dtech.github.io/Tilo/`,
+  the point viewer at `/Tilo/p/` (workflow `pages.yml`), the root site with `assetlinks.json` for
+  App Links prepared in `deploiement/`; release APKs are signed with a key kept outside the
+  repository (`app/android/creer_cle_publication.sh`), falling back to the debug key.
 - **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
   protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
   `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new

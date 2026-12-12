@@ -107,7 +107,7 @@ fn cle_fil(cle: &CleAuteur) -> String {
 }
 
 impl Compte {
-    fn lire<T: serde::de::DeserializeOwned + Default>(&self, cle: &str) -> Resultat<T> {
+    fn lire_passage<T: serde::de::DeserializeOwned + Default>(&self, cle: &str) -> Resultat<T> {
         Ok(self
             .depot
             .reglage(cle)?
@@ -115,7 +115,7 @@ impl Compte {
             .unwrap_or_default())
     }
 
-    fn ecrire<T: Serialize>(&mut self, cle: &str, valeur: &T) -> Resultat<()> {
+    fn ecrire_passage_reglage<T: Serialize>(&mut self, cle: &str, valeur: &T) -> Resultat<()> {
         self.depot.definir_reglage(cle, Some(&postcard::to_stdvec(valeur)?))
     }
 
@@ -153,7 +153,7 @@ impl Compte {
     }
 
     fn fil_brut(&self, cle: &CleAuteur) -> Resultat<Vec<Retour>> {
-        self.lire(&cle_fil(cle))
+        self.lire_passage(&cle_fil(cle))
     }
 
     /// The conversation with a passage contact, oldest first.
@@ -177,7 +177,7 @@ impl Compte {
         }
         fil.push(retour);
         fil.sort_by_key(|r| r.contenu.horodatage);
-        self.ecrire(&cle_fil(cle), &fil)?;
+        self.ecrire_passage_reglage(&cle_fil(cle), &fil)?;
         Ok(true)
     }
 
@@ -219,7 +219,7 @@ impl Compte {
             expire_le: maintenant + PASSAGE_DUREE_MS,
             connu_via: via,
         };
-        self.ecrire(&cle_passage(&cle), &passage)
+        self.ecrire_passage_reglage(&cle_passage(&cle), &passage)
     }
 
     /// Ends a passage contact at once and hides the key.
@@ -317,13 +317,13 @@ impl Compte {
         let auteur = connu.point().contenu.auteur;
         let retour = Retour::signer(&self.identite, *id, auteur, GenreRetour::Vote { choix }, maintenant_ms())?;
         let enveloppe = self.poster(&retour, &connu.point().contenu.boites)?;
-        self.ecrire(&format!("{PREFIXE_MON_VOTE}{}", id.hex()), &Some(choix))?;
+        self.ecrire_passage_reglage(&format!("{PREFIXE_MON_VOTE}{}", id.hex()), &Some(choix))?;
         Ok(enveloppe)
     }
 
     /// My vote on someone else's place question, if I voted.
     pub fn mon_vote_point(&self, id: &IdPoint) -> Resultat<Option<u8>> {
-        self.lire(&format!("{PREFIXE_MON_VOTE}{}", id.hex()))
+        self.lire_passage(&format!("{PREFIXE_MON_VOTE}{}", id.hex()))
     }
 
     /// Writes to a passage contact (both sides), within the weekly limit.
@@ -362,7 +362,7 @@ impl Compte {
             return Err(refus("trop d'envois en attente : synchronisez d'abord"));
         }
         sortantes.push(enveloppe.clone());
-        self.ecrire(REGLAGE_SORTANTES, &sortantes)?;
+        self.ecrire_passage_reglage(REGLAGE_SORTANTES, &sortantes)?;
         Ok(enveloppe)
     }
 
@@ -371,7 +371,7 @@ impl Compte {
     pub fn enveloppes_sortantes(&self) -> Resultat<Vec<Enveloppe>> {
         let maintenant = maintenant_ms();
         Ok(self
-            .lire::<Vec<Enveloppe>>(REGLAGE_SORTANTES)?
+            .lire_passage::<Vec<Enveloppe>>(REGLAGE_SORTANTES)?
             .into_iter()
             .filter(|e| e.expire_le > maintenant)
             .collect())
@@ -397,23 +397,23 @@ impl Compte {
             return Ok(None);
         }
         let empreinte = e.empreinte();
-        let mut vues: Vec<([u8; 32], u64)> = self.lire(REGLAGE_VUES)?;
+        let mut vues: Vec<([u8; 32], u64)> = self.lire_passage(REGLAGE_VUES)?;
         if vues.iter().any(|(v, _)| *v == empreinte) {
             return Ok(None);
         }
         let retour = e.ouvrir(&self.identite)?;
         // Kept raw too, so my personal node can hand it to my phone (`Collecte`).
-        let mut recues: Vec<Enveloppe> = self.lire(REGLAGE_RECUES)?;
+        let mut recues: Vec<Enveloppe> = self.lire_passage(REGLAGE_RECUES)?;
         recues.retain(|r| r.expire_le > maintenant);
         recues.push(e.clone());
         let surplus = recues.len().saturating_sub(ENVELOPPES_RECUES_MAX);
         recues.drain(..surplus);
-        self.ecrire(REGLAGE_RECUES, &recues)?;
+        self.ecrire_passage_reglage(REGLAGE_RECUES, &recues)?;
         vues.retain(|(_, expire)| *expire > maintenant);
         vues.push((empreinte, e.expire_le));
         let surplus = vues.len().saturating_sub(ENVELOPPES_VUES_MAX);
         vues.drain(..surplus);
-        self.ecrire(REGLAGE_VUES, &vues)?;
+        self.ecrire_passage_reglage(REGLAGE_VUES, &vues)?;
         let de = retour.contenu.de;
         if self.depot.liste(Liste::Masques)?.contains(&de) {
             return Ok(None);
@@ -432,12 +432,12 @@ impl Compte {
                     return Ok(None);
                 }
                 let cle = format!("{PREFIXE_VOTES}{}", point.hex());
-                let mut votes: Vec<Retour> = self.lire(&cle)?;
+                let mut votes: Vec<Retour> = self.lire_passage(&cle)?;
                 if votes.iter().any(|v| v.contenu.de == de) {
                     return Ok(None); // one vote per key, the first one counts
                 }
                 votes.push(retour);
-                self.ecrire(&cle, &votes)?;
+                self.ecrire_passage_reglage(&cle, &votes)?;
                 Ok(Some(Recu::Vote(point)))
             }
             GenreRetour::Contact { .. } | GenreRetour::Vu { .. } => {
@@ -452,13 +452,13 @@ impl Compte {
                 if vu {
                     let cle = format!("{PREFIXE_VUS}{}", point.hex());
                     let depuis = maintenant.saturating_sub(JOUR_MS);
-                    let mut jours: Vec<u64> = self.lire(&cle)?;
+                    let mut jours: Vec<u64> = self.lire_passage(&cle)?;
                     jours.retain(|t| *t > depuis);
                     if jours.len() >= VUS_PAR_JOUR_MAX {
                         return Ok(None);
                     }
                     jours.push(maintenant);
-                    self.ecrire(&cle, &jours)?;
+                    self.ecrire_passage_reglage(&cle, &jours)?;
                 }
                 if self.messages_semaine(&de, false)? >= PASSAGE_MESSAGES_SEMAINE {
                     return Ok(None);
@@ -489,7 +489,7 @@ impl Compte {
         if c.auteur != self.cle() {
             return Ok(None);
         }
-        let votes: Vec<Retour> = self.lire(&format!("{PREFIXE_VOTES}{}", id.hex()))?;
+        let votes: Vec<Retour> = self.lire_passage(&format!("{PREFIXE_VOTES}{}", id.hex()))?;
         let mut voix = vec![0; options.len()];
         let mut connus = 0;
         for v in &votes {
@@ -524,7 +524,7 @@ impl Compte {
     fn enveloppes_portees(&self) -> Resultat<Vec<(Enveloppe, CleAuteur)>> {
         let maintenant = maintenant_ms();
         Ok(self
-            .lire::<Vec<(Enveloppe, CleAuteur)>>(REGLAGE_PORTEES)?
+            .lire_passage::<Vec<(Enveloppe, CleAuteur)>>(REGLAGE_PORTEES)?
             .into_iter()
             .filter(|(e, _)| e.expire_le > maintenant)
             .collect())
@@ -567,7 +567,7 @@ impl Compte {
             portees.push((e, *de));
             pris += 1;
         }
-        self.ecrire(REGLAGE_PORTEES, &portees)?;
+        self.ecrire_passage_reglage(REGLAGE_PORTEES, &portees)?;
         Ok(pris)
     }
 
@@ -592,7 +592,7 @@ impl Compte {
     /// Raw envelopes for me received lately (my personal node hands them to my phone).
     pub(crate) fn enveloppes_recues(&self) -> Resultat<Vec<Enveloppe>> {
         let maintenant = maintenant_ms();
-        let mut recues: Vec<Enveloppe> = self.lire(REGLAGE_RECUES)?;
+        let mut recues: Vec<Enveloppe> = self.lire_passage(REGLAGE_RECUES)?;
         recues.retain(|e| e.expire_le > maintenant);
         recues.truncate(SYNCHRO_ENVELOPPES_MAX);
         Ok(recues)
@@ -616,12 +616,12 @@ impl Compte {
             }
         }
         let sortantes = self.enveloppes_sortantes()?;
-        self.ecrire(REGLAGE_SORTANTES, &sortantes)?;
+        self.ecrire_passage_reglage(REGLAGE_SORTANTES, &sortantes)?;
         let portees = self.enveloppes_portees()?;
-        self.ecrire(REGLAGE_PORTEES, &portees)?;
-        let mut vues: Vec<([u8; 32], u64)> = self.lire(REGLAGE_VUES)?;
+        self.ecrire_passage_reglage(REGLAGE_PORTEES, &portees)?;
+        let mut vues: Vec<([u8; 32], u64)> = self.lire_passage(REGLAGE_VUES)?;
         vues.retain(|(_, expire)| *expire > maintenant);
-        self.ecrire(REGLAGE_VUES, &vues)?;
+        self.ecrire_passage_reglage(REGLAGE_VUES, &vues)?;
         Ok(retires)
     }
 }

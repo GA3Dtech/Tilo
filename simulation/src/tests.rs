@@ -125,23 +125,32 @@ fn verifier(m: &Monde, titre: &str) {
                 "Bob, seulement la zone"
             );
         }
-        "Signaler, et les parrains tranchent" => {
+        "Signaler, et un jury tiré au sort tranche" => {
             assert!(a(m, EMMA, "Des tags sur l'abribus"), "the edited post comes back");
+            assert!(a(m, BOB, "Des tags sur l'abribus"));
             assert!(!a(m, EMMA, "Les jeunes de la gare"));
-            assert_eq!(m.dossiers[0].etat, EtatDossier::Modifie);
+            assert!(!a(m, BOB, "Les jeunes de la gare"), "hidden everywhere until edited");
+            let d = m.decisions_sur(DAVID);
+            assert_eq!(d.len(), 1);
+            assert!(matches!(d[0].issue, noyau::Choix::Modifier(_)));
             assert_eq!(m.score(DAVID).sanctions.len(), 1);
+            let jures: Vec<usize> = (0..NOMBRE)
+                .filter(|&p| !m.compte(p).dossiers_a_juger().unwrap_or_default().is_empty() || p == EMMA)
+                .collect();
+            assert!(!jures.contains(&BOB) && !jures.contains(&ALICE), "the author's contacts never judge");
+            assert_eq!(m.mes_signalements(EMMA).len(), 1);
         }
         "Un post déjà jugé n'est pas rejugé" => {
             assert!(!a(m, DAVID, "Les trottinettes"), "gone for David");
+            assert!(!a(m, BOB, "Les trottinettes"), "and for Bob");
             let v = m
                 .fil(EMMA, None)
                 .into_iter()
                 .find(|v| v.texte.starts_with("Les trottinettes"))
-                .expect("Emma sees it");
-            assert!(
-                v.signale_par_proche && !v.peut_relayer,
-                "Emma, proche de David, ne peut plus le relayer"
-            );
+                .expect("Emma still sees it: a report silences no one");
+            assert!(v.juge_acceptable);
+            assert_eq!(m.decisions_sur(CAROLE)[0].issue, noyau::Choix::Maintenir);
+            assert!(m.score(CAROLE).sanctions.is_empty());
         }
         "La rue centrale, et le temps fait le ménage" => {
             assert_eq!(
@@ -193,35 +202,6 @@ fn verifier(m: &Monde, titre: &str) {
         "Une photo, mais légère" => assert!(a(m, EMMA, "Le lac ce soir")),
         autre => panic!("step without verification: {autre}"),
     }
-}
-
-#[test]
-fn moderation_independante_et_en_cascade() {
-    let mut m = Monde::nouveau();
-    // Bob and David sponsor each other: Bob cannot judge David.
-    for (x, y) in [(ALICE, DAVID), (BOB, DAVID), (EMMA, DAVID), (EMMA, ALICE)] {
-        m.rencontrer(x, y).unwrap();
-    }
-    m.parrainer(BOB, DAVID).unwrap();
-    m.parrainer(DAVID, BOB).unwrap();
-    m.parrainer(ALICE, DAVID).unwrap();
-    m.publier(DAVID, "Insulte", None, true, Audience::tous()).unwrap();
-    m.avancer(MINUTE);
-    let id = m.post_qui_commence(EMMA, "Insulte").unwrap();
-    m.signaler(EMMA, &id, "Insultant").unwrap();
-    assert_eq!(
-        m.dossiers[0].parrains,
-        vec![ALICE],
-        "Bob excluded: conflict of interest"
-    );
-    m.voter(ALICE, 1, Vote::Retirer).unwrap();
-    assert_eq!(m.score(DAVID).sanctions[0].1, -SANCTION_RETRAIT);
-    assert_eq!(
-        m.score(BOB).sanctions[0].1,
-        -SANCTION_PARRAIN,
-        "guarantor held responsible too"
-    );
-    assert_eq!(m.score(ALICE).sanctions[0].1, -SANCTION_PARRAIN);
 }
 
 #[test]

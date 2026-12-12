@@ -185,14 +185,27 @@ impl Monde {
         }
     }
 
+    /// Simulation only: as if this person had a long history in the network, both on their
+    /// own screen (local score) and in everyone else's eyes (the observed score that decides
+    /// whether their advanced publications are accepted, P0-5).
+    pub fn donner_historique(&mut self, personne: usize, points: i64) {
+        let _ = self.compte_mut(personne).regler_points_simulation(points);
+        let cle = self.compte(personne).cle();
+        for autre in 0..self.personnes.len() {
+            if autre != personne {
+                let _ = self.compte_mut(autre).regler_historique_simulation(&cle, points);
+            }
+        }
+    }
+
     /// Gives the demo world some history: experienced members, several languages,
     /// and one publication of each advanced kind.
     pub(crate) fn ajouter_publications_avancees(&mut self) {
         use crate::qui::*;
         use noyau::Groupe;
-        let _ = self.compte_mut(ALICE).regler_points_simulation(150);
-        let _ = self.compte_mut(EMMA).regler_points_simulation(45);
-        let _ = self.compte_mut(DAVID).regler_points_simulation(320);
+        self.donner_historique(ALICE, 150);
+        self.donner_historique(EMMA, 45);
+        self.donner_historique(DAVID, 320);
         let _ = self.definir_langue(FARID, Langue::Allemand);
         let _ = self.definir_langue(GAELLE, Langue::Italien);
         let _ = self.definir_langue(DAVID, Langue::SuisseAllemand);

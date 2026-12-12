@@ -763,6 +763,7 @@ mod tests {
                     post: faux,
                     parrainages: vec![parrainage],
                     vitrine: false,
+                    attestations: None,
                 }],
             )
             .unwrap();

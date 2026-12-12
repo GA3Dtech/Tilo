@@ -313,26 +313,26 @@ pub const TEXTES: &[Entree] = &[
         "Alice y Hugo comparten su posición",
     ]),
     // Step 15
-    ("Signaler, et les parrains tranchent", [
-        "Segnalare, e i garanti decidono",
-        "Melden, und die Bürgen entscheiden",
-        "Mälde, und d Bürge entscheided",
-        "Report, and the sponsors decide",
-        "Denunciar, y los padrinos deciden",
+    ("Signaler, et un jury tiré au sort tranche", [
+        "Segnalare, e una giuria estratta a sorte decide",
+        "Melden, und eine ausgeloste Jury entscheidet",
+        "Mälde, und e usgloosti Jury entscheidet",
+        "Report, and a jury drawn by lot decides",
+        "Denunciar, y un jurado sorteado decide",
     ]),
-    ("David rencontre Emma et Bob, puis publie un message qui vise tout un groupe. Emma le signale : il est suspendu partout, et le dossier part chez les parrains de David, Alice et Bob. Ils demandent une modification : David perd 10 points d'expérience. Il reformule, et le post revient.", [
-        "David incontra Emma e Bob, poi pubblica un messaggio che prende di mira un intero gruppo. Emma lo segnala: viene sospeso ovunque, e il fascicolo passa ai garanti di David, Alice e Bob. Chiedono una modifica: David perde 10 punti esperienza. Riformula, e il post torna.",
-        "David trifft Emma und Bob und veröffentlicht dann eine Nachricht, die eine ganze Gruppe ins Visier nimmt. Emma meldet sie: Sie wird überall ausgesetzt, und der Fall geht an Davids Bürgen, Alice und Bob. Sie verlangen eine Änderung: David verliert 10 Erfahrungspunkte. Er formuliert um, und der Beitrag kommt zurück.",
-        "De David trifft d Emma und de Bob und veröffentlicht denn e Nachricht, wo e ganzi Gruppe aagaht. D Emma meldet si: Si wird überall usgsetzt, und de Fall gaht a d Bürge vom David, d Alice und de Bob. Si verlanged e Änderig: De David verliert 10 Erfahrigspünkt. Er formuliert um, und de Bitrag chunnt zrugg.",
-        "David meets Emma and Bob, then posts a message targeting a whole group. Emma reports it: it is suspended everywhere, and the case goes to David's sponsors, Alice and Bob. They ask for a change: David loses 10 experience points. He rewords it, and the post comes back.",
-        "David conoce a Emma y a Bob, y luego publica un mensaje que apunta a todo un grupo. Emma lo denuncia: queda suspendido en todas partes, y el caso pasa a los padrinos de David, Alice y Bob. Piden una modificación: David pierde 10 puntos de experiencia. Reformula, y la publicación vuelve.",
+    ("David rencontre Emma et Bob, puis publie un message qui vise tout un groupe. Emma le signale : le post disparaît pour elle seule, personne d'autre n'est censuré sur un simple signalement. Trois personnes tirées au sort à deux rencontres de David, sans lien avec lui ni avec Emma, reçoivent le dossier par courrier scellé, sans savoir qui a signalé. Elles demandent une modification : la décision circule, vérifiable par tous, et David perd 10 points. Il reformule, et le post revient.", [
+        "David incontra Emma e Bob, poi pubblica un messaggio che prende di mira un intero gruppo. Emma lo segnala: il post sparisce solo per lei, nessun altro viene censurato per una semplice segnalazione. Tre persone estratte a sorte a due incontri da David, senza legami né con lui né con Emma, ricevono il fascicolo per posta sigillata, senza sapere chi ha segnalato. Chiedono una modifica: la decisione circola, verificabile da tutti, e David perde 10 punti. Riformula, e il post torna.",
+        "David trifft Emma und Bob und veröffentlicht dann eine Nachricht, die eine ganze Gruppe ins Visier nimmt. Emma meldet sie: Der Beitrag verschwindet nur für sie, niemand sonst wird wegen einer einfachen Meldung zensiert. Drei Personen, ausgelost zwei Begegnungen von David entfernt, ohne Verbindung zu ihm oder zu Emma, erhalten den Fall per versiegelter Post, ohne zu wissen, wer gemeldet hat. Sie verlangen eine Änderung: Die Entscheidung verbreitet sich, für alle überprüfbar, und David verliert 10 Punkte. Er formuliert um, und der Beitrag kommt zurück.",
+        "De David trifft d Emma und de Bob und veröffentlicht denn e Nachricht, wo e ganzi Gruppe aagaht. D Emma meldet si: De Bitrag verschwindet nur für si, susch wird niemer wäge re eifache Meldig zensiert. Drü Persone, usgloost zwöi Begegnige vom David ewäg, ohni Verbindig zu ihm oder zur Emma, überchömed de Fall per versiglete Poscht, ohni z wüsse, wer gmeldet hät. Si verlanged e Änderig: D Entscheidig verbreitet sich, für alli überprüefbar, und de David verliert 10 Pünkt. Er formuliert um, und de Bitrag chunnt zrugg.",
+        "David meets Emma and Bob, then posts a message targeting a whole group. Emma reports it: the post disappears for her only, nobody else is censored on a mere report. Three people drawn by lot two meetings away from David, with no tie to him or to Emma, receive the case by sealed mail, without knowing who reported. They ask for a change: the decision travels, verifiable by everyone, and David loses 10 points. He rewords it, and the post comes back.",
+        "David conoce a Emma y a Bob, y luego publica un mensaje que apunta a todo un grupo. Emma lo denuncia: la publicación desaparece solo para ella, nadie más es censurado por una simple denuncia. Tres personas sorteadas a dos encuentros de David, sin vínculo con él ni con Emma, reciben el caso por correo sellado, sin saber quién denunció. Piden una modificación: la decisión circula, verificable por todos, y David pierde 10 puntos. Reformula, y la publicación vuelve.",
     ]),
-    ("Emma signale, les parrains votent", [
-        "Emma segnala, i garanti votano",
-        "Emma meldet, die Bürgen stimmen ab",
-        "D Emma meldet, d Bürge stimmed ab",
-        "Emma reports, the sponsors vote",
-        "Emma denuncia, los padrinos votan",
+    ("Emma signale, le jury tranche", [
+        "Emma segnala, la giuria decide",
+        "Emma meldet, die Jury entscheidet",
+        "D Emma meldet, d Jury entscheidet",
+        "Emma reports, the jury decides",
+        "Emma denuncia, el jurado decide",
     ]),
     // Step 16
     ("Un post déjà jugé n'est pas rejugé", [
@@ -342,19 +342,19 @@ pub const TEXTES: &[Entree] = &[
         "A post already judged is not judged again",
         "Una publicación ya juzgada no se vuelve a juzgar",
     ]),
-    ("Carole rencontre David et Emma et râle contre les trottinettes. David la signale ; son parrain Bob juge le post acceptable. David re-signale : pas de nouveau procès, mais le post disparaît pour lui, et ses proches le voient marqué, sans pouvoir le relayer.", [
-        "Carole incontra David ed Emma e si lamenta dei monopattini. David la segnala; il suo garante Bob giudica il post accettabile. David segnala di nuovo: nessun nuovo processo, ma il post sparisce per lui, e i suoi vicini lo vedono contrassegnato, senza poterlo rilanciare.",
-        "Carole trifft David und Emma und schimpft über die Trottinetts. David meldet sie; sein Bürge Bob hält den Beitrag für akzeptabel. David meldet erneut: kein neuer Prozess, aber der Beitrag verschwindet für ihn, und seine Nahestehenden sehen ihn markiert, ohne ihn weiterleiten zu können.",
-        "D Carole trifft de David und d Emma und schimpft über d Trottinett. De David meldet si; sin Bürg Bob findet de Bitrag akzeptabel. De David meldet nomal: kein neue Prozess, aber de Bitrag verschwindet für ihn, und sini Nöchste gsehnd en markiert, ohni en chöne wiiterzleite.",
-        "Carole meets David and Emma and grumbles about scooters. David reports her; his sponsor Bob judges the post acceptable. David reports again: no new trial, but the post disappears for him, and his close contacts see it flagged, without being able to relay it.",
-        "Carole conoce a David y a Emma y se queja de los patinetes. David la denuncia; su padrino Bob juzga la publicación aceptable. David vuelve a denunciar: no hay nuevo juicio, pero la publicación desaparece para él, y sus allegados la ven marcada, sin poder reenviarla.",
+    ("Carole rencontre David et Emma et râle contre les trottinettes. David la signale ; un jury tiré au sort autour de Carole juge le post acceptable. Bob le signale à son tour : pas de nouveau procès, le post disparaît seulement pour lui. Un signalement ne peut pas faire taire quelqu'un.", [
+        "Carole incontra David ed Emma e si lamenta dei monopattini. David la segnala; una giuria estratta a sorte attorno a Carole giudica il post accettabile. Anche Bob lo segnala: nessun nuovo processo, il post sparisce solo per lui. Una segnalazione non può far tacere nessuno.",
+        "Carole trifft David und Emma und schimpft über die Trottinetts. David meldet sie; eine um Carole ausgeloste Jury hält den Beitrag für akzeptabel. Auch Bob meldet ihn: kein neuer Prozess, der Beitrag verschwindet nur für ihn. Eine Meldung kann niemanden zum Schweigen bringen.",
+        "D Carole trifft de David und d Emma und schimpft über d Trottinett. De David meldet si; e Jury, wo um d Carole usgloost worde isch, findet de Bitrag akzeptabel. De Bob meldet en au: kein neue Prozess, de Bitrag verschwindet nur für ihn. E Meldig cha niemer zum Schwiige bringe.",
+        "Carole meets David and Emma and grumbles about scooters. David reports her; a jury drawn by lot around Carole judges the post acceptable. Bob reports it in turn: no new trial, the post only disappears for him. A report cannot silence anyone.",
+        "Carole conoce a David y a Emma y se queja de los patinetes. David la denuncia; un jurado sorteado alrededor de Carole juzga la publicación aceptable. Bob también la denuncia: no hay nuevo juicio, la publicación solo desaparece para él. Una denuncia no puede hacer callar a nadie.",
     ]),
-    ("David signale deux fois", [
-        "David segnala due volte",
-        "David meldet zweimal",
-        "De David meldet zwöimal",
-        "David reports twice",
-        "David denuncia dos veces",
+    ("David, puis Bob, signalent", [
+        "David, poi Bob, segnalano",
+        "David, dann Bob, melden",
+        "De David, denn de Bob, melded",
+        "David, then Bob, report",
+        "David, y luego Bob, denuncian",
     ]),
     // Step 17
     ("La rue centrale, et le temps fait le ménage", [

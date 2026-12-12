@@ -579,6 +579,11 @@ mod tests {
         let ib = b.invitation(None).unwrap();
         a.ajouter_contact(&ib).unwrap();
         b.ajouter_contact(&ia).unwrap();
+        // Advanced publications are checked by the receiver (P0-5): give each a history in
+        // the other's eyes, as if they had known each other for long.
+        let (ca, cb) = (a.cle(), b.cle());
+        a.regler_historique_simulation(&cb, 300).unwrap();
+        b.regler_historique_simulation(&ca, 300).unwrap();
     }
 
     /// `lecteur` fetches what `auteur` serves.

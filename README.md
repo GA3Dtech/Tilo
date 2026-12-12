@@ -118,13 +118,14 @@ flutter run
 - **One key per account**: the personal node shares the phone's key; per-device sub-keys will come later.
 - Topics, neighbourhood channel, explorer, moderation, discussions, articles and votations live in
   the core and the demo, **not yet on the real Iroh network** (iroh-gossip rooms to do).
-- The score is computed on the person's own device; sanctions must become signed decisions
-  verified by others (designs validated, not implemented yet: `docs/design/score-verifiable.md`,
-  `docs/design/jury.md`). "Met in person" is a meeting signed by both phones
-  (`docs/design/preuve-de-rencontre.md`), and sponsorship points are capped, but a person with
-  several phones can still "meet" themselves; their weight for outsiders depends on P0-5.
-- Moderation (reports judged by sponsors) runs only in the simulation and the demo; one report
-  suspends a post everywhere there.
+- Tiers are verified by the receivers (`docs/design/score-verifiable.md`) and reports are judged
+  by a random jury whose decisions anyone can verify (`docs/design/jury.md`), but both travel only
+  with the normal sync between contacts: an isolated device may miss a decision for a while, and
+  jury mail is slow (a few sync rounds per hop). The observed tier is recomputed on each use (no
+  cache yet). A person with several phones can still "meet" themselves; for outsiders their tier
+  stays low unless real people they know met them. In very small communities there may be no
+  jury at all (then the post is hidden for the reporter only, nobody is sanctioned).
+- A contested decision is voided, but it is not drawn again automatically yet.
 - The personal node receives the phone's secret key at pairing (protected by a verification code
   compared on both screens); a stolen node is a stolen identity until per-device sub-keys exist.
 - Fuzzing is not set up yet (a no-panic test on random bytes stands in); security policy and

@@ -178,6 +178,7 @@ impl Compte {
         }
         let maintenant = maintenant_ms();
         let parrainages = self.parrainages_recus()?;
+        let mut attestations = Some(self.mes_attestations()?);
         let mut liste = Vec::new();
         for post in self.mes_posts()? {
             let statut = self.depot.statut(&post.id())?;
@@ -194,6 +195,7 @@ impl Compte {
                     post,
                     parrainages: parrainages.clone(),
                     vitrine,
+                    attestations: attestations.take(),
                 });
             }
         }
@@ -253,6 +255,13 @@ impl Compte {
         let mut publications = publications;
         publications.sort_by_key(|p| p.post.contenu.horodatage);
         let mut memo = self.memo_inconnu(&auteur)?.unwrap_or_default();
+        if let Some(a) = publications
+            .iter()
+            .find_map(|p| p.attestations.clone())
+            .filter(|a| a.auteur == auteur)
+        {
+            self.recevoir_attestations(a)?;
+        }
         let mut ids = Vec::new();
         for publication in publications {
             let post = publication.post;
@@ -272,6 +281,18 @@ impl Compte {
             {
                 bilan.rejetes += 1;
                 continue;
+            }
+            match self.controler_post(&post)? {
+                crate::compte::Controle::Accepte => {}
+                crate::compte::Controle::Refuse => {
+                    bilan.rejetes += 1;
+                    continue;
+                }
+                crate::compte::Controle::RefusePalier => {
+                    bilan.rejetes += 1;
+                    bilan.rejetes_palier += 1;
+                    continue;
+                }
             }
             for p in &publication.parrainages {
                 if !memo.parrains.contains(&p.contenu.nom_parrain) {

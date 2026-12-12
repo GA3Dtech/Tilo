@@ -1,6 +1,8 @@
 # Design: moderation by a random jury (P1-1)
 
-Status: **awaiting the owner's validation**. Builds on P0-3 (contexts), P0-4 (`Rencontre`:
+Status: **validated by the owner (2026-12-12, all eight recommendations) and implemented** in
+0.7 (`noyau/src/jury.rs`, `greffe.rs`, `courrier.rs`; simulation, demo and app use it;
+deviations at the end). Builds on P0-3 (contexts), P0-4 (`Rencontre`:
 the edges of the graph are twice-signed) and P0-5 (evidence bundles and `decisions` in sync;
 the `Decision` defined here is what P0-5 counts).
 
@@ -132,3 +134,39 @@ alternate; a decision reaches a contact of the author who never syncs with the c
    "Emma reports, a jury decides" updated; `demo-web/dist` rebuilt.
 6. `noeud` CLI commands; bridge + Flutter screens (report, "you are a juror", decision), six languages.
 7. Docs: THREAT_MODEL statuses, CONCEPT §2 ("judged by a jury of people around the author"), decision log.
+
+## Implementation notes and deviations (0.7)
+
+- Code: structures, graph, draw and verification in `noyau/src/jury.rs`; the device flows
+  (report, convocation, verdict, alternates, publication, effects, contestation) in
+  `noyau/src/greffe.rs`; sealing in `noyau/src/courrier.rs`. `Compte::entretenir_jury` runs after
+  every sync. Simulation: `simulation/src/jury.rs` (views and journal),
+  `simulation/src/tests_jury.rs` (with half the sponsors colluding and three more accomplices
+  around each author: 93 % of abuses unpunished with the old sponsors' vote, 3 % with the jury).
+- `Jure.chemin` is a list of 2 or 3 meetings (3-hop widening). `DossierPublic` also carries
+  `taille` (5 or 3) and **`ecartes`**: the number of eligible keys ranked below the cut-off that
+  the clerk set aside without naming them (the reporter's sponsors and sponsees, keys on
+  probation or blocked in its eyes, keys it cannot reach without going through the author), at
+  most 4. Without it an honest clerk's exclusion of the reporter's circle would look like an
+  omission to every verifier; with it the reporter's circle is not revealed, at the price of a
+  bounded leeway for a dishonest clerk.
+- "Keys that already have 3 open cases" cannot be known by the clerk: a juror's device ignores
+  a 4th convocation (and more than 5 reports per reporter per week); silence leads to an
+  alternate after 72 h. A juror's refusal is silence.
+- Majority is counted by outcome; edit requests with different wording count together and the
+  decision carries the first one. A decision has no date field of its own: its date is the
+  latest verdict of the majority.
+- Verifiers drop a decision whose jurors they know to be the author's met contacts or in its
+  sponsorship circle, and do not apply (but keep) a decision they consider contested.
+- A valid `Contestation` (signed by the author) travels with the decision and voids it for
+  every device that holds it; the automatic redraw "once with the larger pool" is **not
+  implemented** yet.
+- Mail: an envelope carries the post with its picture, so a response may carry 16 envelopes and
+  up to 512 KiB (not 32 KiB). Envelopes stay in the outbox until they expire (7 days); requesters
+  list the envelopes they already received (`Demande.courrier_recu`). The personal node forwards
+  the phone's outbox but does not open mail addressed to its owner yet.
+- A report hides the post for the reporter only, including when the post was already judged; the
+  old "reported by a close contact" mark shown to the reporter's contacts is gone (it pointed at
+  the reporter).
+- Reasons: `Motif` = hate or contempt, harassment, scam, false information, violence, other, plus
+  free text (≤ 200 characters).

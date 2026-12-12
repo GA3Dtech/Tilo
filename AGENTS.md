@@ -102,6 +102,7 @@ python3 design/outils/generer.py --png                    # regenerate logo, ico
 python3 -m http.server 8765 -d demo-web/dist              # serve the demo (port 8000 is often taken)
 ./noeud/pi/construire_pour_pi.sh                          # cross-compile noeud for a Raspberry Pi
 cd app && flutter build apk --release                     # APK for real phones (~3 min once cached)
+# Publishing (demo, point viewer, App Links on GitHub Pages): docs/PUBLICATION.md
 cd app && flutter_rust_bridge_codegen generate            # after changing app/rust/src/api/*
 cd app && flutter analyze && flutter run
 ```
@@ -134,19 +135,22 @@ Setup from scratch: `bash installer_linux_mint.sh`.
 State (0.7, in progress): see `CHANGELOG.md`. The Flutter app has all the demo's screens, the
 linden identity and the drawn arcaded street; the QR scanner works in release builds (R8 was the
 cause) with a photo fallback. Security brief lots done: P0-1, P0-2, P0-3, P0-4 and P1-4 (proof of
-meeting: `noyau/src/rencontre.rs`, `tilo/rencontre/0`, meet screens in the app), P1-2, P1-5, P1-6
-and most of P2 (see `docs/THREAT_MODEL.md`). Personal node works over the real network (to be
+meeting: `noyau/src/rencontre.rs`, `tilo/rencontre/0`, meet screens in the app), P0-5 (observed
+tier: `attestations.rs`, `score.rs`, `controle.rs`), P1-1 (random jury: `jury.rs`, `greffe.rs`,
+`courrier.rs`; simulation and demo run on it; app: report, Jury screen), P1-2, P1-5, P1-6 and
+most of P2 (see `docs/THREAT_MODEL.md`). Personal node works over the real network (to be
 tried on a real Pi). Next steps, roughly in order:
 
-1. **Designs validated (2026-12-12)**: implement in this order:
-   `docs/design/score-verifiable.md` (P0-5) → `docs/design/jury.md` (P1-1). Proof of meeting
-   (P0-4) is done; try the meet screens on two real phones (one scan online, two scans in
-   airplane mode). **Tilo points**: core, simulation, demo, web viewer and app
-   done (steps 1–4, 8, 9, 11–15, 17); remaining, in order: replies and sealed envelopes (5),
-   passage contacts (6), envelopes over sync (7), assembly sessions
-   (10), passage screens in the app (16), community mailbox (18), gossip rooms per point (19),
-   assembly endpoint (20); choose the Tilo domain and publish `assetlinks.json` (see
-   `docs/design/points-tilo.md` §17).
+1. **Designs validated (2026-12-12)**: P0-4, P0-5 and P1-1 are done. Try the meet screens and
+   the jury on real phones (a report needs people two meetings away from the author: a village
+   of a dozen testers). Jury follow-ups: redraw after a valid contestation, a cache of the
+   observed tier, `noeud` CLI commands to report and judge, jury mail through the personal node.
+   **Tilo points**: core, simulation, demo, web viewer and app done (steps 1–4, 8, 9, 11–15,
+   17); remaining, in order: replies and sealed envelopes (5), passage contacts (6), envelopes
+   over sync (7), assembly sessions (10), passage screens in the app (16), community mailbox
+   (18), gossip rooms per point (19), assembly endpoint (20) (see `docs/design/points-tilo.md` §17).
+   Publishing on GitHub Pages: `docs/PUBLICATION.md`.
+
 2. Try 0.7 on real phones and a real Pi (every device must be updated: 0.6 and 0.7 refuse each
    other); run the exploratory charters in `docs/TESTS_EXPLORATOIRES.md`.
 3. Adoption phase 1 field tests (`docs/ADOPTION.md`) once Tilo points exist.
@@ -194,6 +198,10 @@ Append, newest last. One line each: date — decision — reason.
   `docs/design/preuve-de-rencontre.md` (7 decisions), `score-verifiable.md` (6), `jury.md` (8) and
   `points-tilo.md` (13), as written in their "Decisions for the owner" sections. — Implement them
   in the order P0-4 → P0-5 / P1-1 → Tilo points (points may start in parallel in their own module).
+- 2026-12-12 — P0-5 and P1-1 implemented as designed, with the deviations listed at the end of
+  each design doc (e.g. `ecartes`: the clerk may set aside up to 4 keys below the cut-off without
+  naming them; envelopes up to 512 KiB per response; no automatic redraw after a contestation). —
+  Keep the reporter anonymous while letting anyone check the draw.
 - 2026-12-12 — "Met in person" is a `Rencontre` signed by both people (10-minute `rdv1` QR usable
   by up to 10 people each once, 4-digit SAS on both screens, one scan + Iroh, two scans offline);
   a sponsorship carries that meeting (`tilo/parrainage/2`); contacts met before 0.7 re-confirm at
@@ -201,3 +209,6 @@ Append, newest last. One line each: date — decision — reason.
   never carry a personal network address. — A screenshot of an `inv1` QR created a "met" contact.
 - 2026-12-12 — Live Tilo points per tier: 0 (probation) / 3 / 6 / 12 / 20, and 30 for verified
   institutions. — Owner confirmed the agent's reading of the design's caps.
+- 2026-12-12 — Everything public on GitHub Pages: demo at `ga3dtech.github.io/Tilo/`, point viewer
+  at `/Tilo/p/`, `assetlinks.json` in the `GA3Dtech.github.io` root repository; release key kept
+  outside the repository. — Owner's choice; free, versioned, no other host to maintain.

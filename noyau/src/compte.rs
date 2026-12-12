@@ -75,6 +75,11 @@ pub struct Bilan {
     pub messages: usize,
     /// Votation ballots received.
     pub bulletins: usize,
+    /// Of `rejetes`: advanced publications refused because their author's tier (observed by
+    /// me) or quota does not allow them (P0-5).
+    pub rejetes_palier: usize,
+    /// New jury decisions received.
+    pub decisions: usize,
     /// Sealed envelopes opened (passage messages, votes on my points).
     pub enveloppes: usize,
 }
@@ -345,7 +350,11 @@ impl Compte {
         if matches!(ancien.contenu.genre, crate::Genre::Votation { .. }) {
             return Err(Erreur::Refus("une votation ne se modifie pas : retirez-la".into()));
         }
-        let statut = self.depot.statut(id)?.unwrap_or(Statut::Actif);
+        // An edit required by a jury: the new version is visible again.
+        let statut = match self.depot.statut(id)?.unwrap_or(Statut::Actif) {
+            Statut::Moderation => Statut::Actif,
+            s => s,
+        };
         let brouillon = Brouillon {
             texte,
             media: media.unwrap_or(ancien.contenu.media.clone()),
@@ -397,7 +406,9 @@ impl Compte {
     pub fn suspendre(&mut self, id: &str, oui: bool) -> Resultat<()> {
         self.mon_post(id)?;
         match self.depot.statut(id)? {
-            Some(Statut::Moderation) => Err(Erreur::Refus("ce post est en cours d'examen par vos parrains".into())),
+            Some(Statut::Moderation) => Err(Erreur::Refus(
+                "un jury a demandé une modification : modifiez ce post pour qu'il revienne".into(),
+            )),
             _ => self
                 .depot
                 .definir_statut(id, Some(if oui { Statut::Suspendu } else { Statut::Actif })),
@@ -543,11 +554,16 @@ impl Compte {
     /// Use this to look a post up by id.
     pub fn fil_complet(&self, limite: usize) -> Resultat<Vec<Post>> {
         let masques = self.depot.liste(Liste::Masques)?;
+        // Reported by me, or removed / to edit by a jury: hidden for me (my own posts stay
+        // in my feed, marked, so that I can edit them).
+        let racines_masquees = self.racines_masquees()?;
+        let moi = self.cle();
         Ok(self
             .depot
             .posts(usize::MAX)?
             .into_iter()
             .filter(|p| !masques.contains(&p.contenu.auteur) && !masques.contains(&p.racine().contenu.auteur))
+            .filter(|p| p.racine().contenu.auteur == moi || !racines_masquees.contains(&p.racine().id()))
             .take(limite)
             .collect())
     }
@@ -707,13 +723,15 @@ impl Compte {
         let preuve = self
             .identite
             .signer(&synchro::message_preuve(contexte_serveur, contexte_moi, horodatage));
-        let connus = self
+        let mut connus: Vec<String> = self
             .depot
             .posts(usize::MAX)?
             .iter()
             .filter(|p| p.contenu.auteur == auteur)
             .map(|p| p.id())
             .collect();
+        // Removed or to edit by a jury: not asked again.
+        connus.extend(self.racines_jugees()?);
         Ok(Demande {
             demandeur: self.cle(),
             horodatage,
@@ -722,6 +740,11 @@ impl Compte {
             connus,
             messages_depuis: self.dernier_message_de(&auteur)?,
             enveloppes: self.enveloppes_a_deposer()?,
+            attestations_connues: self.empreinte_attestations(&auteur)?,
+            attestations_de: self.attestations_a_demander(&auteur)?,
+            decisions_connues: self.decisions_connues()?,
+            refuses: self.refuses_de(&auteur)?,
+            courrier_recu: self.courrier_recu()?,
         })
     }
 
@@ -742,7 +765,24 @@ impl Compte {
     /// Integrates the response from the device that serves `auteur`. Everything is verified.
     /// What the manifest no longer mentions is erased; my relays follow.
     pub fn integrer(&mut self, auteur: CleAuteur, reponse: Reponse) -> Resultat<Bilan> {
-        let (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats, rencontres, enveloppes) = match reponse {
+        let (
+            manifeste,
+            posts,
+            parrainages,
+            messages,
+            position,
+            bulletins,
+            appareils,
+            resultats,
+            rencontres,
+            attestations,
+            attestations_tiers,
+            decisions,
+            contestations,
+            courrier,
+            refus,
+            enveloppes,
+        ) = match reponse {
             Reponse::Contenu {
                 manifeste,
                 posts,
@@ -753,8 +793,31 @@ impl Compte {
                 appareils,
                 resultats,
                 rencontres,
+                attestations,
+                attestations_tiers,
+                decisions,
+                contestations,
+                courrier,
+                refus,
                 enveloppes,
-            } => (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats, rencontres, enveloppes),
+            } => (
+                manifeste,
+                posts,
+                parrainages,
+                messages,
+                position,
+                bulletins,
+                appareils,
+                resultats,
+                rencontres,
+                attestations,
+                attestations_tiers,
+                decisions,
+                contestations,
+                courrier,
+                refus,
+                enveloppes,
+            ),
             Reponse::Refus(raison) => return Err(Erreur::Refus(raison)),
         };
         let Some(mut contact) = self.depot.contact(&auteur)? else {
@@ -776,6 +839,12 @@ impl Compte {
                 || parrainages.len() > SYNCHRO_PARRAINAGES_MAX
                 || rencontres.len() > SYNCHRO_RENCONTRES_MAX
                 || enveloppes.len() > SYNCHRO_ENVELOPPES_MAX
+                || attestations_tiers.len() > SYNCHRO_ATTESTATIONS_TIERS_MAX
+                || decisions.len() > SYNCHRO_DECISIONS_MAX
+                || contestations.len() > SYNCHRO_DECISIONS_MAX
+                || courrier.len() > SYNCHRO_COURRIER_MAX
+                || courrier.iter().map(|c| c.octets()).sum::<usize>() > SYNCHRO_COURRIER_MAX_OCTETS
+                || refus.len() > SYNCHRO_REFUS_MAX
             {
                 return Err(Erreur::Refus("réponse de synchronisation trop volumineuse".into()));
             }
@@ -818,17 +887,60 @@ impl Compte {
         self.recevoir_position(&auteur, position)?;
         self.recevoir_appareils(&auteur, appareils)?;
 
+        // Evidence (P0-5): the author's own bundle, and bundles of people around them or of
+        // the roots of advanced publications they relay.
+        if let Some(a) = attestations.filter(|a| a.auteur == auteur) {
+            self.recevoir_attestations(a)?;
+        }
+        if !attestations_tiers.is_empty() {
+            let graphe = self.graphe()?;
+            for a in attestations_tiers {
+                let attendue = posts.iter().any(|p| p.racine().contenu.auteur == a.auteur)
+                    || !graphe.voisins(&a.auteur).is_empty();
+                if attendue && !self.est_contact(&a.auteur)? {
+                    self.recevoir_attestations(a)?;
+                }
+            }
+        }
         let mut bilan = Bilan {
             messages: bilan_messages,
             ..Bilan::default()
         };
+        // Jury (P1-1): decisions and contestations, then sealed mail.
+        for d in decisions {
+            if self.recevoir_decision(d)? {
+                bilan.decisions += 1;
+            }
+        }
+        for c in contestations {
+            self.recevoir_contestation(c)?;
+        }
+        self.recevoir_courrier(&auteur, courrier)?;
+        self.recevoir_refus(&auteur, refus)?;
+
         for post in posts {
             if post.contenu.auteur != auteur || !manifeste.contient(&post.id()) || post.verifier().is_err() {
                 bilan.rejetes += 1;
                 continue;
             }
+            match self.controler_post(&post)? {
+                Controle::Accepte => {}
+                Controle::Refuse => {
+                    bilan.rejetes += 1;
+                    continue;
+                }
+                Controle::RefusePalier => {
+                    bilan.rejetes += 1;
+                    bilan.rejetes_palier += 1;
+                    self.noter_refus(&auteur, &post.id())?;
+                    continue;
+                }
+            }
             if self.depot.inserer_post(&post)? {
                 bilan.nouveaux += 1;
+                if post.contenu.horodatage + crate::limites::ACTIVITE_FRAICHEUR_MS >= maintenant_ms() {
+                    self.noter_activite(&auteur)?;
+                }
             }
         }
         for post in self.depot.posts(usize::MAX)? {
@@ -844,6 +956,7 @@ impl Compte {
         bilan.bulletins = self.recevoir_bulletins(&auteur, bulletins)?;
         self.recevoir_resultats(&auteur, resultats)?;
         bilan.enveloppes = self.recevoir_enveloppes(enveloppes, Some(auteur))?.len();
+        self.entretenir_jury()?;
         Ok(bilan)
     }
 
@@ -979,6 +1092,59 @@ impl Source for Compte {
     fn rencontres_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::Rencontre>> {
         Ok(self.depot.contact(demandeur)?.and_then(|c| c.rencontre).into_iter().collect())
     }
+
+    fn attestations(&self) -> Resultat<Option<crate::Attestations>> {
+        Ok(Some(self.mes_attestations()?))
+    }
+
+    fn attestations_tiers(&self, posts: &[Post], demandees: &[CleAuteur]) -> Resultat<Vec<crate::Attestations>> {
+        let moi = self.cle();
+        let mut liste: Vec<crate::Attestations> = vec![];
+        // Roots of the advanced publications I relay (P0-5): without them, refused.
+        for p in posts {
+            let racine = p.racine();
+            let cle = racine.contenu.auteur;
+            if liste.len() >= 4 || cle == moi || racine.contenu.genre.avance().is_none() {
+                continue;
+            }
+            if !liste.iter().any(|a| a.auteur == cle) {
+                if let Some((a, _)) = self.attestations_de(&cle)? {
+                    liste.push(a);
+                }
+            }
+        }
+        for cle in demandees {
+            if liste.len() >= crate::limites::SYNCHRO_ATTESTATIONS_TIERS_MAX {
+                break;
+            }
+            if *cle != moi && !liste.iter().any(|a| a.auteur == *cle) {
+                if let Some((a, _)) = self.attestations_de(cle)? {
+                    liste.push(a);
+                }
+            }
+        }
+        Ok(liste)
+    }
+
+    fn decisions_pour(&self, connues: &[[u8; 8]]) -> Resultat<(Vec<crate::Decision>, Vec<crate::jury::Contestation>)> {
+        self.decisions_a_transmettre(connues)
+    }
+
+    fn courrier_pour(&self, demandeur: &CleAuteur, recus: &[[u8; 16]]) -> Resultat<Vec<crate::courrier::Courrier>> {
+        self.courrier_a_remettre(demandeur, recus)
+    }
+
+    fn refus_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<String>> {
+        self.refuses_de(demandeur)
+    }
+}
+
+/// What `Compte::controler_post` decides for a received post.
+pub(crate) enum Controle {
+    Accepte,
+    Refuse,
+    /// Refused because of the author's observed tier or quota.
+    RefusePalier,
 }
 
 #[cfg(test)]

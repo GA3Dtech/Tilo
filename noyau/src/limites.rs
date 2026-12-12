@@ -213,3 +213,57 @@ pub const BOITE_ENVELOPPES_MAX: usize = 20_000;
 pub const BOITE_RELEVE_MAX: usize = 200;
 /// Validity of a collection proof (replay guard).
 pub const BOITE_PREUVE_VALIDITE_MS: u64 = 5 * 60 * 1000;
+/// Verifiable score (security brief P0-5): evidence bundle (`Attestations`) an author hands to
+/// their contacts. Meetings kept: the oldest and the most recent.
+pub const ATTESTATIONS_RENCONTRES_MAX: usize = 64;
+pub const ATTESTATIONS_RENCONTRES_ANCIENNES: usize = 16;
+/// Sponsorships received carried in a bundle (each with its meeting).
+pub const ATTESTATIONS_PARRAINAGES_MAX: usize = 32;
+/// Serialized size of one bundle.
+pub const ATTESTATIONS_MAX_OCTETS: usize = 24 * 1024;
+/// Bundles of other people carried by one sync response (relayed roots, 2-hop requests).
+pub const SYNCHRO_ATTESTATIONS_TIERS_MAX: usize = 20;
+/// Bundles one request may ask for (`Demande.attestations_de`, graph at 2 hops).
+pub const ATTESTATIONS_DEMANDEES_MAX: usize = 16;
+/// A held bundle of a non-contact is asked again after this.
+pub const ATTESTATIONS_RAFRAICHIR_MS: u64 = 7 * 24 * 3600 * 1000;
+/// Jury decisions carried by one sync response, and how old they may be.
+pub const SYNCHRO_DECISIONS_MAX: usize = 32;
+pub const DECISION_DUREE_MS: u64 = 90 * 24 * 3600 * 1000;
+/// Window of the observed activity ("R saw a fresh post from X that day").
+pub const ACTIVITE_FENETRE_MS: u64 = 90 * 24 * 3600 * 1000;
+/// A received post counts as "fresh" when signed less than this before reception.
+pub const ACTIVITE_FRAICHEUR_MS: u64 = 24 * 3600 * 1000;
+/// An advanced publication signed further in the future than this is refused.
+pub const AVANCE_FUTUR_MAX_MS: u64 = 10 * 60 * 1000;
+/// Post ids a requester tells the author it refused for tier reasons (feedback).
+pub const SYNCHRO_REFUS_MAX: usize = 64;
+/// A post refused for tier reasons is not asked again for this long.
+pub const REFUS_RETENTION_MS: u64 = 24 * 3600 * 1000;
+
+/// Random jury (security brief P1-1): size, majority, alternates and widening.
+pub const JURY_TAILLE: usize = 5;
+pub const JURY_TAILLE_REDUITE: usize = 3;
+pub const JURY_SUPPLEANTS: usize = 4;
+/// Keys ranked below the cut-off that the clerk may set aside without naming them (conflict
+/// with the reporter, probation, unreachable).
+pub const JURY_ECARTES_MAX: u8 = 4;
+/// Time a juror has to answer, then the next alternate is called.
+pub const DELAI_JURE_MS: u64 = 72 * 3600 * 1000;
+/// A case without a majority after this is closed "not judged".
+pub const DELAI_DOSSIER_MS: u64 = 7 * 24 * 3600 * 1000;
+/// The clerk publishes a decision after a random delay up to this (hides the reporter).
+pub const DELAI_PUBLICATION_DECISION_MAX_MS: u64 = 12 * 3600 * 1000;
+/// Free text of a report or of a requested edit, in characters.
+pub const SIGNALEMENT_PRECISION_MAX: usize = 200;
+/// Reports from one reporter a juror's device accepts per week (anti-spam).
+pub const SIGNALEMENTS_PAR_SEMAINE: usize = 5;
+/// Open cases a juror's device accepts at once.
+pub const DOSSIERS_OUVERTS_PAR_JURE: usize = 3;
+/// Sealed mail: envelopes forwarded per contact per day, per sync response, lifetime, route.
+pub const COURRIER_PAR_CONTACT_JOUR: usize = 8;
+pub const SYNCHRO_COURRIER_MAX: usize = 16;
+/// Bytes of mail per sync response (an envelope may carry a post with its picture).
+pub const SYNCHRO_COURRIER_MAX_OCTETS: usize = 512 * 1024;
+pub const COURRIER_DUREE_MS: u64 = 7 * 24 * 3600 * 1000;
+pub const ROUTE_MAX: usize = 6;

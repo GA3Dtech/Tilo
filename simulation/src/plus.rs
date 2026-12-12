@@ -5,11 +5,9 @@ use noyau::{geohash, Compte, Erreur, Groupe, LienReseau, Resultat, StockageMemoi
 
 use crate::{de, pluriel, GenreEvenement, Monde, VuePost, MINUTE};
 
-/// Points removed when sponsors take a post down, or require an edit.
-pub const SANCTION_RETRAIT: i64 = 25;
-pub const SANCTION_MODIFICATION: i64 = 10;
-/// Points removed from each sponsor when their sponsored person has a post taken down.
-pub const SANCTION_PARRAIN: i64 = 5;
+/// Points removed when a jury takes a post down, or requires an edit, and from each sponsor
+/// of an author whose post is taken down.
+pub use noyau::score::{SANCTION_MODIFICATION, SANCTION_PARRAIN, SANCTION_RETRAIT};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct VueConversation {

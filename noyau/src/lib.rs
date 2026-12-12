@@ -8,16 +8,21 @@
 
 pub mod appareils;
 pub mod boite;
+pub mod attestations;
 pub mod canaux;
 pub mod carte;
 pub mod compte;
+mod controle;
+pub mod courrier;
 pub mod depot;
 pub mod erreur;
 pub mod etiquettes;
 pub mod geohash;
+pub mod greffe;
 pub mod horloge;
 pub mod institution;
 pub mod identite;
+pub mod jury;
 pub mod langue;
 pub mod limites;
 pub mod media;
@@ -41,14 +46,17 @@ pub mod synchro;
 
 pub use appareils::{AppareilsSignes, Collecte, Instantane};
 pub use boite::{AnnonceBoite, Boite, DemandeBoite, Releve, ReponseBoite};
+pub use attestations::Attestations;
 pub use canaux::{Canal, Vitrine};
 pub use carte::{CarteSignataire, LienSignataire};
 pub use compte::{Bilan, Compte, Confiance, Lien};
 pub use depot::{Contact, Depot, Liste, Statut, StockageMemoire};
 pub use ed25519_dalek::Signature;
 pub use erreur::{Erreur, Resultat};
+pub use greffe::{DossierAJuger, IssueSignalement, SuiviSignalement};
 pub use horloge::{maintenant_ms, regler_heure_simulee};
 pub use identite::{CleAuteur, Identite, Invitation, Parrainage};
+pub use jury::{Choix, Decision, Motif};
 pub use langue::Langue;
 pub use media::{Media, TypeMedia};
 pub use messages::{Conversation, MessageDirect};
@@ -69,7 +77,7 @@ pub use rencontre::{DemiRencontre, InvitationDurable, InvitationEphemere, Rencon
 pub use reseau::{LienReseau, NoeudReseau, Reseau};
 pub use retour::{Enveloppe, GenreRetour, Retour};
 pub use sauvegarde::Resume as ResumeSauvegarde;
-pub use score::{Action, Palier, Sanction, Score};
+pub use score::{Action, Palier, Sanction, Score, ScoreObserve};
 #[cfg(feature = "sqlite")]
 pub use stockage::StockageSqlite;
 pub use synchro::{Demande, Hebergement, Reponse};

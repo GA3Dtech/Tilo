@@ -35,6 +35,12 @@ pub mod contexte {
     pub const RENCONTRE: &str = "tilo/rencontre/1";
     /// Long-lived online invitation (`inv2`).
     pub const INVITATION_DURABLE: &str = "tilo/invitation-durable/1";
+    /// A report of a post, signed by the reporter, held by the jurors only (P1-1).
+    pub const SIGNALEMENT: &str = "tilo/signalement/1";
+    /// A juror's verdict on a case.
+    pub const VERDICT: &str = "tilo/verdict/1";
+    /// An author's contestation of a decision (an eligible juror was left out).
+    pub const CONTESTATION: &str = "tilo/contestation/1";
 
     /// A Tilo point (`points::ContenuPoint`), signed by its author.
     pub const POINT: &str = "tilo/point/1";
@@ -45,7 +51,7 @@ pub mod contexte {
     /// Proof that the recipient collects its envelopes from a community mailbox.
     pub const BOITE: &str = "tilo/boite/1";
 
-    pub const TOUS: [&str; 16] = [
+    pub const TOUS: [&str; 19] = [
         POST,
         MANIFESTE,
         PARRAINAGE,
@@ -62,6 +68,9 @@ pub mod contexte {
         POINT_RETRAIT,
         POINT_RETOUR,
         BOITE,
+        SIGNALEMENT,
+        VERDICT,
+        CONTESTATION,
     ];
 }
 
@@ -161,6 +170,11 @@ impl Identite {
 
     pub fn cle_publique(&self) -> CleAuteur {
         CleAuteur(self.cle.verifying_key().to_bytes())
+    }
+
+    /// The X25519 scalar of my key, to open mail sealed to me (`courrier.rs`).
+    pub(crate) fn scalaire_x25519(&self) -> [u8; 32] {
+        self.cle.to_scalar_bytes()
     }
 
     /// Raw signature: only for messages that already carry their context (sync proof).
@@ -295,7 +309,7 @@ impl Parrainage {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Security brief P0-3: a signature valid for one kind of object is rejected for all others.
