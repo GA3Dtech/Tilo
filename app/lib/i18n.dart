@@ -195,13 +195,13 @@ const Map<String, List<String>> _traductions = {
     'Contacts and invitation',
     'Contactos e invitación'
   ],
-  'Rien pour l\'instant. Ajoutez des proches depuis l\'icône Contacts, puis tirez vers le bas pour synchroniser.':
+  'Rien pour l\'instant. Ajoutez des proches depuis l\'onglet Réseau, puis tirez vers le bas pour synchroniser.':
       [
-    'Ancora niente. Aggiungi le persone care dall\'icona Contatti, poi trascina verso il basso per sincronizzare.',
-    'Noch nichts da. Füge Nahestehende über das Kontakte-Symbol hinzu und zieh dann nach unten, um zu synchronisieren.',
-    'Bis jetzt nüüt. Füeg dini Liebschte über s Kontäkt-Symbol hinzue und zieh dänn abe zum Synchronisiere.',
-    'Nothing yet. Add people close to you from the Contacts icon, then pull down to sync.',
-    'Nada por ahora. Añade a tus allegados desde el icono Contactos y luego desliza hacia abajo para sincronizar.'
+    'Ancora niente. Aggiungi le persone care dalla scheda Rete, poi trascina verso il basso per sincronizzare.',
+    'Noch nichts da. Füge Nahestehende über den Reiter Netzwerk hinzu und zieh dann nach unten, um zu synchronisieren.',
+    'Bis jetzt nüüt. Füeg dini Liebschte über de Reiter Netzwärch hinzue und zieh dänn abe zum Synchronisiere.',
+    'Nothing yet. Add people close to you from the Network tab, then pull down to sync.',
+    'Nada por ahora. Añade a tus allegados desde la pestaña Red y luego desliza hacia abajo para sincronizar.'
   ],
   'Aucune publication dans les langues choisies.': [
     'Nessuna pubblicazione nelle lingue scelte.',
@@ -661,5 +661,49 @@ const Map<String, List<String>> _traductions = {
     'Sprach vom Biitrag',
     'Post language',
     'Idioma de la publicación'
+  ],
+
+  // Navigation and Me (navigation.dart, moi.dart)
+  'Fil': [
+    'Flusso',
+    'Feed',
+    'Feed',
+    'Feed',
+    'Muro'
+  ],
+  'Moi': [
+    'Io',
+    'Ich',
+    'Ich',
+    'Me',
+    'Yo'
+  ],
+  'Personne ne voit vos posts ni votre profil.': [
+    'Nessuno vede i tuoi post né il tuo profilo.',
+    'Niemand sieht Ihre Beiträge oder Ihr Profil.',
+    'Niemer gseht dini Biiträg oder dis Profil.',
+    'Nobody sees your posts or your profile.',
+    'Nadie ve tus publicaciones ni tu perfil.'
+  ],
+  'Réseau': [
+    'Rete',
+    'Netz',
+    'Netz',
+    'Network',
+    'Red'
+  ],
+  'Un geste suffit pour tout masquer, et tout revient ensuite.': [
+    'Basta un gesto per nascondere tutto, e poi tutto ritorna.',
+    'Eine Geste genügt, um alles auszublenden, danach ist alles wieder da.',
+    'Ei Geste längt, zum alles uusblände, und nachher isch alles wieder da.',
+    'One tap hides everything, and it all comes back afterwards.',
+    'Basta un gesto para ocultarlo todo, y luego todo vuelve.'
+  ],
+  'Zone {0} · clé {1}': [
+    'Zona {0} · chiave {1}',
+    'Zone {0} · Schlüssel {1}',
+    'Zone {0} · Schlüssel {1}',
+    'Area {0} · key {1}',
+    'Zona {0} · clave {1}'
   ],
 };

@@ -7,6 +7,7 @@ import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 
 /// Your invitation as a QR code, and adding contacts face to face.
+/// Body of the "Contacts" tab of the network screen.
 class Contacts extends StatefulWidget {
   const Contacts({super.key});
 
@@ -75,9 +76,7 @@ class _ContactsState extends State<Contacts> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(t('Contacts'))),
-      body: ListView(
+    return ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(t('Mon invitation'),
@@ -188,7 +187,6 @@ class _ContactsState extends State<Contacts> {
               ),
             ),
         ],
-      ),
     );
   }
 }

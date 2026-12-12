@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 import 'carte_post.dart';
-import 'contacts.dart';
 import 'rediger.dart';
 
 /// News feed: your contacts' posts and your own, newest first.
@@ -162,12 +161,6 @@ class _AccueilState extends State<Accueil> {
             onPressed: _choisirFiltre,
           ),
           const BoutonLangue(),
-          IconButton(
-            tooltip: t('Contacts et invitation'),
-            icon: const Icon(Icons.people_outline),
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const Contacts())),
-          ),
         ],
       ),
       body: RefreshIndicator(
@@ -178,7 +171,7 @@ class _AccueilState extends State<Accueil> {
                   padding: const EdgeInsets.all(32),
                   child: Text(
                     _filtre.isEmpty
-                        ? t('Rien pour l\'instant. Ajoutez des proches depuis l\'icône Contacts, '
+                        ? t('Rien pour l\'instant. Ajoutez des proches depuis l\'onglet Réseau, '
                             'puis tirez vers le bas pour synchroniser.')
                         : t('Aucune publication dans les langues choisies.'),
                     textAlign: TextAlign.center,
