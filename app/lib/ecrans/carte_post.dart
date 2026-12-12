@@ -15,6 +15,7 @@ String ligneConfiance(PostVue post) {
   final base = switch (post.lien) {
     'moi' => t('Vous'),
     'contact' => t('Contact direct'),
+    'a_confirmer' => t('Contact direct · rencontre à confirmer'),
     'en_ligne' => t('Connu·e en ligne'),
     'via' => tf('Connu·e via {0}', [prenom(nom)]),
     'sujet' => tf('Inconnu·e · via #{0}', [nom]),

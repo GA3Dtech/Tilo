@@ -25,6 +25,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  ApercuVue dco_decode_apercu_vue(dynamic raw);
+
+  @protected
   AppareilLieVue dco_decode_appareil_lie_vue(dynamic raw);
 
   @protected
@@ -115,6 +118,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<RencontreVue> dco_decode_list_rencontre_vue(dynamic raw);
+
+  @protected
   List<ReponseVue> dco_decode_list_reponse_vue(dynamic raw);
 
   @protected
@@ -169,6 +175,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Profil dco_decode_profil(dynamic raw);
 
   @protected
+  RencontreVue dco_decode_rencontre_vue(dynamic raw);
+
+  @protected
   ReponseVue dco_decode_reponse_vue(dynamic raw);
 
   @protected
@@ -203,6 +212,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  ApercuVue sse_decode_apercu_vue(SseDeserializer deserializer);
 
   @protected
   AppareilLieVue sse_decode_appareil_lie_vue(SseDeserializer deserializer);
@@ -298,6 +310,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<RencontreVue> sse_decode_list_rencontre_vue(
+      SseDeserializer deserializer);
+
+  @protected
   List<ReponseVue> sse_decode_list_reponse_vue(SseDeserializer deserializer);
 
   @protected
@@ -353,6 +369,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Profil sse_decode_profil(SseDeserializer deserializer);
 
   @protected
+  RencontreVue sse_decode_rencontre_vue(SseDeserializer deserializer);
+
+  @protected
   ReponseVue sse_decode_reponse_vue(SseDeserializer deserializer);
 
   @protected
@@ -391,6 +410,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_apercu_vue(ApercuVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_appareil_lie_vue(
@@ -499,6 +521,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       Uint8List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_rencontre_vue(
+      List<RencontreVue> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_reponse_vue(
       List<ReponseVue> self, SseSerializer serializer);
 
@@ -559,6 +585,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_profil(Profil self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rencontre_vue(RencontreVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_reponse_vue(ReponseVue self, SseSerializer serializer);

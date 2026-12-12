@@ -1817,6 +1817,7 @@ fn Contacts(
     let filtre = RwSignal::new(String::from("tous"));
     let tri_recent = RwSignal::new(false);
     let edition_tags: RwSignal<Option<(usize, String)>> = RwSignal::new(None);
+    let sans_reseau = RwSignal::new(false);
     view! {
         <div class="contacts">
             {move || {
@@ -1888,8 +1889,11 @@ fn Contacts(
                                 let deja_garant = c.parrains.iter().any(|p| *p == moi);
                                 let (masque, restreint, en_vrai, groupe, niveau) = (c.masque, c.restreint, c.en_vrai, c.groupe, c.niveau);
                                 let (tags, etiquetable) = (c.etiquettes.clone(), c.etiquetable);
+                                let rencontre_le = c.rencontre_le.map(|ms| tf("rencontre signée le {0}", &[&date_lisible(ms)]));
                                 let etiquettes = [
-                                    (!en_vrai).then_some(t("connu·e en ligne")),
+                                    c.en_attente.then_some(t("rencontre en attente de sa signature")),
+                                    c.a_confirmer.then_some(t("rencontré·e avant 0.7 : rencontre à confirmer")),
+                                    (!en_vrai && !c.a_confirmer && !c.en_attente).then_some(t("connu·e en ligne")),
                                     c.en_pause.then_some(t("profil en pause")),
                                     masque.then_some(t("masqué·e")),
                                     restreint.then_some(t("restreint·e")),
@@ -1905,6 +1909,8 @@ fn Contacts(
                                         <div>
                                             <strong>{c.nom.clone()}</strong>
                                             <small>{format!("{}{distance} · {parrains}", c.ville)}</small>
+                                            {rencontre_le.map(|r| view! { <small>{r}</small> })}
+
                                             {(!etiquettes.is_empty()).then(|| view! { <small class="protege">{etiquettes}</small> })}
                                             {(!tags.is_empty()).then(|| view! {
                                                 <small class="tags">
@@ -1997,12 +2003,25 @@ fn Contacts(
                     </ul>
                     {(!a_rencontrer.is_empty()).then(|| view! {
                         <h3>{t("Rencontrer en vrai")}</h3>
-                        <p class="note">{t("Scanner mutuellement vos QR codes, en face à face :")}</p>
+                        <p class="note">{t("En face à face : l'un montre son QR code, l'autre le scanne, les deux écrans affichent les mêmes 4 chiffres, puis la rencontre est signée par les deux.")}</p>
+                        <label class="note">
+                            <input type="checkbox" prop:checked=move || sans_reseau.get() on:change=move |ev| sans_reseau.set(event_target_checked(&ev)) />
+                            " " {t("Sans réseau (deux scans)")}
+                        </label>
                         <div class="rencontres">
                             {a_rencontrer
                                 .into_iter()
                                 .map(|(p, n)| view! {
-                                    <button style=format!("--perso:{}", couleur(p)) on:click=move |_| { etat.agir_et_propager(move |m| m.rencontrer(personne, p)); }>
+                                    <button style=format!("--perso:{}", couleur(p)) on:click=move |_| {
+                                        // The person met shows the code, the current person scans it.
+                                        if sans_reseau.get_untracked() {
+                                            if let Some(code) = etat.agir(move |m| m.rencontrer_sans_reseau(p, personne)) {
+                                                etat.informer(tf("Sans réseau, deux scans : les deux écrans affichent {0}. L'autre signature arrive à la prochaine synchronisation.", &[&code]), false);
+                                            }
+                                        } else if let Some(code) = etat.agir_et_propager(move |m| m.rencontrer(p, personne)) {
+                                            etat.informer(tf("Les deux écrans affichent {0} : rencontre signée par les deux.", &[&code]), false);
+                                        }
+                                    }>
                                         {tf("Rencontrer {0}", &[&n])}
                                     </button>
                                 })

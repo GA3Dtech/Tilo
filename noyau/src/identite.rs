@@ -6,7 +6,7 @@ use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
-use crate::{geohash, maintenant_ms, Erreur, Resultat};
+use crate::{geohash, maintenant_ms, Erreur, Rencontre, Resultat};
 
 /// An author's public key: it is their identifier in the network.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -18,7 +18,8 @@ pub struct CleAuteur(pub [u8; 32]);
 pub mod contexte {
     pub const POST: &str = "tilo/post/1";
     pub const MANIFESTE: &str = "tilo/manifeste/1";
-    pub const PARRAINAGE: &str = "tilo/parrainage/1";
+    /// Version 2 (proof of meeting): the content names the sponsor–sponsee `Rencontre`.
+    pub const PARRAINAGE: &str = "tilo/parrainage/2";
     pub const MESSAGE: &str = "tilo/message/1";
     pub const BULLETIN: &str = "tilo/bulletin/1";
     pub const APPAREILS: &str = "tilo/appareils/1";
@@ -28,8 +29,27 @@ pub mod contexte {
     /// Sync proof of identity ("I am talking to this device, now"); its message is built by
     /// `synchro::message_preuve`.
     pub const PREUVE: &str = "tilo/preuve/3";
+    /// Short-lived meeting invitation (`rdv1`, proof of meeting, P0-4).
+    pub const INVITATION: &str = "tilo/invitation/1";
+    /// A meeting, signed by both people with the same bytes.
+    pub const RENCONTRE: &str = "tilo/rencontre/1";
+    /// Long-lived online invitation (`inv2`).
+    pub const INVITATION_DURABLE: &str = "tilo/invitation-durable/1";
 
-    pub const TOUS: [&str; 9] = [POST, MANIFESTE, PARRAINAGE, MESSAGE, BULLETIN, APPAREILS, RESULTAT, PILOTAGE, PREUVE];
+    pub const TOUS: [&str; 12] = [
+        POST,
+        MANIFESTE,
+        PARRAINAGE,
+        MESSAGE,
+        BULLETIN,
+        APPAREILS,
+        RESULTAT,
+        PILOTAGE,
+        PREUVE,
+        INVITATION,
+        RENCONTRE,
+        INVITATION_DURABLE,
+    ];
 }
 
 /// The bytes actually signed for `contenu` under `contexte`.
@@ -62,6 +82,13 @@ impl CleAuteur {
     /// Short readable form, for display and logs.
     pub fn court(&self) -> String {
         data_encoding::HEXLOWER.encode(&self.0[..4])
+    }
+
+    /// Six digits to compare by eye ("123 456"), same format as the linked-computer fingerprint.
+    pub fn empreinte(&self) -> String {
+        let h = blake3::hash(&self.0);
+        let n = u32::from_le_bytes([h.as_bytes()[0], h.as_bytes()[1], h.as_bytes()[2], 0]) % 1_000_000;
+        format!("{:03} {:03}", n / 1000, n % 1000)
     }
 
     pub fn hex(&self) -> String {
@@ -145,17 +172,26 @@ impl Identite {
         }
     }
 
-    /// Vouches for a person you have met.
-    pub fn parrainer(&self, filleul: &Invitation) -> Resultat<Parrainage> {
+    /// Vouches for a person you have met: `rencontre` is our meeting, signed by both.
+    pub fn parrainer(&self, filleul: &Invitation, rencontre: &Rencontre) -> Resultat<Parrainage> {
+        rencontre.verifier()?;
+        if !rencontre.entre(&self.cle_publique(), &filleul.cle) {
+            return Err(Erreur::Refus("cette rencontre n'est pas entre vous deux".into()));
+        }
         let contenu = ContenuParrainage {
             parrain: self.cle_publique(),
             nom_parrain: self.nom.clone(),
             filleul: filleul.cle,
             nom_filleul: filleul.nom.clone(),
-            horodatage: maintenant_ms(),
+            horodatage: maintenant_ms().max(rencontre.horodatage()),
+            rencontre: rencontre.id(),
         };
         let signature = self.signer_avec_contexte(contexte::PARRAINAGE, &contenu)?;
-        Ok(Parrainage { contenu, signature })
+        Ok(Parrainage {
+            contenu,
+            signature,
+            rencontre: rencontre.clone(),
+        })
     }
 }
 
@@ -209,20 +245,39 @@ pub struct ContenuParrainage {
     pub filleul: CleAuteur,
     pub nom_filleul: String,
     pub horodatage: u64,
+    /// Id of the sponsor–sponsee `Rencontre` (`Rencontre::id`).
+    pub rencontre: [u8; 32],
 }
 
-/// A sponsor vouches for a sponsored person. Signed by the sponsor, verifiable by everyone.
+/// A sponsor vouches for a sponsored person. Signed by the sponsor, verifiable by everyone,
+/// and valid only together with the meeting of the two, signed by both (proof of meeting).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Parrainage {
     pub contenu: ContenuParrainage,
     pub signature: Signature,
+    pub rencontre: Rencontre,
 }
 
 impl Parrainage {
+    /// Date of the meeting this sponsorship refers to.
+    pub fn date_de_rencontre(&self) -> Option<u64> {
+        Some(self.rencontre.horodatage())
+    }
+
+    /// The sponsor's signature, and the meeting: signed by both, between the sponsor and the
+    /// sponsee, the one named in the content, and not after the sponsorship.
     pub fn verifier(&self) -> Resultat<()> {
-        self.contenu
-            .parrain
-            .verifier_avec_contexte(contexte::PARRAINAGE, &self.contenu, &self.signature)
+        let c = &self.contenu;
+        c.parrain
+            .verifier_avec_contexte(contexte::PARRAINAGE, c, &self.signature)?;
+        self.rencontre.verifier()?;
+        if self.rencontre.id() != c.rencontre
+            || !self.rencontre.entre(&c.parrain, &c.filleul)
+            || self.rencontre.horodatage() > c.horodatage + crate::limites::ECART_HORLOGE_RENCONTRE_MS
+        {
+            return Err(Erreur::Refus("parrainage sans rencontre valable entre parrain et filleul".into()));
+        }
+        Ok(())
     }
 }
 
@@ -252,11 +307,22 @@ mod tests {
         }
     }
 
+    /// A meeting signed by both, built directly from the structures.
+    pub(crate) fn rencontre_entre(a: &Identite, b: &Identite) -> Rencontre {
+        use crate::rencontre::{nonce_aleatoire, DemiRencontre, InvitationEphemere};
+        let t = maintenant_ms();
+        let ia = InvitationEphemere::creer(a, nonce_aleatoire(), t, None).unwrap();
+        let ib = InvitationEphemere::creer(b, nonce_aleatoire(), t, None).unwrap();
+        DemiRencontre::creer(b, &ia, &ib, t).unwrap().completer(a).unwrap()
+    }
+
     #[test]
     fn invitation_aller_retour() {
         let alice = Identite::generer("Alice Martin", 46.52, 6.63).unwrap();
         let bob = Identite::generer("Bob", 46.51, 6.62).unwrap();
-        let parrainage = bob.parrainer(&alice.invitation(None, vec![])).unwrap();
+        let parrainage = bob
+            .parrainer(&alice.invitation(None, vec![]), &rencontre_entre(&alice, &bob))
+            .unwrap();
         let code = alice
             .invitation(Some("ticket".into()), vec![parrainage])
             .encoder()
@@ -272,9 +338,40 @@ mod tests {
     fn parrainage_signe() {
         let alice = Identite::generer("Alice", 46.52, 6.63).unwrap();
         let bob = Identite::generer("Bob", 46.51, 6.62).unwrap();
-        let mut p = alice.parrainer(&bob.invitation(None, vec![])).unwrap();
+        let r = rencontre_entre(&bob, &alice);
+        let mut p = alice.parrainer(&bob.invitation(None, vec![]), &r).unwrap();
         assert!(p.verifier().is_ok());
+        assert_eq!(p.date_de_rencontre(), Some(r.horodatage()));
         p.contenu.nom_filleul = "Faux nom".into();
         assert!(p.verifier().is_err());
+    }
+
+    /// A sponsorship is valid only with the meeting of the sponsor and the sponsee.
+    #[test]
+    fn parrainage_avec_la_rencontre_d_autres_cles_refuse() {
+        let alice = Identite::generer("Alice", 46.52, 6.63).unwrap();
+        let bob = Identite::generer("Bob", 46.51, 6.62).unwrap();
+        let carole = Identite::generer("Carole", 46.51, 6.62).unwrap();
+        let ailleurs = rencontre_entre(&alice, &carole);
+        assert!(alice.parrainer(&bob.invitation(None, vec![]), &ailleurs).is_err());
+        // Forged by hand: the sponsor signs, but the meeting is with someone else.
+        let contenu = ContenuParrainage {
+            parrain: alice.cle_publique(),
+            nom_parrain: "Alice".into(),
+            filleul: bob.cle_publique(),
+            nom_filleul: "Bob".into(),
+            horodatage: maintenant_ms(),
+            rencontre: ailleurs.id(),
+        };
+        let p = Parrainage {
+            signature: alice.signer_avec_contexte(contexte::PARRAINAGE, &contenu).unwrap(),
+            contenu,
+            rencontre: ailleurs,
+        };
+        assert!(p.verifier().is_err());
+        // A real meeting, but swapped in after signing: the id no longer matches.
+        let mut q = p.clone();
+        q.rencontre = rencontre_entre(&alice, &bob);
+        assert!(q.verifier().is_err());
     }
 }

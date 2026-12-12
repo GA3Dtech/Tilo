@@ -260,6 +260,7 @@ impl Compte {
                     bulletins,
                     appareils: self.appareils_de(&contact.cle)?,
                     resultats: self.resultats_recus_de(&contact.cle)?,
+                    rencontres: contact.rencontre.clone().into_iter().collect(),
                 },
             ));
         }

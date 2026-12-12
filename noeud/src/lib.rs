@@ -25,6 +25,9 @@ use noyau::{
 };
 use serde::{Deserialize, Serialize};
 
+mod rencontre;
+pub use rencontre::{ALPN_RENCONTRE, RencontreEntrante, RencontreSortante};
+
 pub const ALPN: &[u8] = b"tilo/sync/1";
 /// Commands from a linked computer to the phone.
 pub const ALPN_PILOTAGE: &[u8] = b"tilo/pilotage/1";
@@ -61,6 +64,8 @@ pub struct Noeud {
     deja_sur_le_noeud: Mutex<Vec<String>>,
     /// What happened during the last sync rounds, for testers (shown in the app).
     journal: Mutex<std::collections::VecDeque<EntreeJournal>>,
+    /// Meetings in progress (proof of meeting handshake).
+    rencontres: Arc<rencontre::EtatRencontres>,
 }
 
 /// One line of the sync journal. Text in English: it is a diagnostic tool, not interface text.
@@ -99,10 +104,16 @@ impl Noeud {
             compte: compte.clone(),
             dossier: dossier.to_path_buf(),
         };
+        let rencontres = Arc::new(rencontre::EtatRencontres::default());
+        let service_rencontre = rencontre::ServiceRencontre {
+            compte: compte.clone(),
+            etat: rencontres.clone(),
+        };
         let router = Router::builder(endpoint)
             .accept(ALPN, service)
             .accept(ALPN_PILOTAGE, pilotage)
             .accept(ALPN_PERSO, perso)
+            .accept(ALPN_RENCONTRE, service_rencontre)
             .spawn();
         Ok(Noeud {
             compte,
@@ -110,7 +121,9 @@ impl Noeud {
             est_noeud_perso: !telephones_appaires(dossier).is_empty(),
             deja_sur_le_noeud: Mutex::new(Vec::new()),
             journal: Mutex::new(std::collections::VecDeque::new()),
+            rencontres,
         })
+
     }
 
     /// The phone has scanned the code shown by a computer: it links it, then

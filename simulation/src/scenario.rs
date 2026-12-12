@@ -29,7 +29,8 @@ fn dossier(m: &Monde, debut: &str) -> Resultat<usize> {
 pub const ETAPES: &[Etape] = &[
     Etape {
         titre: "Des rencontres, et plusieurs parrains",
-        texte: "Alice, Bob et Emma se croisent au marché de Lausanne et scannent leurs QR codes. Alice se porte garante de Bob et d'Emma, \
+        texte: "Alice, Bob et Emma se croisent au marché de Lausanne. L'un montre son QR code, l'autre le scanne, les deux écrans affichent \
+                les mêmes 4 chiffres : ils confirment, et la rencontre est signée par les deux. Alice se porte garante de Bob et d'Emma, \
                 Bob d'Alice, et Emma aussi de Bob : Bob a deux parrains, visibles par tous ceux qui le rencontreront.",
         bouton: "Faire se rencontrer Alice, Bob et Emma",
         action: |m| {

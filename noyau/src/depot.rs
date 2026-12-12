@@ -23,8 +23,12 @@ pub struct Contact {
     pub niveau: u8,
     /// Their profile is paused: nothing from them is visible.
     pub en_pause: bool,
-    /// `false`: known online (via a topic), not yet met in person.
+    /// Met in person: either proven by `rencontre`, or declared before 0.7 and still to be
+    /// confirmed (see `a_confirmer`). Kept for storage, recomputed on load.
+    /// `false`: known online (via a topic or an `inv2` invitation), not yet met in person.
     pub rencontre_en_vrai: bool,
+    /// The meeting signed by both of us (proof of meeting, security brief P0-4).
+    pub rencontre: Option<crate::Rencontre>,
 }
 
 impl Contact {
@@ -38,8 +42,21 @@ impl Contact {
             groupe: None,
             niveau: 3,
             en_pause: false,
-            rencontre_en_vrai: true,
+            rencontre_en_vrai: false,
+            rencontre: None,
         }
+    }
+
+    /// Met in person, with a signed meeting: the only "met" that counts for sponsoring and
+    /// for sponsorship points.
+    pub fn rencontre_prouvee(&self) -> bool {
+        self.rencontre.is_some()
+    }
+
+    /// "Met (before 0.7, to confirm)": kept in groups and feeds, but cannot be sponsored and
+    /// counts as no evidence until a meeting is signed at the next encounter.
+    pub fn a_confirmer(&self) -> bool {
+        self.rencontre_en_vrai && self.rencontre.is_none()
     }
 }
 

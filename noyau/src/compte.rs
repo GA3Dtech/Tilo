@@ -36,8 +36,11 @@ pub struct Compte {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Lien {
     Moi,
-    /// Direct contact, met in person.
+    /// Direct contact, met in person (signed meeting).
     Contact,
+    /// Direct contact marked "met" before 0.7, without a signed meeting yet: to confirm at
+    /// the next encounter.
+    ContactAConfirmer,
     /// Contact accepted online (via a topic), not yet met in person.
     ContactEnLigne,
     /// Not a contact: the post reached me through this contact, who relayed it.
@@ -106,18 +109,28 @@ impl Compte {
             .invitation(adresse_reseau, self.depot.parrainages_recus()?))
     }
 
+    /// My long-lived online invitation (`inv2…`, signed, valid 30 days): it creates an online
+    /// contact only. Meeting in person goes through `commencer_rencontre` (`rdv1…`).
     pub fn invitation(&self, adresse_reseau: Option<String>) -> Resultat<String> {
-        self.invitation_brute(adresse_reseau)?.encoder()
+        self.invitation_durable(adresse_reseau, crate::limites::INVITATION_DURABLE_MAX_MS)
     }
 
+    /// Adds a contact from an online invitation (`inv2…`): online only, never "met".
+    /// Unsigned `inv1…` invitations (before 0.7) are refused: a screenshot used to create a
+    /// contact "met in person" (security brief P0-4).
     pub fn ajouter_contact(&mut self, invitation: &str) -> Resultat<Invitation> {
-        let invitation = Invitation::decoder(invitation)?;
-        self.ajouter_invitation(&invitation)?;
-        Ok(invitation)
+        let texte = invitation.trim();
+        if texte.starts_with("inv1") {
+            return Err(Erreur::InvitationIllisible(
+                "ancienne invitation (avant 0.7) : rencontrez-vous, ou demandez une nouvelle invitation".into(),
+            ));
+        }
+        self.ajouter_invitation_durable(texte)
     }
 
     /// Adds (or updates) a contact. A new contact is filed by default
-    /// in "Acquaintances" (`Connaissances`), level 3.
+    /// in "Acquaintances" (`Connaissances`), level 3, as an online contact: only a signed
+    /// meeting (`rencontre.rs`) makes it "met".
     pub fn ajouter_invitation(&mut self, invitation: &Invitation) -> Resultat<()> {
         if invitation.cle == self.cle() {
             return Err(Erreur::Refus("c'est votre propre invitation".into()));
@@ -164,21 +177,8 @@ impl Compte {
     /// Adds a contact known online (via a topic), after acceptance on both sides.
     /// They are filed in "Acquaintances" (`Connaissances`), level 3, and marked "not yet met in person".
     pub fn ajouter_contact_en_ligne(&mut self, invitation: &Invitation) -> Resultat<()> {
-        let deja = self.est_contact(&invitation.cle)?;
         self.ajouter_invitation(invitation)?;
-        if !deja {
-            let mut contact = self.depot.contact(&invitation.cle)?.ok_or(Erreur::AuteurInconnu)?;
-            contact.rencontre_en_vrai = false;
-            self.depot.enregistrer_contact(&contact)?;
-        }
         self.depot.definir_reglage(&cle_auteur_sujet(&invitation.cle), None)
-    }
-
-    /// A person known online has been met in person.
-    pub fn marquer_rencontre_en_vrai(&mut self, cle: &CleAuteur) -> Resultat<()> {
-        let mut contact = self.depot.contact(cle)?.ok_or(Erreur::AuteurInconnu)?;
-        contact.rencontre_en_vrai = true;
-        self.depot.enregistrer_contact(&contact)
     }
 
     /// Vouches for a person you have met. The sponsorship is to be passed on to them.
@@ -189,9 +189,10 @@ impl Compte {
                 "score d'expérience négatif : vous ne pouvez plus vous porter garant pour l'instant".into(),
             ));
         }
-        // Only a contact met in person (security brief P0-1: a stranger's invitation used to pass).
+        // Only a contact met in person, with a signed meeting (security brief P0-1 and P0-4:
+        // a stranger's invitation, then a screenshot, used to pass).
         let mut contact = match self.depot.contact(&filleul.cle)? {
-            Some(c) if c.rencontre_en_vrai => c,
+            Some(c) if c.rencontre_prouvee() => c,
             _ => {
                 return Err(Erreur::Refus(
                     "on ne parraine que des personnes rencontrées en vrai".into(),
@@ -207,7 +208,9 @@ impl Compte {
                 ses_parrains.push(p.contenu.parrain);
             }
         }
-        let parrainage = self.identite.parrainer(filleul)?;
+        let rencontre = contact.rencontre.clone().ok_or(Erreur::AuteurInconnu)?;
+        let parrainage = self.identite.parrainer(filleul, &rencontre)?;
+
         contact.parrainages.retain(|p| p.contenu.parrain != moi);
         contact.parrainages.push(parrainage.clone());
         self.depot.enregistrer_contact(&contact)?;
@@ -235,7 +238,7 @@ impl Compte {
         let parrain = parrainage.contenu.parrain;
         let mut partages = None;
         if nouveau {
-            if let Some(c) = self.depot.contact(&parrain)?.filter(|c| c.rencontre_en_vrai) {
+            if let Some(c) = self.depot.contact(&parrain)?.filter(|c| c.rencontre_prouvee()) {
                 let ses_parrains: Vec<CleAuteur> = c.parrainages.iter().map(|p| p.contenu.parrain).collect();
                 partages = Some(self.parrains_partages(&parrain, &ses_parrains)?);
             }
@@ -573,8 +576,10 @@ impl Compte {
                 .iter()
                 .map(|p| p.contenu.nom_parrain.clone())
                 .collect();
-            let lien = if contact.rencontre_en_vrai {
+            let lien = if contact.rencontre_prouvee() {
                 Lien::Contact
+            } else if contact.a_confirmer() {
+                Lien::ContactAConfirmer
             } else {
                 Lien::ContactEnLigne
             };
@@ -709,7 +714,7 @@ impl Compte {
     /// Integrates the response from the device that serves `auteur`. Everything is verified.
     /// What the manifest no longer mentions is erased; my relays follow.
     pub fn integrer(&mut self, auteur: CleAuteur, reponse: Reponse) -> Resultat<Bilan> {
-        let (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats) = match reponse {
+        let (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats, rencontres) = match reponse {
             Reponse::Contenu {
                 manifeste,
                 posts,
@@ -719,7 +724,8 @@ impl Compte {
                 bulletins,
                 appareils,
                 resultats,
-            } => (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats),
+                rencontres,
+            } => (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats, rencontres),
             Reponse::Refus(raison) => return Err(Erreur::Refus(raison)),
         };
         let Some(mut contact) = self.depot.contact(&auteur)? else {
@@ -739,6 +745,7 @@ impl Compte {
                 || bulletins.len() > SYNCHRO_BULLETINS_MAX
                 || resultats.len() > SYNCHRO_RESULTATS_MAX
                 || parrainages.len() > SYNCHRO_PARRAINAGES_MAX
+                || rencontres.len() > SYNCHRO_RENCONTRES_MAX
             {
                 return Err(Erreur::Refus("réponse de synchronisation trop volumineuse".into()));
             }
@@ -759,7 +766,24 @@ impl Compte {
             contact.parrainages = valides;
         }
         contact.en_pause = !m.profil_actif;
+        // A meeting signed by both of us (two-scan fallback: my half countersigned meanwhile).
+        let moi = self.cle();
+        let mut rencontre_recue = false;
+        if let Some(r) = rencontres
+            .into_iter()
+            .filter(|r| r.entre(&moi, &auteur) && r.verifier().is_ok())
+            .max_by_key(|r| r.horodatage())
+        {
+            if contact.rencontre.as_ref().is_none_or(|ancienne| ancienne.horodatage() < r.horodatage()) {
+                contact.rencontre = Some(r);
+                contact.rencontre_en_vrai = true;
+                rencontre_recue = true;
+            }
+        }
         self.depot.enregistrer_contact(&contact)?;
+        if rencontre_recue {
+            self.oublier_attente(&auteur)?;
+        }
         let bilan_messages = self.recevoir_messages(&auteur, messages)?;
         self.recevoir_position(&auteur, position)?;
         self.recevoir_appareils(&auteur, appareils)?;
@@ -916,6 +940,10 @@ impl Source for Compte {
     fn resultats_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::publications::ResultatSigne>> {
         Compte::resultats_pour(self, demandeur)
     }
+
+    fn rencontres_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::Rencontre>> {
+        Ok(self.depot.contact(demandeur)?.and_then(|c| c.rencontre).into_iter().collect())
+    }
 }
 
 #[cfg(test)]
@@ -934,10 +962,7 @@ mod tests {
     }
 
     fn rencontre(a: &mut Compte, b: &mut Compte) {
-        let ia = a.invitation_brute(None).unwrap();
-        let ib = b.invitation_brute(None).unwrap();
-        a.ajouter_invitation(&ib).unwrap();
-        b.ajouter_invitation(&ia).unwrap();
+        crate::rencontre::se_rencontrer(a, b).unwrap();
     }
 
     fn synchro(lecteur: &mut Compte, auteur: &Compte) -> Resultat<Bilan> {
@@ -1144,6 +1169,8 @@ mod tests {
         bob.recevoir_parrainage(&p2).unwrap();
         rencontre(&mut bob, &mut carole);
         let post = bob.publier("Cours de guitare", None, true, Audience::tous()).unwrap();
+        // Sponsorships come with the first sync.
+        synchro(&mut carole, &bob).unwrap();
         assert_eq!(
             carole.confiance(&post).unwrap().parrains,
             vec!["Alice".to_string(), "Emma".to_string()]
@@ -1255,8 +1282,21 @@ mod tests {
         assert_eq!(alice.score().unwrap().points, 10);
     }
 
+    /// A sponsorship carrying the meeting of other people is refused on reception.
+    #[test]
+    fn parrainage_avec_une_rencontre_etrangere_refuse() {
+        let (mut alice, mut bob, mut carole) = (compte("Alice"), compte("Bob"), compte("Carole"));
+        rencontre(&mut alice, &mut bob);
+        rencontre(&mut alice, &mut carole);
+        let mut p = alice.parrainer(&bob.invitation_brute(None).unwrap()).unwrap();
+        p.rencontre = alice.contact(&carole.cle()).unwrap().unwrap().rencontre.unwrap();
+        assert!(bob.recevoir_parrainage(&p).is_err());
+        assert!(bob.parrainages_recus().unwrap().is_empty());
+    }
+
     #[test]
     fn parrainage_par_une_cle_jetable_ne_rapporte_rien() {
+
         let mut alice = compte("Alice");
         for i in 0..10 {
             let mut jetable = compte(&format!("Jetable {i}"));

@@ -82,8 +82,10 @@ any static hosting.
 
 ```bash
 noeud --dossier alice creer --nom "Alice Martin" --lat 46.52 --lon 6.63
-noeud --dossier alice invitation                # give this to someone you know
-noeud --dossier alice ajouter inv1…
+noeud --dossier alice rencontrer                # meet: shows a 10-minute code, compare 4 digits
+noeud --dossier bob scanner rdv1…               # the other side of the meeting
+noeud --dossier alice invitation                # online invitation (inv2, 30 days, online contact only)
+noeud --dossier alice ajouter inv2…
 noeud --dossier alice publier "Text" --fichier photo.jpg [--non-relayable] \
       [--groupe famille:1]… [--rayon 5] [--sujet rust]   # no choice: all contacts
 noeud --dossier alice classer "Bob Favre" famille 1
@@ -117,11 +119,10 @@ flutter run
 - Topics, neighbourhood channel, explorer, moderation, discussions, articles and votations live in
   the core and the demo, **not yet on the real Iroh network** (iroh-gossip rooms to do).
 - The score is computed on the person's own device; sanctions must become signed decisions
-  verified by others (design awaiting validation: `docs/design/score-verifiable.md`,
-  `docs/design/jury.md`). Sponsorship points are capped and only count between people who met
-  in person, but a person with several phones can still "meet" themselves until the meeting
-  proof lands (`docs/design/preuve-de-rencontre.md`). Invitations (`inv1…`) are not yet signed
-  or time-limited: a screenshot of one still creates a "met in person" contact.
+  verified by others (designs validated, not implemented yet: `docs/design/score-verifiable.md`,
+  `docs/design/jury.md`). "Met in person" is a meeting signed by both phones
+  (`docs/design/preuve-de-rencontre.md`), and sponsorship points are capped, but a person with
+  several phones can still "meet" themselves; their weight for outsiders depends on P0-5.
 - Moderation (reports judged by sponsors) runs only in the simulation and the demo; one report
   suspends a post everywhere there.
 - The personal node receives the phone's secret key at pairing (protected by a verification code

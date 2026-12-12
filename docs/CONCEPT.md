@@ -10,8 +10,12 @@ A social network for **real people who actually know each other**, organised aro
 places where they live. It is meant to feel like the square under the linden tree in a
 village: you meet, you chat, news passes from hand to hand.
 
-- **Real names, real meetings.** You add someone by meeting them (QR code / invitation).
-  Online-only contacts exist but are marked as such until you meet.
+- **Real names, real meetings.** You add someone by meeting them face to face: one shows a
+  short-lived QR code (10 minutes), the other scans it, both screens show the same 4 digits, and
+  the meeting is **signed by both phones** at that moment. "Met in person" means this signed
+  meeting, nothing else; only met people can vouch for each other. Online-only contacts
+  (a topic, or an online invitation sent by message) exist but are marked as such until you meet.
+  Public QR codes (shops, places) never carry anyone's personal network address.
 - **Peer to peer.** No central server, no company holding the data. Phones sync with each
   other; a personal node (e.g. a Raspberry Pi) or a community relay can help when phones sleep.
 - **Light and current.** Short posts, light media, automatic expiry after 7 days. What you want

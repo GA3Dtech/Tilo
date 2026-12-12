@@ -89,6 +89,78 @@ struct Contenu {
     posts: Vec<(Post, Statut)>,
 }
 
+/// Content of backups written before the proof of meeting (0.7): contacts without their
+/// signed meeting, sponsorships in the `tilo/parrainage/1` format. Read so that nobody loses
+/// their account and contacts; the old sponsorships no longer verify and are dropped, and the
+/// contacts "met" then become "met, to confirm".
+#[derive(Deserialize)]
+struct ContenuAncien {
+    secret: [u8; 32],
+    nom: String,
+    zone: String,
+    contacts: Vec<ContactAncien>,
+    _parrainages: Vec<ParrainageAncien>,
+    masques: Vec<CleAuteur>,
+    restreints: Vec<CleAuteur>,
+    reglages: Vec<(String, Vec<u8>)>,
+    posts: Vec<(Post, Statut)>,
+}
+
+#[derive(Deserialize)]
+struct ContactAncien {
+    cle: CleAuteur,
+    nom: String,
+    zone: String,
+    adresse_reseau: Option<String>,
+    _parrainages: Vec<ParrainageAncien>,
+    groupe: Option<crate::Groupe>,
+    niveau: u8,
+    en_pause: bool,
+    rencontre_en_vrai: bool,
+}
+
+#[derive(Deserialize)]
+#[allow(dead_code)]
+struct ParrainageAncien {
+    parrain: CleAuteur,
+    nom_parrain: String,
+    filleul: CleAuteur,
+    nom_filleul: String,
+    horodatage: u64,
+    signature: crate::Signature,
+}
+
+impl From<ContenuAncien> for Contenu {
+    fn from(a: ContenuAncien) -> Self {
+        Contenu {
+            secret: a.secret,
+            nom: a.nom,
+            zone: a.zone,
+            contacts: a
+                .contacts
+                .into_iter()
+                .map(|c| Contact {
+                    cle: c.cle,
+                    nom: c.nom,
+                    zone: c.zone,
+                    adresse_reseau: c.adresse_reseau,
+                    parrainages: vec![],
+                    groupe: c.groupe,
+                    niveau: c.niveau,
+                    en_pause: c.en_pause,
+                    rencontre_en_vrai: c.rencontre_en_vrai,
+                    rencontre: None,
+                })
+                .collect(),
+            parrainages: vec![],
+            masques: a.masques,
+            restreints: a.restreints,
+            reglages: a.reglages,
+            posts: a.posts,
+        }
+    }
+}
+
 /// What a backup contains, to display before restoring.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Resume {
@@ -138,7 +210,25 @@ fn dechiffrer(octets: &[u8], phrase: &str) -> Resultat<Contenu> {
     let clair = ChaCha20Poly1305::new(&cle(phrase, sel, parametres)?)
         .decrypt(Nonce::from_slice(nonce), chiffre)
         .map_err(|_| Erreur::Refus("phrase secrète incorrecte ou fichier abîmé".into()))?;
-    Ok(postcard::from_bytes(&clair)?)
+    match postcard::from_bytes::<Contenu>(&clair) {
+        Ok(contenu) => Ok(contenu),
+        Err(e) => postcard::from_bytes::<ContenuAncien>(&clair)
+            .map(Contenu::from)
+            .map_err(|_| e.into()),
+    }
+}
+
+fn chiffrer(clair: &[u8], phrase: &str) -> Resultat<Vec<u8>> {
+    let mut sel = [0u8; 16];
+    let mut nonce = [0u8; 12];
+    rand::thread_rng().fill_bytes(&mut sel);
+    rand::thread_rng().fill_bytes(&mut nonce);
+    let parametres = (ARGON2_MEMOIRE_KIB, ARGON2_ITERATIONS, ARGON2_PARALLELISME);
+    let chiffre = ChaCha20Poly1305::new(&cle(phrase, &sel, Some(parametres))?)
+        .encrypt(Nonce::from_slice(&nonce), clair)
+        .map_err(|_| Erreur::Refus("chiffrement impossible".into()))?;
+    let (m, t, p) = parametres;
+    Ok([ENTETE, &m.to_le_bytes(), &t.to_le_bytes(), &p.to_le_bytes(), &sel, &nonce, &chiffre].concat())
 }
 
 impl Compte {
@@ -162,17 +252,7 @@ impl Compte {
             reglages: self.depot.reglages("")?,
             posts,
         };
-        let clair = postcard::to_stdvec(&contenu)?;
-        let mut sel = [0u8; 16];
-        let mut nonce = [0u8; 12];
-        rand::thread_rng().fill_bytes(&mut sel);
-        rand::thread_rng().fill_bytes(&mut nonce);
-        let parametres = (ARGON2_MEMOIRE_KIB, ARGON2_ITERATIONS, ARGON2_PARALLELISME);
-        let chiffre = ChaCha20Poly1305::new(&cle(phrase, &sel, Some(parametres))?)
-            .encrypt(Nonce::from_slice(&nonce), clair.as_slice())
-            .map_err(|_| Erreur::Refus("chiffrement impossible".into()))?;
-        let (m, t, p) = parametres;
-        Ok([ENTETE, &m.to_le_bytes(), &t.to_le_bytes(), &p.to_le_bytes(), &sel, &nonce, &chiffre].concat())
+        chiffrer(&postcard::to_stdvec(&contenu)?, phrase)
     }
 
     /// Reads a backup without restoring anything.
@@ -242,4 +322,71 @@ mod tests {
         forge[ENTETE.len()..ENTETE.len() + 4].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(crate::Compte::lire_sauvegarde(&forge, "tilleul en fleur").is_err());
     }
+
+    /// A backup from before the proof of meeting restores the account and the contacts:
+    /// "met" contacts become "met, to confirm", the old sponsorships are dropped.
+    #[test]
+    fn sauvegarde_d_avant_la_preuve_de_rencontre() {
+        use crate::{Groupe, Identite, Signature};
+        #[derive(Serialize)]
+        struct P0 {
+            parrain: CleAuteur,
+            nom_parrain: String,
+            filleul: CleAuteur,
+            nom_filleul: String,
+            horodatage: u64,
+            signature: Signature,
+        }
+        #[derive(Serialize)]
+        struct C0 {
+            cle: CleAuteur,
+            nom: String,
+            zone: String,
+            adresse_reseau: Option<String>,
+            parrainages: Vec<P0>,
+            groupe: Option<Groupe>,
+            niveau: u8,
+            en_pause: bool,
+            rencontre_en_vrai: bool,
+        }
+        let alice = Identite::generer("Alice", 46.5, 6.6).unwrap();
+        let bob = Identite::generer("Bob", 46.5, 6.6).unwrap();
+        let p0 = || P0 {
+            parrain: alice.cle_publique(),
+            nom_parrain: "Alice".into(),
+            filleul: bob.cle_publique(),
+            nom_filleul: "Bob".into(),
+            horodatage: 1,
+            signature: Signature::from_bytes(&[0; 64]),
+        };
+        let ancien = (
+            alice.secret(),
+            "Alice".to_string(),
+            alice.zone.clone(),
+            vec![C0 {
+                cle: bob.cle_publique(),
+                nom: "Bob".into(),
+                zone: bob.zone.clone(),
+                adresse_reseau: None,
+                parrainages: vec![p0()],
+                groupe: Some(Groupe::Famille),
+                niveau: 1,
+                en_pause: false,
+                rencontre_en_vrai: true,
+            }],
+            vec![p0()],
+            Vec::<CleAuteur>::new(),
+            Vec::<CleAuteur>::new(),
+            Vec::<(String, Vec<u8>)>::new(),
+            Vec::<(Post, Statut)>::new(),
+        );
+        let octets = chiffrer(&postcard::to_stdvec(&ancien).unwrap(), "tilleul en fleur").unwrap();
+        let compte =
+            crate::Compte::restaurer(Box::new(crate::StockageMemoire::nouveau()), &octets, "tilleul en fleur").unwrap();
+        assert_eq!(compte.cle(), alice.cle_publique());
+        let c = compte.contact(&bob.cle_publique()).unwrap().unwrap();
+        assert!(c.a_confirmer() && c.parrainages.is_empty());
+        assert_eq!(c.groupe, Some(Groupe::Famille));
+    }
+
 }

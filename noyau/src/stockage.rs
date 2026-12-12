@@ -11,9 +11,12 @@ pub struct StockageSqlite {
 }
 
 /// Schema version. Version 3 introduced manifests, statuses, groups and levels; version 4
-/// adds the language and kind of publications. On upgrade, the posts and contacts of previous
-/// prototypes are erased (incompatible format), the account is kept.
-const VERSION_SCHEMA: i64 = 4;
+/// adds the language and kind of publications. On upgrade from before 4, the posts and contacts
+/// of previous prototypes are erased (incompatible format), the account is kept.
+/// Version 5 (0.7) adds the signed meeting of each contact (proof of meeting); contacts are
+/// kept, those marked "met" become "met, to confirm". Sponsorships from before (format
+/// `tilo/parrainage/1`, no meeting) no longer verify and are dropped: they must be given again.
+const VERSION_SCHEMA: i64 = 5;
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS identite (
@@ -31,7 +34,8 @@ CREATE TABLE IF NOT EXISTS contacts (
     groupe INTEGER,
     niveau INTEGER NOT NULL,
     en_pause INTEGER NOT NULL,
-    en_vrai INTEGER NOT NULL
+    en_vrai INTEGER NOT NULL,
+    rencontre BLOB
 );
 CREATE TABLE IF NOT EXISTS posts (
     id TEXT PRIMARY KEY,
@@ -63,9 +67,15 @@ impl StockageSqlite {
 
     fn preparer(base: Connection) -> Resultat<Self> {
         let version: i64 = base.query_row("PRAGMA user_version", [], |l| l.get(0))?;
-        if version < VERSION_SCHEMA {
+        if version < 4 {
             base.execute_batch(
                 "DROP TABLE IF EXISTS posts; DROP TABLE IF EXISTS contacts; DROP TABLE IF EXISTS vitrines; DROP TABLE IF EXISTS curseurs;",
+            )?;
+        } else if version == 4 {
+            base.execute_batch(
+                "ALTER TABLE contacts ADD COLUMN rencontre BLOB;
+                 UPDATE contacts SET parrainages = x'00';
+                 DROP TABLE IF EXISTS parrainages_recus;",
             )?;
         }
         base.execute_batch(SCHEMA)?;
@@ -164,8 +174,8 @@ impl Depot for StockageSqlite {
 
     fn enregistrer_contact(&mut self, contact: &Contact) -> Resultat<()> {
         self.base.execute(
-            "INSERT OR REPLACE INTO contacts (cle, nom, zone, adresse, parrainages, groupe, niveau, en_pause, en_vrai)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            "INSERT OR REPLACE INTO contacts (cle, nom, zone, adresse, parrainages, groupe, niveau, en_pause, en_vrai, rencontre)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 contact.cle.0.to_vec(),
                 contact.nom,
@@ -175,7 +185,8 @@ impl Depot for StockageSqlite {
                 contact.groupe.map(groupe_code),
                 contact.niveau as i64,
                 contact.en_pause as i64,
-                contact.rencontre_en_vrai as i64
+                contact.rencontre_en_vrai as i64,
+                contact.rencontre.as_ref().map(postcard::to_stdvec).transpose()?
             ],
         )?;
         Ok(())
@@ -189,7 +200,7 @@ impl Depot for StockageSqlite {
 
     fn contacts(&self) -> Resultat<Vec<Contact>> {
         let mut requete = self.base.prepare(
-            "SELECT cle, nom, zone, adresse, parrainages, groupe, niveau, en_pause, en_vrai FROM contacts ORDER BY nom",
+            "SELECT cle, nom, zone, adresse, parrainages, groupe, niveau, en_pause, en_vrai, rencontre FROM contacts ORDER BY nom",
         )?;
         let lignes = requete.query_map([], |l| {
             Ok((
@@ -202,11 +213,13 @@ impl Depot for StockageSqlite {
                 l.get::<_, i64>(6)?,
                 l.get::<_, i64>(7)?,
                 l.get::<_, i64>(8)?,
+                l.get::<_, Option<Vec<u8>>>(9)?,
             ))
         })?;
         let mut contacts = Vec::new();
         for ligne in lignes {
-            let (octets, nom, zone, adresse_reseau, parrainages, groupe, niveau, en_pause, en_vrai) = ligne?;
+            let (octets, nom, zone, adresse_reseau, parrainages, groupe, niveau, en_pause, en_vrai, rencontre) = ligne?;
+            let rencontre: Option<crate::Rencontre> = rencontre.and_then(|b| postcard::from_bytes(&b).ok());
             if let Some(cle) = cle(octets) {
                 contacts.push(Contact {
                     cle,
@@ -217,7 +230,8 @@ impl Depot for StockageSqlite {
                     groupe: groupe.and_then(groupe_depuis),
                     niveau: niveau as u8,
                     en_pause: en_pause != 0,
-                    rencontre_en_vrai: en_vrai != 0,
+                    rencontre_en_vrai: en_vrai != 0 || rencontre.is_some(),
+                    rencontre,
                 });
             }
         }
@@ -420,5 +434,38 @@ mod tests {
         alice.mettre_en_pause(true).unwrap();
         assert_eq!(synchro(&mut bob, &alice).retires, 1);
         assert!(bob.contact(&alice.cle()).unwrap().unwrap().en_pause);
+    }
+
+    /// Schema 4 → 5: contacts are kept; those "met" before 0.7 become "met, to confirm".
+    #[test]
+    fn migration_garde_les_contacts_a_confirmer() {
+        let base = Connection::open_in_memory().unwrap();
+        base.execute_batch(
+            "CREATE TABLE contacts (cle BLOB PRIMARY KEY, nom TEXT NOT NULL, zone TEXT NOT NULL, adresse TEXT,
+             parrainages BLOB NOT NULL, groupe INTEGER, niveau INTEGER NOT NULL, en_pause INTEGER NOT NULL,
+             en_vrai INTEGER NOT NULL);
+             INSERT INTO contacts VALUES (x'0101010101010101010101010101010101010101010101010101010101010101',
+             'Bob', 'u0k4m', NULL, x'0102', 1, 2, 0, 1);
+             CREATE TABLE parrainages_recus (parrain BLOB PRIMARY KEY, brut BLOB NOT NULL);
+             INSERT INTO parrainages_recus VALUES (x'01', x'0203');
+             PRAGMA user_version = 4;",
+        )
+        .unwrap();
+        let depot = StockageSqlite::preparer(base).unwrap();
+        let contacts = depot.contacts().unwrap();
+        assert_eq!(contacts.len(), 1);
+        assert!(contacts[0].a_confirmer());
+        assert_eq!(contacts[0].niveau, 2);
+        assert!(contacts[0].parrainages.is_empty());
+        assert!(depot.parrainages_recus().unwrap().is_empty(), "old sponsorships dropped");
+    }
+
+    #[test]
+    fn la_rencontre_signee_est_gardee() {
+        let (mut alice, mut bob) = (compte("Alice", 46.52), compte("Bob", 46.51));
+        let (rencontre, _) = crate::rencontre::se_rencontrer(&mut alice, &mut bob).unwrap();
+        let contact = alice.contact(&bob.cle()).unwrap().unwrap();
+        assert_eq!(contact.rencontre, Some(rencontre));
+        assert!(contact.rencontre_prouvee() && !contact.a_confirmer());
     }
 }

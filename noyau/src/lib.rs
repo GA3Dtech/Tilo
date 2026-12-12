@@ -23,6 +23,7 @@ pub mod pilotage;
 pub mod position;
 pub mod post;
 pub mod publications;
+pub mod rencontre;
 pub mod reseau;
 pub mod sauvegarde;
 pub mod score;
@@ -48,6 +49,7 @@ pub use post::{
     Manifeste, Post, PublicationSujet,
 };
 pub use publications::{Bulletin, DroitAvance, Resultats};
+pub use rencontre::{DemiRencontre, InvitationDurable, InvitationEphemere, Rencontre};
 pub use reseau::{LienReseau, NoeudReseau, Reseau};
 pub use sauvegarde::Resume as ResumeSauvegarde;
 pub use score::{Action, Palier, Sanction, Score};
