@@ -168,6 +168,24 @@ Future<List<PalierVue>> paliers() =>
 Future<List<DroitVue>> droitsAvances() =>
     RustLib.instance.api.crateApiReseauDroitsAvances();
 
+/// Topics I follow (normalised, without '#').
+Future<List<String>> sujetsSuivis() =>
+    RustLib.instance.api.crateApiReseauSujetsSuivis();
+
+/// Follows (or unfollows) a topic.
+Future<void> suivreSujet({required String sujet, required bool oui}) =>
+    RustLib.instance.api.crateApiReseauSuivreSujet(sujet: sujet, oui: oui);
+
+/// Topics I currently publish on.
+Future<List<String>> sujetsPublies() =>
+    RustLib.instance.api.crateApiReseauSujetsPublies();
+
+/// Radius of "Around me" I follow, or `None`.
+Future<int?> quartier() => RustLib.instance.api.crateApiReseauQuartier();
+
+/// The radii offered for "around me" (km).
+Uint16List rayonsKm() => RustLib.instance.api.crateApiReseauRayonsKm();
+
 /// Follow "Around me" within a radius (in km), or stop.
 Future<void> suivreQuartier({int? rayonKm}) =>
     RustLib.instance.api.crateApiReseauSuivreQuartier(rayonKm: rayonKm);

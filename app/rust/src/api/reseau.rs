@@ -781,6 +781,36 @@ pub fn droits_avances() -> Result<Vec<DroitVue>> {
     })
 }
 
+// --- Public channels: topics and neighbourhood ---
+// Prototype: following is recorded on the phone, but the channels' peer-to-peer
+// rooms are not on the real network yet, so strangers' posts do not arrive.
+
+/// Topics I follow (normalised, without '#').
+pub fn sujets_suivis() -> Result<Vec<String>> {
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.sujets_suivis()?))
+}
+
+/// Follows (or unfollows) a topic.
+pub fn suivre_sujet(sujet: String, oui: bool) -> Result<()> {
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.suivre(&sujet, oui)?))
+}
+
+/// Topics I currently publish on.
+pub fn sujets_publies() -> Result<Vec<String>> {
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.sujets_publies()?))
+}
+
+/// Radius of "Around me" I follow, or `None`.
+pub fn quartier() -> Result<Option<u16>> {
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.quartier()?))
+}
+
+/// The radii offered for "around me" (km).
+#[flutter_rust_bridge::frb(sync)]
+pub fn rayons_km() -> Vec<u16> {
+    limites::RAYONS_KM.to_vec()
+}
+
 /// Follow "Around me" within a radius (in km), or stop.
 pub fn suivre_quartier(rayon_km: Option<u16>) -> Result<()> {
     avec_noeud(|n| {

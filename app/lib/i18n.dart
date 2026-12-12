@@ -1255,10 +1255,10 @@ const Map<String, List<String>> _traductions = {
   ],
   'Voisin·e · via « Autour de moi »': [
     'Vicino/a · tramite «Intorno a me»',
-    'Nachbar/in · über «Um mich herum»',
-    'Nochber/in · über «Um mi ume»',
+    'Nachbar/in · über «In meiner Nähe»',
+    'Nochber/in · über «I minere Nöchi»',
     'Neighbour · via “Around me”',
-    'Vecino/a · vía «A mi alrededor»'
+    'Vecino/a · vía «Cerca de mí»'
   ],
   'Vous vous portez garant(e) de {0} : vous l\'avez rencontré(e) en vrai. Si cette personne est sanctionnée, vous perdez aussi des points.': [
     'Ti fai garante di {0}: l\'hai incontrato/a dal vivo. Se questa persona viene sanzionata, perdi anche tu dei punti.',
@@ -1315,5 +1315,98 @@ const Map<String, List<String>> _traductions = {
     '{0} · Bürge: {1}',
     '{0} · sponsored by {1}',
     '{0} · avalado por {1}'
+  ],
+
+  // Topics and neighbourhood (canaux.dart)
+  'Aperçu : vos choix sont enregistrés, mais les sujets et « Autour de moi » ne circulent pas encore sur le vrai réseau. Pour l\'instant, seuls les posts de vos contacts vous parviennent.': [
+    'Anteprima: le tue scelte sono salvate, ma gli argomenti e «Intorno a me» non circolano ancora sulla rete reale. Per ora ti arrivano solo i post dei tuoi contatti.',
+    'Vorschau: Deine Auswahl wird gespeichert, aber Themen und «In meiner Nähe» laufen noch nicht über das echte Netz. Vorerst erreichen dich nur die Beiträge deiner Kontakte.',
+    'Vorschau: Dini Uuswahl wird gspeicheret, aber Theme und «I minere Nöchi» laufed no nöd übers echte Netz. Vorläufig chömed nur d Biiträg vo dine Kontäkt aa.',
+    'Preview: your choices are saved, but topics and “Around me” do not travel over the real network yet. For now, only your contacts\' posts reach you.',
+    'Vista previa: tus elecciones se guardan, pero los temas y «Cerca de mí» aún no circulan por la red real. Por ahora solo te llegan las publicaciones de tus contactos.'
+  ],
+  'Aucun sujet suivi.': [
+    'Nessun argomento seguito.',
+    'Keine Themen gefolgt.',
+    'Kei Theme gfolgt.',
+    'No followed topics.',
+    'Ningún tema seguido.'
+  ],
+  'Autour de moi': [
+    'Intorno a me',
+    'In meiner Nähe',
+    'I minere Nöchi',
+    'Around me',
+    'Cerca de mí'
+  ],
+  'Désactivé': [
+    'Disattivato',
+    'Aus',
+    'Uus',
+    'Off',
+    'Desactivado'
+  ],
+  'Les posts publiés sur ces sujets vous arrivent, même de gens que vous ne connaissez pas (tous parrainés).': [
+    'I post pubblicati su questi argomenti ti arrivano, anche da persone che non conosci (tutte con garante).',
+    'Beiträge zu diesen Themen erreichen Sie, auch von Menschen, die Sie nicht kennen (alle mit Bürgen).',
+    'Biiträg zu dene Theme chömed zu dir, au vo Lüt, wo du nöd kännsch (alli mit Bürge).',
+    'Posts published on these topics reach you, even from people you don\'t know (all sponsored).',
+    'Te llegan las publicaciones de estos temas, incluso de personas que no conoces (todas con aval).'
+  ],
+  'Ne plus suivre': [
+    'Non seguire più',
+    'Nicht mehr folgen',
+    'Nüme folge',
+    'Unfollow',
+    'Dejar de seguir'
+  ],
+  'Rayon': [
+    'Raggio',
+    'Umkreis',
+    'Umkreis',
+    'Radius',
+    'Radio'
+  ],
+  'Recevez les posts publiés « à la ronde » par des voisins parrainés, dans le rayon choisi.': [
+    'Ricevi i post pubblicati «nei dintorni» da vicini con garante, entro il raggio scelto.',
+    'Erhalte Beiträge, die sponsierte Nachbarn «in der Umgebung» veröffentlichen, im gewählten Umkreis.',
+    'Überchum Biiträg, wo Nochbere mit Bürge «i de Umgäbig» poschted, im gwählte Umkreis.',
+    'Receive posts published “around” by sponsored neighbours, within the chosen radius.',
+    'Recibe las publicaciones hechas «en los alrededores» por vecinos avalados, dentro del radio elegido.'
+  ],
+  'Suivre': [
+    'Segui',
+    'Folgen',
+    'Folge',
+    'Follow',
+    'Seguir'
+  ],
+  'Sujets': [
+    'Argomenti',
+    'Themen',
+    'Theme',
+    'Topics',
+    'Temas'
+  ],
+  'Sujets suivis': [
+    'Argomenti seguiti',
+    'Gefolgte Themen',
+    'Gfolgti Theme',
+    'Followed topics',
+    'Temas seguidos'
+  ],
+  'Vous publiez sur : {0}': [
+    'Pubblichi su: {0}',
+    'Du veröffentlichst zu: {0}',
+    'Du poschtisch zu: {0}',
+    'You publish on: {0}',
+    'Publicas en: {0}'
+  ],
+  'rust, jardin, vélo…': [
+    'rust, giardino, bici…',
+    'rust, garten, velo…',
+    'rust, garte, velo…',
+    'rust, garden, bike…',
+    'rust, jardín, bici…'
   ],
 };
