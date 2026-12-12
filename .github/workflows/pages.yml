@@ -1,0 +1,41 @@
+# Publishes the committed static builds on GitHub Pages (Settings → Pages → Source: GitHub Actions):
+#   https://ga3dtech.github.io/Tilo/     the web demo        (demo-web/dist)
+#   https://ga3dtech.github.io/Tilo/p/   the Tilo point viewer (voir-web/dist), target of printed QR codes
+# Nothing is built here: the files are the ones committed (and reviewed) in the repository.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["demo-web/dist/**", "voir-web/dist/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/p
+          cp -r demo-web/dist/. _site/
+          cp -r voir-web/dist/. _site/p/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploiement
+        uses: actions/deploy-pages@v4
