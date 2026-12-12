@@ -101,9 +101,13 @@ class _ContactsState extends State<Contacts> {
                       height: 220,
                       child: Center(child: CircularProgressIndicator()));
                 return Column(children: [
+                  // Large, with a wide white margin: easier to read off a screen.
                   QrImageView(
                       data: etat.data!,
-                      size: 240,
+                      size: (MediaQuery.of(context).size.width - 48)
+                          .clamp(220.0, 360.0),
+                      padding: const EdgeInsets.all(20),
+                      errorCorrectionLevel: QrErrorCorrectLevel.L,
                       backgroundColor: Colors.white),
                   TextButton.icon(
                     icon: const Icon(Icons.copy),
@@ -201,20 +205,94 @@ class _Scanner extends StatefulWidget {
 }
 
 class _ScannerState extends State<_Scanner> {
+  // QR codes only: faster, and no confusion with other barcodes.
+  final _controleur = MobileScannerController(
+    formats: const [BarcodeFormat.qrCode],
+    detectionSpeed: DetectionSpeed.normal,
+  );
   bool _trouve = false;
+  String? _illisible;
+
+  @override
+  void dispose() {
+    _controleur.dispose();
+    super.dispose();
+  }
+
+  void _lu(BarcodeCapture capture) {
+    for (final code in capture.barcodes) {
+      final valeur = code.rawValue?.trim();
+      if (valeur == null || _trouve) continue;
+      if (valeur.startsWith('inv1')) {
+        _trouve = true;
+        Navigator.of(context).pop(valeur);
+        return;
+      }
+      if (_illisible != valeur) setState(() => _illisible = valeur);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(t('Scanner une invitation'))),
-      body: MobileScanner(
-        onDetect: (capture) {
-          final valeur = capture.barcodes.firstOrNull?.rawValue;
-          if (!_trouve && valeur != null && valeur.startsWith('inv1')) {
-            _trouve = true;
-            Navigator.of(context).pop(valeur);
-          }
-        },
+      appBar: AppBar(
+        title: Text(t('Scanner une invitation')),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.flashlight_on),
+            tooltip: t('Lampe'),
+            onPressed: () => _controleur.toggleTorch(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.cameraswitch),
+            tooltip: t('Changer de caméra'),
+            onPressed: () => _controleur.switchCamera(),
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          MobileScanner(
+            controller: _controleur,
+            onDetect: _lu,
+            errorBuilder: (context, erreur, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.no_photography, size: 48),
+                    const SizedBox(height: 12),
+                    Text(
+                      erreur.errorCode == MobileScannerErrorCode.permissionDenied
+                          ? t("La caméra n'est pas autorisée. Autorisez-la dans les réglages du téléphone, ou utilisez « Coller ».")
+                          : tf('La caméra ne démarre pas : {0}', [
+                              erreur.errorDetails?.message ??
+                                  erreur.errorCode.name
+                            ]),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              width: double.infinity,
+              color: Colors.black54,
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                _illisible == null
+                    ? t("Visez le code de l'autre téléphone, à 20–30 cm.")
+                    : t("Ce code n'est pas une invitation Tilo."),
+                style: const TextStyle(color: Colors.white),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

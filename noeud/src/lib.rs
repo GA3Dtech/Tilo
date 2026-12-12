@@ -16,6 +16,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use iroh::endpoint::{Connection, RecvStream, SendStream, presets};
 use iroh::protocol::{AcceptError, ProtocolHandler, Router};
 use iroh::{Endpoint, EndpointAddr, SecretKey};
+
 use noyau::pilotage::{AppareilLie, ConfirmationLiaison};
 use noyau::synchro::{Demande, Reponse};
 use noyau::{
@@ -86,7 +87,7 @@ impl Noeud {
             )
         };
         if let Some(adresse) = &demande.adresse_reseau {
-            let adresse: EndpointAddr = serde_json::from_str(adresse).context("computer address unreadable")?;
+            let adresse: EndpointAddr = decoder_adresse(adresse).context("computer address unreadable")?;
             let confirmation = ConfirmationLiaison {
                 cle_session: demande.cle_session,
                 nom_compte: nom,
@@ -121,7 +122,7 @@ impl Noeud {
                 adresse = adresse.with_ip_addr(socket);
             }
         }
-        Ok(serde_json::to_string(&adresse)?)
+        encoder_adresse(&adresse)
     }
 
     pub fn invitation(&self) -> Result<String> {
@@ -148,7 +149,7 @@ impl Noeud {
     }
 
     async fn synchroniser_avec(&self, auteur: CleAuteur, adresse: &str) -> Result<usize> {
-        let adresse: EndpointAddr = serde_json::from_str(adresse).context("network address unreadable")?;
+        let adresse: EndpointAddr = decoder_adresse(adresse).context("network address unreadable")?;
         let serveur = adresse.id;
         let demande = verrou(&self.compte)?.demande(auteur, serveur.as_bytes(), self.endpoint().id().as_bytes())?;
         let connexion = self.endpoint().connect(adresse, ALPN).await?;
@@ -320,9 +321,7 @@ impl Ordinateur {
             }
         }
         let client = self.client.lock().map_err(|_| anyhow!("lock"))?;
-        Ok(client
-            .demande_liaison_a(Some(serde_json::to_string(&adresse)?))
-            .encoder()?)
+        Ok(client.demande_liaison_a(Some(encoder_adresse(&adresse)?)).encoder()?)
     }
 
     pub fn empreinte(&self) -> Result<String> {
@@ -342,7 +341,7 @@ impl Ordinateur {
     /// Sends a command to the linked phone and returns its reply.
     pub async fn envoyer(&self, commande: Commande) -> Result<ReponsePilote> {
         let telephone = self.liaison().ok_or_else(|| anyhow!("not linked to a phone yet"))?;
-        let adresse: EndpointAddr = serde_json::from_str(&telephone.adresse_telephone)?;
+        let adresse = decoder_adresse(&telephone.adresse_telephone)?;
         let ordre = self.client.lock().map_err(|_| anyhow!("lock"))?.ordre(commande)?;
         let connexion = self.router.endpoint().connect(adresse, ALPN_PILOTAGE).await?;
         let (mut envoi, mut reception) = connexion.open_bi().await?;
@@ -385,6 +384,28 @@ async fn lire(reception: &mut RecvStream) -> Result<Vec<u8>> {
     Ok(octets)
 }
 
+/// Prefix of the compact network address (postcard + base64url): about a third shorter
+/// than JSON, which keeps the invitation QR code easy to scan.
+const PREFIXE_ADRESSE: &str = "a1.";
+
+/// Encodes an Iroh address for an invitation or a link code.
+pub fn encoder_adresse(adresse: &EndpointAddr) -> Result<String> {
+    Ok(format!(
+        "{PREFIXE_ADRESSE}{}",
+        data_encoding::BASE64URL_NOPAD.encode(&postcard::to_stdvec(adresse)?)
+    ))
+}
+
+/// Decodes an address: compact form, or the JSON of earlier versions.
+pub fn decoder_adresse(texte: &str) -> Result<EndpointAddr> {
+    match texte.strip_prefix(PREFIXE_ADRESSE) {
+        Some(corps) => Ok(postcard::from_bytes(
+            &data_encoding::BASE64URL_NOPAD.decode(corps.as_bytes())?,
+        )?),
+        None => Ok(serde_json::from_str(texte)?),
+    }
+}
+
 /// The device's network key, distinct from the account key, created on first launch.
 fn cle_reseau(dossier: &Path) -> Result<SecretKey> {
     let chemin: PathBuf = dossier.join("cle_reseau");
@@ -406,4 +427,23 @@ pub fn ouvrir_stockage(dossier: &Path) -> Result<Box<StockageSqlite>> {
             .to_str()
             .ok_or_else(|| anyhow!("invalid path"))?,
     )?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn adresse_compacte_aller_retour() {
+        let id = SecretKey::generate().public();
+        let adresse = EndpointAddr::new(id)
+            .with_relay_url("https://euc1-1.relay.n0.iroh.link./".parse().unwrap())
+            .with_ip_addr("10.0.0.48:44046".parse().unwrap());
+        let compacte = encoder_adresse(&adresse).unwrap();
+        let json = serde_json::to_string(&adresse).unwrap();
+        assert!(compacte.len() < json.len(), "{} vs {}", compacte.len(), json.len());
+        assert_eq!(decoder_adresse(&compacte).unwrap(), adresse);
+        // Invitations from earlier versions (JSON) are still read.
+        assert_eq!(decoder_adresse(&json).unwrap(), adresse);
+    }
 }

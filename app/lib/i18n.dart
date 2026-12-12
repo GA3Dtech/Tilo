@@ -495,6 +495,43 @@ const Map<String, List<String>> _traductions = {
     'Escanear una invitación'
   ],
 
+  'Lampe': ['Torcia', 'Taschenlampe', 'Täschelampe', 'Torch', 'Linterna'],
+  'Changer de caméra': [
+    'Cambia fotocamera',
+    'Kamera wechseln',
+    'Kamera wächsle',
+    'Switch camera',
+    'Cambiar de cámara'
+  ],
+  "La caméra n'est pas autorisée. Autorisez-la dans les réglages du téléphone, ou utilisez « Coller ».": [
+    'La fotocamera non è autorizzata. Autorizzala nelle impostazioni del telefono, oppure usa «Incolla».',
+    'Die Kamera ist nicht erlaubt. Erlauben Sie sie in den Telefoneinstellungen oder verwenden Sie «Einfügen».',
+    'D Kamera isch nöd erlaubt. Erlaub sie i de Iistellige vom Telefon, oder bruuch «Iifüege».',
+    'The camera is not allowed. Allow it in the phone settings, or use “Paste”.',
+    'La cámara no está autorizada. Autorízala en los ajustes del teléfono o usa «Pegar».'
+  ],
+  'La caméra ne démarre pas : {0}': [
+    'La fotocamera non si avvia: {0}',
+    'Die Kamera startet nicht: {0}',
+    'D Kamera startet nöd: {0}',
+    'The camera does not start: {0}',
+    'La cámara no arranca: {0}'
+  ],
+  "Visez le code de l'autre téléphone, à 20–30 cm.": [
+    "Inquadra il codice dell'altro telefono, a 20–30 cm.",
+    'Richten Sie die Kamera auf den Code des anderen Telefons, 20–30 cm entfernt.',
+    'Ziel uf de Code vom andere Telefon, 20–30 cm wiit weg.',
+    "Point at the other phone's code, 20–30 cm away.",
+    'Apunta al código del otro teléfono, a 20–30 cm.'
+  ],
+  "Ce code n'est pas une invitation Tilo.": [
+    'Questo codice non è un invito Tilo.',
+    'Dieser Code ist keine Tilo-Einladung.',
+    'Dä Code isch kei Tilo-Iiladig.',
+    'This code is not a Tilo invitation.',
+    'Este código no es una invitación de Tilo.'
+  ],
+
   // creation_compte.dart
   'Activez la localisation pour définir votre zone.': [
     'Attiva la localizzazione per definire la tua zona.',
