@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "ch.reseaulocal.reseau_local",
+    "sha256_cert_fingerprints": ["1C:A3:C6:66:DE:A3:C8:C3:CD:42:D1:BB:EE:2D:49:2D:9D:8F:B1:DF:44:42:B3:DF:E4:66:38:2A:79:6C:07:3A"]
+  }
+}]
