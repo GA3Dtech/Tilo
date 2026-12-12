@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-t="Tilo — démo du réseau local">Tilo — démo du réseau local</title>
 <meta name="claude:search" content="Démo interactive d'un réseau social local et sans serveur central : huit téléphones virtuels entre Morges et Yverdon, un nœud perso et un relais communautaire échangent des posts sur une carte du Léman. Visite guidée en vingt étapes, dont l'appli dédoublée sur ordinateur, liée au téléphone par QR code, : groupes et niveaux, relais par les proches, quartier, rue centrale des vitrines, messages directs, carte du réseau, explorateur de sujets, score d'expérience, sauvegarde chiffrée, signalement jugé par les parrains. Simulation pair à pair façon maquette d'appli, en vert tilleul.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -53,7 +55,7 @@ button.danger{background:transparent;color:var(--rouge);border-color:color-mix(i
   <div class="entete-in">
     <div>
       <div class="marque">
-        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 23C5 17 3 11 6 6s9-3 7 3c-2-6 4-8 7-3s1 11-7 17z" fill="#9cc66a"/><path d="M13 23V9" stroke="#e9c440" stroke-width="1.6" fill="none"/></svg>
+        <img src="favicon.svg" width="34" height="34" alt="" style="border-radius:8px">
         <span data-t="Tilo · démo du prototype">Tilo · démo du prototype</span>
       </div>
       <h1 data-t-html="Le réseau social de ceux qui <em>se croisent vraiment</em>">Le réseau social de ceux qui <em>se croisent vraiment</em></h1>
@@ -256,6 +258,7 @@ select,.audience input,.profil input{font:14px "Instrument Sans",sans-serif;min-
 .journal li.sujet span::before{content:"# ";color:#d1497b;font-weight:700}
 .journal li.message span::before{content:"✉ ";color:var(--bleu)}
 /* 0.4: icon tabs, street, messages, network, explore, score */
+.bandeau-rue{display:block;width:100%;aspect-ratio:2260/760;object-fit:cover;object-position:left;border-radius:12px;margin:0 0 10px}
 .telephone{flex-basis:340px}
 .onglets button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:5px 0 4px;min-height:44px}
 .onglets .icone{font-size:16px;line-height:1}

@@ -8,5 +8,5 @@ cd "$(dirname "$0")/.."
 CARGO_TARGET_DIR=target/wasm cargo build -p demo-web --target wasm32-unknown-unknown --profile web
 rm -rf demo-web/dist && mkdir -p demo-web/dist
 wasm-bindgen --target web --no-typescript --out-dir demo-web/dist target/wasm/wasm32-unknown-unknown/web/demo_web.wasm
-cp demo-web/index.html demo-web/dist/
+cp demo-web/index.html demo-web/favicon.svg demo-web/icone-192.png demo-web/rue-jour.svg demo-web/rue-soir.svg demo-web/dist/
 echo "Demo ready in demo-web/dist/ — for example: python3 -m http.server -d demo-web/dist"
