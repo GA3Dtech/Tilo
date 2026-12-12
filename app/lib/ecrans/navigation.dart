@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../mise_a_jour.dart';
 import '../i18n.dart';
 import '../liens.dart';
 import '../src/rust/api/points.dart' as pts;
@@ -38,7 +39,10 @@ class _RacineState extends State<Racine> {
         Timer.periodic(const Duration(seconds: 15), (_) => _compterNonLus());
     ecouterLiens();
     lienRecu.addListener(_lienRecu);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _premierLien());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _premierLien();
+      verifierAuDemarrage(context);
+    });
   }
 
   /// A point link arrived while the app was open.

@@ -105,6 +105,12 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
 - **Dependencies**: rusqlite 0.44 (bundled SQLite 3.54, fixes RUSTSEC-2026-0459); workspace
   crates marked `publish = false`; RUSTSEC-2026-0620 (curve25519-dalek 4, AVX-512 backend only)
   documented as not applicable in `deny.toml` until ed25519-dalek 3 is adopted.
+- **Easy install and updates for testers**: the APK is published as a GitHub release
+  (`deploiement/publier_apk.sh`); the point viewer's "Get Tilo" and the demo link straight to
+  `releases/latest/download/tilo.apk`; the app checks for a newer release once a day (can be
+  turned off) and in Me → App update. App version 0.7.0 (was 0.1.0).
+- **First-launch introduction** (six short pages, six languages; again from Me), and an eye
+  button to show the backup passphrase while typing it.
 - **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
   protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
   `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new

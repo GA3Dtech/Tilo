@@ -1711,6 +1711,202 @@ const Map<String, List<String>> _traductions = {
     'Hashtags…',
     'Hashtags…'
   ],
+  'Afficher la phrase': [
+    'Mostra la frase',
+    'Passphrase anzeigen',
+    'Passphrase aazeige',
+    'Show the passphrase',
+    'Mostrar la frase'
+  ],
+  'Masquer la phrase': [
+    'Nascondi la frase',
+    'Passphrase verbergen',
+    'Passphrase verstecke',
+    'Hide the passphrase',
+    'Ocultar la frase'
+  ],
+  'Tilo {0} est disponible.': [
+    'Tilo {0} è disponibile.',
+    'Tilo {0} ist verfügbar.',
+    'Tilo {0} isch verfüegbar.',
+    'Tilo {0} is available.',
+    'Tilo {0} está disponible.'
+  ],
+  'Mettre à jour': [
+    'Aggiorna',
+    'Aktualisieren',
+    'Aktualisiere',
+    'Update',
+    'Actualizar'
+  ],
+  'Plus tard': [
+    'Più tardi',
+    'Später',
+    'Spöter',
+    'Later',
+    'Más tarde'
+  ],
+  'Vous avez la dernière version (ou GitHub ne répond pas).': [
+    'Hai l\'ultima versione (oppure GitHub non risponde).',
+    'Sie haben die neueste Version (oder GitHub antwortet nicht).',
+    'Du hesch di neuschti Version (oder GitHub git kei Antwort).',
+    'You have the latest version (or GitHub does not answer).',
+    'Tienes la última versión (o GitHub no responde).'
+  ],
+  'Le fichier se télécharge dans le navigateur : ouvrez-le pour installer la mise à jour. Vos données sont gardées.': [
+    'Il file si scarica nel browser: aprilo per installare l\'aggiornamento. I tuoi dati vengono conservati.',
+    'Die Datei wird im Browser heruntergeladen: Öffnen Sie sie, um das Update zu installieren. Ihre Daten bleiben erhalten.',
+    'D Datei wird im Browser abeglade: Mach si uf zum s Update installiere. Dini Date bliibed erhalte.',
+    'The file downloads in the browser: open it to install the update. Your data is kept.',
+    'El archivo se descarga en el navegador: ábrelo para instalar la actualización. Tus datos se conservan.'
+  ],
+  'Mise à jour de l\'appli': [
+    'Aggiornamento dell\'app',
+    'App-Aktualisierung',
+    'App-Aktualisierig',
+    'App update',
+    'Actualización de la app'
+  ],
+  'Version installée : {0}': [
+    'Versione installata: {0}',
+    'Installierte Version: {0}',
+    'Installierti Version: {0}',
+    'Installed version: {0}',
+    'Versión instalada: {0}'
+  ],
+  'Vérifier': [
+    'Verifica',
+    'Prüfen',
+    'Prüefe',
+    'Check',
+    'Comprobar'
+  ],
+  'Vérifier automatiquement (une fois par jour)': [
+    'Verifica automaticamente (una volta al giorno)',
+    'Automatisch prüfen (einmal pro Tag)',
+    'Automatisch prüefe (eimal am Tag)',
+    'Check automatically (once a day)',
+    'Comprobar automáticamente (una vez al día)'
+  ],
+  'Demande seulement à GitHub quelle est la dernière version.': [
+    'Chiede solo a GitHub qual è l\'ultima versione.',
+    'Fragt GitHub nur nach der neuesten Version.',
+    'Fröget GitHub nume, was di neuschti Version isch.',
+    'Only asks GitHub which version is the latest.',
+    'Solo pregunta a GitHub cuál es la última versión.'
+  ],
+  'Revoir la présentation': [
+    'Rivedi la presentazione',
+    'Einführung erneut ansehen',
+    'D Iifüehrig nomol aaluege',
+    'See the introduction again',
+    'Ver de nuevo la presentación'
+  ],
+  'Passer': [
+    'Salta',
+    'Überspringen',
+    'Überspringe',
+    'Skip',
+    'Saltar'
+  ],
+  'Suivant': [
+    'Avanti',
+    'Weiter',
+    'Wiiter',
+    'Next',
+    'Siguiente'
+  ],
+  'Commencer': [
+    'Inizia',
+    'Loslegen',
+    'Los gaht\'s',
+    'Get started',
+    'Empezar'
+  ],
+  'Bienvenue sur Tilo': [
+    'Benvenuto su Tilo',
+    'Willkommen bei Tilo',
+    'Willkomme bi Tilo',
+    'Welcome to Tilo',
+    'Bienvenido a Tilo'
+  ],
+  'Le réseau social des gens que vous croisez vraiment : votre famille, vos voisins, les commerçants du coin.': [
+    'Il social network delle persone che incontri davvero: la tua famiglia, i tuoi vicini, i negozi del quartiere.',
+    'Das soziale Netzwerk der Menschen, denen Sie wirklich begegnen: Ihre Familie, Ihre Nachbarn, die Läden um die Ecke.',
+    'S soziale Netzwärk vo de Lüt, wo du würkli triffsch: dini Familie, dini Nachbere, d Läde im Quartier.',
+    'The social network of the people you really meet: your family, your neighbours, the local shops.',
+    'La red social de la gente con la que te cruzas de verdad: tu familia, tus vecinos, las tiendas del barrio.'
+  ],
+  'Vos données restent chez vous': [
+    'I tuoi dati restano a casa tua',
+    'Ihre Daten bleiben bei Ihnen',
+    'Dini Date bliibed bi dir',
+    'Your data stays with you',
+    'Tus datos se quedan contigo'
+  ],
+  'Pas de serveur central, pas de publicité, pas d\'algorithme. Ce que vous publiez reste sur votre téléphone et sur celui des personnes que vous choisissez.': [
+    'Nessun server centrale, nessuna pubblicità, nessun algoritmo. Ciò che pubblichi resta sul tuo telefono e su quello delle persone che scegli.',
+    'Kein zentraler Server, keine Werbung, kein Algorithmus. Was Sie veröffentlichen, bleibt auf Ihrem Telefon und auf dem der Menschen, die Sie wählen.',
+    'Kei zentrale Server, kei Wärbig, kein Algorithmus. Was du poschtisch, bliibt uf dim Telefon und uf dem vo de Lüt, wo du uswählsch.',
+    'No central server, no ads, no algorithm. What you post stays on your phone and on the phones of the people you choose.',
+    'Sin servidor central, sin publicidad, sin algoritmo. Lo que publicas se queda en tu teléfono y en el de las personas que eliges.'
+  ],
+  'On s\'ajoute en vrai': [
+    'Ci si aggiunge di persona',
+    'Man fügt sich persönlich hinzu',
+    'Mer füeget sich persönlich dezue',
+    'You add each other in person',
+    'Nos añadimos en persona'
+  ],
+  'Pour ajouter quelqu\'un, retrouvez-vous : l\'un montre son code, l\'autre le scanne, et vous vérifiez que les mêmes 4 chiffres s\'affichent.': [
+    'Per aggiungere qualcuno, incontratevi: uno mostra il suo codice, l\'altro lo scansiona e verificate che compaiano le stesse 4 cifre.',
+    'Um jemanden hinzuzufügen, treffen Sie sich: Eine Person zeigt ihren Code, die andere scannt ihn, und Sie prüfen, dass dieselben 4 Ziffern erscheinen.',
+    'Zum öpper dezuefüege, trefft eu: Eis zeigt sin Code, s ander scannt ne, und ihr lueged, dass di glichen 4 Ziffere erschiined.',
+    'To add someone, meet up: one shows their code, the other scans it, and you check the same 4 digits appear.',
+    'Para añadir a alguien, quedad: uno muestra su código, el otro lo escanea y comprobáis que aparecen las mismas 4 cifras.'
+  ],
+  'Léger et éphémère': [
+    'Leggero ed effimero',
+    'Leicht und vergänglich',
+    'Liecht und vergänglich',
+    'Light and short-lived',
+    'Ligero y efímero'
+  ],
+  'Vos posts s\'effacent après 7 jours, sauf ceux que vous gardez en vitrine. Vous choisissez qui les voit : famille, voisins, pro…': [
+    'I tuoi post si cancellano dopo 7 giorni, tranne quelli che tieni in vetrina. Scegli tu chi li vede: famiglia, vicini, lavoro…',
+    'Ihre Beiträge verschwinden nach 7 Tagen, ausser denen im Schaufenster. Sie wählen, wer sie sieht: Familie, Nachbarn, Beruf…',
+    'Dini Poscht verschwinded nach 7 Täg, usser die im Schaufänschter. Du wählsch, wer si gseht: Familie, Nachbere, Pro…',
+    'Your posts fade after 7 days, except those you keep in your showcase. You choose who sees them: family, neighbours, work…',
+    'Tus publicaciones se borran tras 7 días, salvo las que guardas en el escaparate. Tú eliges quién las ve: familia, vecinos, trabajo…'
+  ],
+  'Les points Tilo': [
+    'I punti Tilo',
+    'Die Tilo-Punkte',
+    'D Tilo-Pünkt',
+    'Tilo points',
+    'Los puntos Tilo'
+  ],
+  'Un QR code sur une affiche, un objet à vendre, un chat perdu : scannez-le pour voir et répondre, sans échanger vos numéros.': [
+    'Un QR code su un manifesto, un oggetto in vendita, un gatto smarrito: scansionalo per vedere e rispondere, senza scambiarvi i numeri.',
+    'Ein QR-Code auf einem Plakat, einem Verkaufsgegenstand, bei einer vermissten Katze: Scannen Sie ihn, um zu sehen und zu antworten, ohne Nummern auszutauschen.',
+    'En QR-Code uf emene Plakat, emene Gegestand zum Verchaufe, bi ere verlorene Chatz: Scann ne zum luege und antworte, ohni Nummere uszuusche.',
+    'A QR code on a poster, an item for sale, a lost cat: scan it to look and answer, without exchanging phone numbers.',
+    'Un código QR en un cartel, un objeto en venta, un gato perdido: escanéalo para ver y responder, sin intercambiar números.'
+  ],
+  'Une précaution': [
+    'Una precauzione',
+    'Eine Vorsichtsmassnahme',
+    'E Vorsichtsmassnahm',
+    'One precaution',
+    'Una precaución'
+  ],
+  'Faites une sauvegarde (Moi → Sauvegarde) et notez votre phrase secrète sur papier : c\'est la seule façon de retrouver votre compte si vous perdez votre téléphone.': [
+    'Fai un backup (Io → Backup) e annota la tua frase segreta su carta: è l\'unico modo per ritrovare il tuo account se perdi il telefono.',
+    'Machen Sie eine Sicherung (Ich → Sicherung) und notieren Sie Ihre geheime Passphrase auf Papier: Nur so finden Sie Ihr Konto wieder, wenn Sie Ihr Telefon verlieren.',
+    'Mach e Sicherig (Ich → Sicherig) und schriib dini gheimi Passphrase uf Papier: Nume so findsch dis Konto wieder, wenn du dis Telefon verlüürsch.',
+    'Make a backup (Me → Backup) and write your secret passphrase down on paper: it is the only way to get your account back if you lose your phone.',
+    'Haz una copia de seguridad (Yo → Copia) y anota tu frase secreta en papel: es la única forma de recuperar tu cuenta si pierdes el teléfono.'
+  ],
   'Glissez pour remonter la rue.': [
     'Scorri per risalire la via.',
     'Wischen Sie, um die Gasse entlangzugehen.',

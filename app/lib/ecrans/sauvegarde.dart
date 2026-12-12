@@ -47,7 +47,17 @@ Future<String?> demanderPhrase(BuildContext context,
               decoration: InputDecoration(
                   labelText: t('Phrase secrète'),
                   helperText: confirmer ? regle : null,
-                  helperMaxLines: 2),
+                  helperMaxLines: 2,
+                  // Show what was typed: a backup phrase is long, a typo must be visible.
+                  suffixIcon: IconButton(
+                    tooltip: visible
+                        ? t('Masquer la phrase')
+                        : t('Afficher la phrase'),
+                    icon: Icon(visible
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined),
+                    onPressed: () => maj(() => visible = !visible),
+                  )),
             ),
             if (confirmer)
               Align(

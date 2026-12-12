@@ -4,6 +4,8 @@
 use super::Entree;
 
 pub const TEXTES: &[Entree] = &[
+    ("Installer l'appli Android (tilo.apk)", ["Installa l'app Android (tilo.apk)", "Android-App installieren (tilo.apk)", "Android-App installiere (tilo.apk)", "Install the Android app (tilo.apk)", "Instalar la app Android (tilo.apk)"]),
+    ("Prototype de test : ouvrez le fichier téléchargé et autorisez l'installation.", ["Prototipo di prova: apri il file scaricato e consenti l'installazione.", "Test-Prototyp: Heruntergeladene Datei öffnen und die Installation erlauben.", "Test-Prototyp: Abegladeni Datei ufmache und d Installation erlaube.", "Test prototype: open the downloaded file and allow the installation.", "Prototipo de prueba: abre el archivo descargado y permite la instalación."]),
     ("Tilo — démo du réseau local", ["Tilo — demo della rete locale", "Tilo — Demo des lokalen Netzwerks", "Tilo — Demo vom lokale Netzwärk", "Tilo — local network demo", "Tilo — demo de la red local"]),
     ("Tilo · démo du prototype", ["Tilo · demo del prototipo", "Tilo · Demo des Prototyps", "Tilo · Demo vom Prototyp", "Tilo · prototype demo", "Tilo · demo del prototipo"]),
     ("Le réseau social de ceux qui <em>se croisent vraiment</em>", [
