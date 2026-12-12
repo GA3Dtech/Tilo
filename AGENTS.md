@@ -132,10 +132,10 @@ cause) with a photo fallback. Security brief lots done: P0-1, P0-2, P0-3, P1-2, 
 most of P2 (see `docs/THREAT_MODEL.md`). Personal node works over the real network (to be tried on
 a real Pi). Next steps, roughly in order:
 
-1. **Owner decisions** on the designs awaiting validation, then implement in this order:
+1. **Designs validated (2026-12-12)**: implement in this order:
    `docs/design/preuve-de-rencontre.md` (P0-4, P1-4) → `docs/design/score-verifiable.md` (P0-5)
    → `docs/design/jury.md` (P1-1) → `docs/design/points-tilo.md` (adoption, needs P0-3 and P0-4).
-   Do not implement them before validation.
+   (Tilo points may proceed in parallel in their own module.)
 2. Try 0.7 on real phones and a real Pi (every device must be updated: 0.6 and 0.7 refuse each
    other); run the exploratory charters in `docs/TESTS_EXPLORATOIRES.md`.
 3. Adoption phase 1 field tests (`docs/ADOPTION.md`) once Tilo points exist.
@@ -179,3 +179,7 @@ Append, newest last. One line each: date — decision — reason.
   incompatible and network protocols are bumped. — Prototype, no backward compatibility needed.
 - 2026-12-12 — Personal node pairing requires comparing a 6-digit code on both screens. — A fake
   node QR code received the account's secret key.
+- 2026-12-12 — The owner validated all four designs with every recommendation:
+  `docs/design/preuve-de-rencontre.md` (7 decisions), `score-verifiable.md` (6), `jury.md` (8) and
+  `points-tilo.md` (13), as written in their "Decisions for the owner" sections. — Implement them
+  in the order P0-4 → P0-5 / P1-1 → Tilo points (points may start in parallel in their own module).
