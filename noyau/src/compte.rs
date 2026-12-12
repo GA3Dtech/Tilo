@@ -183,20 +183,32 @@ impl Compte {
                 "score d'expérience négatif : vous ne pouvez plus vous porter garant pour l'instant".into(),
             ));
         }
-        if self.depot.contact(&filleul.cle)?.is_some_and(|c| !c.rencontre_en_vrai) {
-            return Err(Erreur::Refus(
-                "on ne parraine que des personnes rencontrées en vrai".into(),
-            ));
+        // Only a contact met in person (security brief P0-1: a stranger's invitation used to pass).
+        let mut contact = match self.depot.contact(&filleul.cle)? {
+            Some(c) if c.rencontre_en_vrai => c,
+            _ => {
+                return Err(Erreur::Refus(
+                    "on ne parraine que des personnes rencontrées en vrai".into(),
+                ))
+            }
+        };
+        let moi = self.cle();
+        let deja = contact.parrainages.iter().any(|p| p.contenu.parrain == moi);
+        // Their sponsors, as known from their invitation and from what I already had.
+        let mut ses_parrains: Vec<CleAuteur> = contact.parrainages.iter().map(|p| p.contenu.parrain).collect();
+        for p in &filleul.parrainages {
+            if p.contenu.filleul == filleul.cle && p.verifier().is_ok() && !ses_parrains.contains(&p.contenu.parrain) {
+                ses_parrains.push(p.contenu.parrain);
+            }
         }
         let parrainage = self.identite.parrainer(filleul)?;
-        if let Some(mut contact) = self.depot.contact(&filleul.cle)? {
-            contact
-                .parrainages
-                .retain(|p| p.contenu.parrain != parrainage.contenu.parrain);
-            contact.parrainages.push(parrainage.clone());
-            self.depot.enregistrer_contact(&contact)?;
+        contact.parrainages.retain(|p| p.contenu.parrain != moi);
+        contact.parrainages.push(parrainage.clone());
+        self.depot.enregistrer_contact(&contact)?;
+        if !deja {
+            let partages = self.parrains_partages(&filleul.cle, &ses_parrains)?;
+            self.gagner_parrainage(crate::score::SensParrainage::Donne, partages)?;
         }
-        self.gagner(crate::score::Action::Parrainer)?;
         Ok(parrainage)
     }
 
@@ -211,11 +223,39 @@ impl Compte {
             .parrainages_recus()?
             .iter()
             .any(|p| p.contenu.parrain == parrainage.contenu.parrain);
-        self.depot.ajouter_parrainage_recu(parrainage)?;
+        // Points only from someone I met in person myself (P0-2): a signature from a key
+        // generated a second ago stays valid and visible, but is worth nothing.
+        // Density is measured before recording this sponsorship.
+        let parrain = parrainage.contenu.parrain;
+        let mut partages = None;
         if nouveau {
-            self.gagner(crate::score::Action::EtreParraine)?;
+            if let Some(c) = self.depot.contact(&parrain)?.filter(|c| c.rencontre_en_vrai) {
+                let ses_parrains: Vec<CleAuteur> = c.parrainages.iter().map(|p| p.contenu.parrain).collect();
+                partages = Some(self.parrains_partages(&parrain, &ses_parrains)?);
+            }
+        }
+        self.depot.ajouter_parrainage_recu(parrainage)?;
+        if let Some(partages) = partages {
+            self.gagner_parrainage(crate::score::SensParrainage::Recu, partages)?;
         }
         Ok(())
+    }
+
+    /// How dense the sponsorship ring between me and `autre` already is: the sponsors we
+    /// share, plus one if they already vouch for me (reciprocity).
+    fn parrains_partages(&self, autre: &CleAuteur, ses_parrains: &[CleAuteur]) -> Resultat<usize> {
+        let mes_parrains: Vec<CleAuteur> = self
+            .depot
+            .parrainages_recus()?
+            .iter()
+            .map(|p| p.contenu.parrain)
+            .collect();
+        let communs = ses_parrains
+            .iter()
+            .filter(|p| mes_parrains.contains(p) && *p != autre)
+            .count();
+        let reciproque = usize::from(mes_parrains.contains(autre) || ses_parrains.contains(&self.cle()));
+        Ok(communs + reciproque)
     }
 
     pub fn parrainages_recus(&self) -> Resultat<Vec<Parrainage>> {
@@ -1171,6 +1211,96 @@ mod tests {
         regler_heure_simulee(Some(debut + Hebergement::duree_depart() + 1));
         assert!(!hebergement.actif());
         regler_heure_simulee(None);
+    }
+
+    // --- Security brief P0-1 and P0-2: sponsorship cannot manufacture trust ---
+
+    #[test]
+    fn parrainer_exige_un_contact_rencontre_en_vrai() {
+        let (mut alice, mut bob, inconnu) = (compte("Alice"), compte("Bob"), compte("Inconnu"));
+        let inv = inconnu.invitation_brute(None).unwrap();
+        assert!(alice.parrainer(&inv).is_err(), "not a contact at all");
+        alice.ajouter_contact_en_ligne(&inv).unwrap();
+        assert!(alice.parrainer(&inv).is_err(), "known online only");
+        assert_eq!(alice.score().unwrap().points, 0);
+        rencontre(&mut alice, &mut bob);
+        alice.parrainer(&bob.invitation_brute(None).unwrap()).unwrap();
+        assert_eq!(alice.score().unwrap().points, 10);
+    }
+
+    #[test]
+    fn parrainage_par_une_cle_jetable_ne_rapporte_rien() {
+        let mut alice = compte("Alice");
+        for i in 0..10 {
+            let mut jetable = compte(&format!("Jetable {i}"));
+            rencontre(&mut jetable, &mut alice);
+            // The disposable key "met" Alice, but Alice never met it.
+            alice.retirer_contact(&jetable.cle()).unwrap();
+            let p = jetable.parrainer(&alice.invitation_brute(None).unwrap()).unwrap();
+            alice.recevoir_parrainage(&p).unwrap();
+        }
+        assert_eq!(alice.parrainages_recus().unwrap().len(), 10, "still valid and shown");
+        assert_eq!(alice.score().unwrap().points, 0, "but worth nothing");
+    }
+
+    #[test]
+    fn reparrainer_la_meme_personne_ne_rapporte_qu_une_fois() {
+        let (mut alice, mut bob) = (compte("Alice"), compte("Bob"));
+        rencontre(&mut alice, &mut bob);
+        for _ in 0..5 {
+            parrainer(&mut alice, &mut bob);
+        }
+        assert_eq!(alice.score().unwrap().points, 10);
+        assert_eq!(bob.score().unwrap().points, 5);
+    }
+
+    #[test]
+    fn parrainages_comptes_plafonnes_par_periode() {
+        use crate::limites::{PARRAINAGES_COMPTES_PAR_PERIODE, PERIODE_PARRAINAGE_MS};
+        let debut = 1_900_000_000_000;
+        regler_heure_simulee(Some(debut));
+        let mut alice = compte("Alice");
+        let mut filleuls: Vec<Compte> = (0..6).map(|i| compte(&format!("Filleul {i}"))).collect();
+        for f in filleuls.iter_mut() {
+            rencontre(&mut alice, f);
+        }
+        for f in filleuls.iter_mut().take(5) {
+            parrainer(&mut alice, f);
+        }
+        assert_eq!(
+            alice.score().unwrap().points,
+            10 * PARRAINAGES_COMPTES_PAR_PERIODE as i64
+        );
+        // The next period counts again.
+        regler_heure_simulee(Some(debut + PERIODE_PARRAINAGE_MS + 1));
+        parrainer(&mut alice, &mut filleuls[5]);
+        assert_eq!(
+            alice.score().unwrap().points,
+            10 * (PARRAINAGES_COMPTES_PAR_PERIODE as i64 + 1)
+        );
+        regler_heure_simulee(None);
+    }
+
+    #[test]
+    fn anneau_dense_rendement_decroissant() {
+        // Alice and Bob already share two sponsors: vouching for each other is worth less.
+        let (mut alice, mut bob, mut emma, mut hugo) = (compte("Alice"), compte("Bob"), compte("Emma"), compte("Hugo"));
+        for (a, b) in [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3)] {
+            let mut v = [&mut alice, &mut bob, &mut emma, &mut hugo];
+            let (x, y) = v.split_at_mut(b);
+            rencontre(x[a], y[0]);
+        }
+        for f in [&mut alice, &mut bob] {
+            parrainer(&mut emma, f);
+            parrainer(&mut hugo, f);
+        }
+        let avant = alice.score().unwrap().points;
+        parrainer(&mut alice, &mut bob);
+        assert_eq!(
+            alice.score().unwrap().points - avant,
+            10 / 3,
+            "two shared sponsors: a third"
+        );
     }
 
     fn parrainer(parrain: &mut Compte, filleul: &mut Compte) {

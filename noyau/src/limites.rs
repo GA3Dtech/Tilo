@@ -56,3 +56,9 @@ pub const VOTATION_DUREE_MIN_MS: u64 = 24 * 3600 * 1000;
 pub const VOTATION_DUREE_MAX_MS: u64 = 14 * 24 * 3600 * 1000;
 /// Window over which the weekly quotas of advanced publications are counted.
 pub const FENETRE_QUOTA_MS: u64 = 7 * 24 * 3600 * 1000;
+
+/// Sponsorships that earn points, per period and per direction (given / received).
+/// Further sponsorships stay valid and visible but earn nothing (security brief P0-2).
+pub const PARRAINAGES_COMPTES_PAR_PERIODE: usize = 3;
+/// Period over which counted sponsorships are capped.
+pub const PERIODE_PARRAINAGE_MS: u64 = 30 * 24 * 3600 * 1000;

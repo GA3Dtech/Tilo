@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7 (in progress)
+
+Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
+
+- **Sponsoring requires a contact met in person** (P0-1): a stranger's invitation used to be
+  accepted, with +10 points.
+- **Sponsorship points are capped** (P0-2): only from / to contacts met in person, at most
+  `PARRAINAGES_COMPTES_PAR_PERIODE` (3) counted per direction every 30 days, once per person,
+  and divided by `1 + shared sponsors` in dense rings. A ring of 21 colluding accounts no longer
+  reaches Tilleul within 30 days (it reached Grand tilleul on day one).
+
 ## 0.6 (in progress)
 
 - **Personal node on the real network** (Raspberry Pi, PC at home): `noeud appairer` shows a QR
