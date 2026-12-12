@@ -5,6 +5,26 @@ import '../src/rust/api/reseau.dart';
 import 'corps_genre.dart';
 import 'score.dart';
 
+/// First name: "Anna Muster" → "Anna".
+String prenom(String nom) => nom.split(' ').firstOrNull ?? nom;
+
+/// The trust line of a post: how I know its author, and who vouches for them.
+String ligneConfiance(PostVue post) {
+  final nom = post.lienNom ?? '';
+  final base = switch (post.lien) {
+    'moi' => t('Vous'),
+    'contact' => t('Contact direct'),
+    'en_ligne' => t('Connu·e en ligne'),
+    'via' => tf('Connu·e via {0}', [prenom(nom)]),
+    'sujet' => tf('Inconnu·e · via #{0}', [nom]),
+    'quartier' => t('Voisin·e · via « Autour de moi »'),
+    _ => t('Inconnu·e'),
+  };
+  if (post.parrains.isEmpty || post.lien == 'via') return base;
+  return tf(
+      '{0} · parrainé·e par {1}', [base, post.parrains.map(prenom).join(', ')]);
+}
+
 /// A feed post, with its trust chain and actions.
 class CartePost extends StatelessWidget {
   const CartePost({super.key, required this.post, required this.aChange});
@@ -139,7 +159,7 @@ class CartePost extends StatelessWidget {
               ],
             ),
             if (!(post.deMoi && !estRelais))
-              Text(post.confiance,
+              Text(ligneConfiance(post),
                   style: discret?.copyWith(
                       color: theme.colorScheme.primary,
                       fontWeight: FontWeight.w600)),

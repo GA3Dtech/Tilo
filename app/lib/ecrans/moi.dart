@@ -19,6 +19,7 @@ class _MoiState extends State<Moi> {
   ScoreVue? _score;
   List<DroitVue> _droits = [];
   List<PalierVue> _paliers = [];
+  List<String> _parrains = [];
 
   @override
   void initState() {
@@ -31,12 +32,14 @@ class _MoiState extends State<Moi> {
     final s = await score();
     final droits = await droitsAvances();
     final liste = await paliers();
+    final parrains = await mesParrains();
     if (mounted) {
       setState(() {
         _pause = pause;
         _score = s;
         _droits = droits;
         _paliers = liste;
+        _parrains = parrains;
       });
     }
   }
@@ -68,6 +71,14 @@ class _MoiState extends State<Moi> {
             const Divider(),
             if (_score != null)
               SectionScore(score: _score!, droits: _droits, paliers: _paliers),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.verified_user_outlined),
+              title: Text(t('Mes parrains')),
+              subtitle: Text(_parrains.isEmpty
+                  ? t('Personne ne s\'est encore porté garant de vous. Demandez à un proche rencontré en vrai de vous parrainer, puis scannez son code dans l\'onglet Réseau.')
+                  : _parrains.join(', ')),
+            ),
             const Divider(),
             SwitchListTile(
               secondary: const Icon(Icons.visibility_outlined),

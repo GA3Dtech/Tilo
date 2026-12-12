@@ -3351,9 +3351,11 @@ name = "pont"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "data-encoding",
  "flutter_rust_bridge",
  "noeud",
  "noyau",
+ "postcard",
  "tokio",
 ]
 

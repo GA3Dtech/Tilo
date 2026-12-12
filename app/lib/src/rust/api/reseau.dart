@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `audience`, `avec_noeud`, `cle_de`, `code_genre`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
+// These functions are ignored because they are not marked as `pub`: `audience`, `avec_noeud`, `cle_de`, `code_genre`, `decoder_parrainage`, `encoder_parrainage`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
 
 /// Maximum post length, for the UI counter.
 int limiteTexte() => RustLib.instance.api.crateApiReseauLimiteTexte();
@@ -204,6 +204,30 @@ Future<List<String>> filtreLangues() =>
 Future<void> definirFiltreLangues({required List<String> codes}) =>
     RustLib.instance.api.crateApiReseauDefinirFiltreLangues(codes: codes);
 
+/// Vouches for a contact met in person. Returns the signed sponsorship as a code
+/// (QR) to show them: they record it with `recevoir_parrainage`, and it then
+/// travels in their invitations and syncs ("sponsored by …").
+Future<String> parrainer({required String cle}) =>
+    RustLib.instance.api.crateApiReseauParrainer(cle: cle);
+
+/// Records a sponsorship someone gave me (the code from `parrainer`).
+/// Returns the sponsor's name.
+Future<String> recevoirParrainage({required String code}) =>
+    RustLib.instance.api.crateApiReseauRecevoirParrainage(code: code);
+
+/// Names of the people who vouch for me.
+Future<List<String>> mesParrains() =>
+    RustLib.instance.api.crateApiReseauMesParrains();
+
+/// Hides (or shows again) a person: their posts no longer show; they are not told.
+Future<void> masquer({required String cle, required bool oui}) =>
+    RustLib.instance.api.crateApiReseauMasquer(cle: cle, oui: oui);
+
+/// Restricts (or not) a contact: they receive nothing from me any more, and what
+/// they already have disappears at the next exchange.
+Future<void> restreindre({required String cle, required bool oui}) =>
+    RustLib.instance.api.crateApiReseauRestreindre(cle: cle, oui: oui);
+
 class AppareilLieVue {
   final String cle;
   final String nom;
@@ -273,6 +297,21 @@ class ContactVue {
   final bool enPause;
   final double? distanceKm;
 
+  /// Names of the people who vouch for this contact.
+  final List<String> parrains;
+
+  /// I vouch for them.
+  final bool parraineParMoi;
+
+  /// `false`: known online (via a topic), not met in person yet: cannot be sponsored.
+  final bool rencontreEnVrai;
+
+  /// Hidden: their posts no longer show (they are not told).
+  final bool masque;
+
+  /// Restricted: they receive nothing from me any more.
+  final bool restreint;
+
   const ContactVue({
     required this.nom,
     required this.zone,
@@ -282,6 +321,11 @@ class ContactVue {
     required this.niveau,
     required this.enPause,
     this.distanceKm,
+    required this.parrains,
+    required this.parraineParMoi,
+    required this.rencontreEnVrai,
+    required this.masque,
+    required this.restreint,
   });
 
   @override
@@ -293,7 +337,12 @@ class ContactVue {
       groupe.hashCode ^
       niveau.hashCode ^
       enPause.hashCode ^
-      distanceKm.hashCode;
+      distanceKm.hashCode ^
+      parrains.hashCode ^
+      parraineParMoi.hashCode ^
+      rencontreEnVrai.hashCode ^
+      masque.hashCode ^
+      restreint.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -307,7 +356,12 @@ class ContactVue {
           groupe == other.groupe &&
           niveau == other.niveau &&
           enPause == other.enPause &&
-          distanceKm == other.distanceKm;
+          distanceKm == other.distanceKm &&
+          parrains == other.parrains &&
+          parraineParMoi == other.parraineParMoi &&
+          rencontreEnVrai == other.rencontreEnVrai &&
+          masque == other.masque &&
+          restreint == other.restreint;
 }
 
 class ConversationVue {
@@ -540,8 +594,17 @@ class PostVue {
   final bool local;
   final bool deMoi;
 
-  /// "Direct contact · sponsored by …" or "known via …" (UI text).
-  final String confiance;
+  /// Full key (hex) of the original author, to open their page.
+  final String cleAuteur;
+
+  /// How I know the original author: "moi", "contact", "en_ligne" (contact known
+  /// online), "via" (relayed by `lien_nom`), "sujet" (topic `lien_nom`), "quartier"
+  /// (neighbourhood) or "inconnu". The UI builds the translated trust line.
+  final String lien;
+  final String? lienNom;
+
+  /// Names of the author's known sponsors.
+  final List<String> parrains;
 
   /// First names of those who relayed it, from the origin to you.
   final List<String> chaine;
@@ -585,7 +648,10 @@ class PostVue {
     required this.relayable,
     required this.local,
     required this.deMoi,
-    required this.confiance,
+    required this.cleAuteur,
+    required this.lien,
+    this.lienNom,
+    required this.parrains,
     required this.chaine,
     this.commentaire,
     required this.enVitrine,
@@ -613,7 +679,10 @@ class PostVue {
       relayable.hashCode ^
       local.hashCode ^
       deMoi.hashCode ^
-      confiance.hashCode ^
+      cleAuteur.hashCode ^
+      lien.hashCode ^
+      lienNom.hashCode ^
+      parrains.hashCode ^
       chaine.hashCode ^
       commentaire.hashCode ^
       enVitrine.hashCode ^
@@ -643,7 +712,10 @@ class PostVue {
           relayable == other.relayable &&
           local == other.local &&
           deMoi == other.deMoi &&
-          confiance == other.confiance &&
+          cleAuteur == other.cleAuteur &&
+          lien == other.lien &&
+          lienNom == other.lienNom &&
+          parrains == other.parrains &&
           chaine == other.chaine &&
           commentaire == other.commentaire &&
           enVitrine == other.enVitrine &&

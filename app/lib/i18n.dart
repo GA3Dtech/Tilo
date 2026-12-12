@@ -1097,4 +1097,223 @@ const Map<String, List<String>> _traductions = {
     '{0} voters',
     '{0} votantes'
   ],
+
+  // Sponsorship, trust line, hide and restrict (contacts.dart, carte_post.dart)
+  'Connu·e en ligne': [
+    'Conosciuto/a online',
+    'Online kennengelernt',
+    'Online kennegläärt',
+    'Met online',
+    'Conocido/a en línea'
+  ],
+  'Connu·e via {0}': [
+    'Conosciuto/a tramite {0}',
+    'Bekannt über {0}',
+    'Bekannt über {0}',
+    'Known via {0}',
+    'Conocido/a a través de {0}'
+  ],
+  'Contact direct': [
+    'Contatto diretto',
+    'Direkter Kontakt',
+    'Direkte Kontakt',
+    'Direct contact',
+    'Contacto directo'
+  ],
+  'Copier': [
+    'Copia',
+    'Kopieren',
+    'Kopiere',
+    'Copy',
+    'Copiar'
+  ],
+  'Démasquer': [
+    'Mostra di nuovo',
+    'Wieder einblenden',
+    'Wieder iiblände',
+    'Unhide',
+    'Mostrar de nuevo'
+  ],
+  'Faites scanner ce code par la personne parrainée (onglet Réseau, Scanner) : votre parrainage voyagera ensuite avec ses invitations.': [
+    'Fai scansionare questo codice alla persona garantita (scheda Rete, Scansiona): la tua garanzia viaggerà poi con i suoi inviti.',
+    'Lass diesen Code von der Person scannen, für die du bürgst (Reiter Netzwerk, Scannen): Deine Bürgschaft reist dann mit ihren Einladungen.',
+    'Lah dä Code vo de Person scanne, für die du bürgsch (Reiter Netzwärch, Scanne): Dini Bürgschaft reist dänn mit ihrne Iiladige.',
+    'Have the person you sponsor scan this code (Network tab, Scan): your sponsorship then travels with their invitations.',
+    'Haz que la persona avalada escanee este código (pestaña Red, Escanear): tu aval viajará después con sus invitaciones.'
+  ],
+  'Fermer': [
+    'Chiudi',
+    'Schliessen',
+    'Zuemache',
+    'Close',
+    'Cerrar'
+  ],
+  'Inconnu·e': [
+    'Sconosciuto/a',
+    'Unbekannt',
+    'Unbekannt',
+    'Unknown',
+    'Desconocido/a'
+  ],
+  'Inconnu·e · via #{0}': [
+    'Sconosciuto/a · tramite #{0}',
+    'Unbekannt · über #{0}',
+    'Unbekannt · über #{0}',
+    'Unknown · via #{0}',
+    'Desconocido/a · vía #{0}'
+  ],
+  'Mes parrains': [
+    'I miei garanti',
+    'Meine Bürgen',
+    'Mini Bürge',
+    'My sponsors',
+    'Mis avalistas'
+  ],
+  'Ne plus restreindre': [
+    'Non limitare più',
+    'Nicht mehr einschränken',
+    'Nüme iischränke',
+    'Stop restricting',
+    'Dejar de restringir'
+  ],
+  'Niveau {0}': [
+    'Livello {0}',
+    'Stufe {0}',
+    'Stuefe {0}',
+    'Level {0}',
+    'Nivel {0}'
+  ],
+  'Parrainage de {0}': [
+    'Garanzia per {0}',
+    'Bürgschaft für {0}',
+    'Bürgschaft für {0}',
+    'Sponsorship of {0}',
+    'Aval de {0}'
+  ],
+  'Parrainage refusé : {0}': [
+    'Garanzia rifiutata: {0}',
+    'Bürgschaft abgelehnt: {0}',
+    'Bürgschaft abglehnt: {0}',
+    'Sponsorship refused: {0}',
+    'Aval rechazado: {0}'
+  ],
+  'Parrainer': [
+    'Fai da garante',
+    'Bürgen',
+    'Bürge',
+    'Sponsor',
+    'Avalar'
+  ],
+  'Personne ne s\'est encore porté garant de vous. Demandez à un proche rencontré en vrai de vous parrainer, puis scannez son code dans l\'onglet Réseau.': [
+    'Nessuno ti ha ancora fatto da garante. Chiedi a una persona cara incontrata dal vivo di farti da garante, poi scansiona il suo codice nella scheda Rete.',
+    'Noch niemand bürgt für dich. Bitte eine nahestehende Person, die du wirklich getroffen hast, für dich zu bürgen, und scanne dann ihren Code im Reiter Netzwerk.',
+    'No niemer bürgt für dich. Frog e Person, wo du würkli troffe häsch, öb si für dich bürgt, und scann dänn ihre Code im Reiter Netzwärch.',
+    'Nobody vouches for you yet. Ask someone close you have met in person to sponsor you, then scan their code in the Network tab.',
+    'Nadie te avala todavía. Pide a alguien cercano que conozcas en persona que te avale y luego escanea su código en la pestaña Red.'
+  ],
+  'Plus restreint·e : vos posts lui parviennent de nouveau': [
+    'Non più limitato/a: i tuoi post gli arrivano di nuovo',
+    'Nicht mehr eingeschränkt: Deine Beiträge erreichen die Person wieder',
+    'Nüme iigschränkt: Dini Biiträg chömed wieder aa',
+    'No longer restricted: your posts reach them again',
+    'Ya no está restringido/a: tus publicaciones le llegan de nuevo'
+  ],
+  'Restreindre': [
+    'Limita',
+    'Einschränken',
+    'Iischränke',
+    'Restrict',
+    'Restringir'
+  ],
+  'Restreint·e : ne reçoit plus rien de vous, et ce qu\'il ou elle a déjà disparaît au prochain échange': [
+    'Limitato/a: non riceve più nulla da te, e ciò che ha già sparisce al prossimo scambio',
+    'Eingeschränkt: Die Person erhält nichts mehr von dir, und was sie schon hat, verschwindet beim nächsten Austausch',
+    'Iigschränkt: D Person überchunnt nüüt meh vo dir, und was si scho hät, verschwindet bim nächschte Uustuusch',
+    'Restricted: they receive nothing from you any more, and what they already have disappears at the next exchange',
+    'Restringido/a: ya no recibe nada de ti, y lo que ya tiene desaparece en el próximo intercambio'
+  ],
+  'Scanner un code': [
+    'Scansiona un codice',
+    'Code scannen',
+    'Code scanne',
+    'Scan a code',
+    'Escanear un código'
+  ],
+  'Scannez l\'invitation d\'un proche, ou le code de parrainage qu\'il vous montre.': [
+    'Scansiona l\'invito di una persona cara, o il codice di garanzia che ti mostra.',
+    'Scanne die Einladung einer nahestehenden Person oder den Bürgschaftscode, den sie dir zeigt.',
+    'Scann d Iiladig vo öpperem, wo dir nöch isch, oder de Bürgschaftscode, wo si dir zeigt.',
+    'Scan a close one\'s invitation, or the sponsorship code they show you.',
+    'Escanea la invitación de un allegado o el código de aval que te muestra.'
+  ],
+  'Ses posts s\'affichent de nouveau': [
+    'I suoi post sono di nuovo visibili',
+    'Die Beiträge werden wieder angezeigt',
+    'D Biiträg wärdet wieder aazeigt',
+    'Their posts show again',
+    'Sus publicaciones vuelven a mostrarse'
+  ],
+  'Voisin·e · via « Autour de moi »': [
+    'Vicino/a · tramite «Intorno a me»',
+    'Nachbar/in · über «Um mich herum»',
+    'Nochber/in · über «Um mi ume»',
+    'Neighbour · via “Around me”',
+    'Vecino/a · vía «A mi alrededor»'
+  ],
+  'Vous vous portez garant(e) de {0} : vous l\'avez rencontré(e) en vrai. Si cette personne est sanctionnée, vous perdez aussi des points.': [
+    'Ti fai garante di {0}: l\'hai incontrato/a dal vivo. Se questa persona viene sanzionata, perdi anche tu dei punti.',
+    'Du bürgst für {0}: Du hast die Person wirklich getroffen. Wird sie sanktioniert, verlierst auch du Punkte.',
+    'Du bürgsch für {0}: Du häsch d Person würkli troffe. Wänn si sanktioniert wird, verlüürsch au du Pünkt.',
+    'You vouch for {0}: you have met them in person. If they are sanctioned, you lose points too.',
+    'Avalas a {0}: le conociste en persona. Si esta persona es sancionada, tú también pierdes puntos.'
+  ],
+  'connu·e en ligne': [
+    'conosciuto/a online',
+    'online kennengelernt',
+    'online kennegläärt',
+    'met online',
+    'conocido/a en línea'
+  ],
+  'masqué·e': [
+    'nascosto/a',
+    'ausgeblendet',
+    'usgblendet',
+    'hidden',
+    'oculto/a'
+  ],
+  'parrainé·e par {0}': [
+    'garante: {0}',
+    'Bürgen: {0}',
+    'Bürge: {0}',
+    'sponsored by {0}',
+    'avalado por {0}'
+  ],
+  'pas encore parrainé·e': [
+    'ancora senza garante',
+    'noch ohne Bürgen',
+    'no ohni Bürge',
+    'no sponsor yet',
+    'aún sin aval'
+  ],
+  'restreint·e': [
+    'limitato/a',
+    'eingeschränkt',
+    'iigschränkt',
+    'restricted',
+    'restringido/a'
+  ],
+  '{0} se porte garant(e) de vous.': [
+    '{0} si fa tuo/a garante.',
+    '{0} bürgt für dich.',
+    '{0} bürgt für dich.',
+    '{0} vouches for you.',
+    '{0} te avala.'
+  ],
+  '{0} · parrainé·e par {1}': [
+    '{0} · garante: {1}',
+    '{0} · Bürgen: {1}',
+    '{0} · Bürge: {1}',
+    '{0} · sponsored by {1}',
+    '{0} · avalado por {1}'
+  ],
 };

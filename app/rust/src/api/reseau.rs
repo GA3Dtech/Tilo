@@ -9,8 +9,8 @@ use std::time::Duration;
 use anyhow::{anyhow, Result};
 use noeud::{ouvrir_stockage, Mode, Noeud};
 use noyau::{
-    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, Genre, GenreAvance, Groupe, Langue, Lien, Palier,
-    Post, Statut, TypeMedia,
+    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, Genre, Liste, GenreAvance, Groupe, Langue, Lien, Palier,
+    Parrainage, Post, Statut, TypeMedia,
 };
 
 /// Tokio runtime owned by the bridge: Iroh needs one, and Flutter calls
@@ -39,6 +39,16 @@ pub struct ContactVue {
     pub niveau: u8,
     pub en_pause: bool,
     pub distance_km: Option<f64>,
+    /// Names of the people who vouch for this contact.
+    pub parrains: Vec<String>,
+    /// I vouch for them.
+    pub parraine_par_moi: bool,
+    /// `false`: known online (via a topic), not met in person yet: cannot be sponsored.
+    pub rencontre_en_vrai: bool,
+    /// Hidden: their posts no longer show (they are not told).
+    pub masque: bool,
+    /// Restricted: they receive nothing from me any more.
+    pub restreint: bool,
 }
 
 /// A group up to a level: `Famille` level 1, etc.
@@ -65,8 +75,15 @@ pub struct PostVue {
     pub relayable: bool,
     pub local: bool,
     pub de_moi: bool,
-    /// "Direct contact · sponsored by …" or "known via …" (UI text).
-    pub confiance: String,
+    /// Full key (hex) of the original author, to open their page.
+    pub cle_auteur: String,
+    /// How I know the original author: "moi", "contact", "en_ligne" (contact known
+    /// online), "via" (relayed by `lien_nom`), "sujet" (topic `lien_nom`), "quartier"
+    /// (neighbourhood) or "inconnu". The UI builds the translated trust line.
+    pub lien: String,
+    pub lien_nom: Option<String>,
+    /// Names of the author's known sponsors.
+    pub parrains: Vec<String>,
     /// First names of those who relayed it, from the origin to you.
     pub chaine: Vec<String>,
     pub commentaire: Option<String>,
@@ -227,7 +244,15 @@ pub fn contacts() -> Result<Vec<ContactVue>> {
 }
 
 fn vue_contact(compte: &Compte, c: noyau::Contact) -> ContactVue {
+    let moi = compte.cle();
+    let masques = compte.liste(Liste::Masques).unwrap_or_default();
+    let restreints = compte.liste(Liste::Restreints).unwrap_or_default();
     ContactVue {
+        parrains: c.parrainages.iter().map(|p| p.contenu.nom_parrain.clone()).collect(),
+        parraine_par_moi: c.parrainages.iter().any(|p| p.contenu.parrain == moi),
+        rencontre_en_vrai: c.rencontre_en_vrai,
+        masque: masques.contains(&c.cle),
+        restreint: restreints.contains(&c.cle),
         distance_km: noyau::geohash::distance_km(&compte.identite().zone, &c.zone),
         cle_courte: c.cle.court(),
         cle: c.cle.hex(),
@@ -429,25 +454,21 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
         None
     };
     let age = maintenant_ms().saturating_sub(post.contenu.horodatage);
-    let confiance = compte
-        .confiance(post)
-        .map(|conf| {
-            let parrains = if conf.parrains.is_empty() {
-                String::new()
-            } else {
-                format!(" · parrainé·e par {}", conf.parrains.join(", "))
+    let (lien, lien_nom, parrains) = match compte.confiance(post) {
+        Ok(conf) => {
+            let (code, nom) = match conf.lien {
+                Lien::Moi => ("moi", None),
+                Lien::Contact => ("contact", None),
+                Lien::ContactEnLigne => ("en_ligne", None),
+                Lien::ConnuVia(nom) => ("via", Some(nom)),
+                Lien::ViaSujet(sujet) => ("sujet", Some(sujet)),
+                Lien::ViaQuartier => ("quartier", None),
+                Lien::Inconnu => ("inconnu", None),
             };
-            match conf.lien {
-                Lien::Moi => format!("Vous{parrains}"),
-                Lien::Contact => format!("Contact direct{parrains}"),
-                Lien::ContactEnLigne => format!("Connu·e en ligne{parrains}"),
-                Lien::ConnuVia(nom) => format!("Connu·e via {nom}"),
-                Lien::ViaSujet(sujet) => format!("Inconnu·e · via #{sujet}{parrains}"),
-                Lien::ViaQuartier => format!("Voisin·e · via « Autour de moi »{parrains}"),
-                Lien::Inconnu => "Inconnu·e".into(),
-            }
-        })
-        .unwrap_or_default();
+            (code.to_string(), nom, conf.parrains)
+        }
+        Err(_) => ("inconnu".to_string(), None, vec![]),
+    };
     PostVue {
         id: post.id(),
         auteur: c.nom_auteur.clone(),
@@ -463,7 +484,10 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
         relayable: c.relayable,
         local: c.audience.rayon_km.is_some(),
         de_moi: post.contenu.auteur == compte.cle(),
-        confiance,
+        cle_auteur: racine.contenu.auteur.hex(),
+        lien,
+        lien_nom,
+        parrains,
         chaine: post
             .chaine_relais()
             .iter()
@@ -870,4 +894,105 @@ pub fn definir_filtre_langues(codes: Vec<String>) -> Result<()> {
             .map_err(|_| anyhow!("verrou"))?
             .definir_filtre_langues(&langues)?)
     })
+}
+
+// --- Sponsorship and protection ---
+
+const PREFIXE_PARRAINAGE: &str = "par1";
+
+/// Vouches for a contact met in person. Returns the signed sponsorship as a code
+/// (QR) to show them: they record it with `recevoir_parrainage`, and it then
+/// travels in their invitations and syncs ("sponsored by …").
+pub fn parrainer(cle: String) -> Result<String> {
+    avec_noeud(|n| {
+        let cle = cle_de(&cle)?;
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let c = compte.contact(&cle)?.ok_or_else(|| anyhow!("contact introuvable"))?;
+        let filleul = noyau::Invitation {
+            cle: c.cle,
+            nom: c.nom,
+            zone: c.zone,
+            adresse_reseau: c.adresse_reseau,
+            parrainages: c.parrainages,
+        };
+        encoder_parrainage(&compte.parrainer(&filleul)?)
+    })
+}
+
+fn encoder_parrainage(p: &Parrainage) -> Result<String> {
+    Ok(format!(
+        "{PREFIXE_PARRAINAGE}{}",
+        data_encoding::BASE64URL_NOPAD.encode(&postcard::to_stdvec(p)?)
+    ))
+}
+
+fn decoder_parrainage(code: &str) -> Result<Parrainage> {
+    let corps = code
+        .trim()
+        .strip_prefix(PREFIXE_PARRAINAGE)
+        .ok_or_else(|| anyhow!("ce n'est pas un code de parrainage"))?;
+    let octets = data_encoding::BASE64URL_NOPAD.decode(corps.as_bytes())?;
+    Ok(postcard::from_bytes(&octets)?)
+}
+
+/// Records a sponsorship someone gave me (the code from `parrainer`).
+/// Returns the sponsor's name.
+pub fn recevoir_parrainage(code: String) -> Result<String> {
+    let parrainage = decoder_parrainage(&code)?;
+    avec_noeud(|n| {
+        n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .recevoir_parrainage(&parrainage)?;
+        Ok(parrainage.contenu.nom_parrain)
+    })
+}
+
+/// Names of the people who vouch for me.
+pub fn mes_parrains() -> Result<Vec<String>> {
+    avec_noeud(|n| {
+        Ok(n.compte
+            .lock()
+            .map_err(|_| anyhow!("verrou"))?
+            .parrainages_recus()?
+            .into_iter()
+            .map(|p| p.contenu.nom_parrain)
+            .collect())
+    })
+}
+
+/// Hides (or shows again) a person: their posts no longer show; they are not told.
+pub fn masquer(cle: String, oui: bool) -> Result<()> {
+    avec_noeud(|n| {
+        let cle = cle_de(&cle)?;
+        Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.masquer(&cle, oui)?)
+    })
+}
+
+/// Restricts (or not) a contact: they receive nothing from me any more, and what
+/// they already have disappears at the next exchange.
+pub fn restreindre(cle: String, oui: bool) -> Result<()> {
+    avec_noeud(|n| {
+        let cle = cle_de(&cle)?;
+        Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.restreindre(&cle, oui)?)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn code_de_parrainage_aller_retour() {
+        let parrain = noyau::Identite::generer("Anna Muster", 46.52, 6.63).unwrap();
+        let filleul = noyau::Identite::generer("Ben Beispiel", 46.52, 6.63).unwrap();
+        let invitation = filleul.invitation(None, vec![]);
+        let p = parrain.parrainer(&invitation).unwrap();
+        let code = encoder_parrainage(&p).unwrap();
+        assert!(code.starts_with(PREFIXE_PARRAINAGE));
+        let relu = decoder_parrainage(&code).unwrap();
+        assert_eq!(relu, p);
+        relu.verifier().unwrap();
+        assert!(decoder_parrainage("inv1abc").is_err());
+    }
 }
