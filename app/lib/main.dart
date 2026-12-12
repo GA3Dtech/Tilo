@@ -29,8 +29,16 @@ class Appli extends StatelessWidget {
       builder: (context, langue, _) => MaterialApp(
         title: 'Tilo',
         debugShowCheckedModeBanner: false,
+        // Linden green on lime plaster (design/IDENTITE.md); the street turns to evening in dark mode.
         theme: ThemeData(
-          colorSchemeSeed: const Color(0xFF4F7A3A),
+          colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF4F7A3A),
+              surface: const Color(0xFFF8F5EC)),
+          useMaterial3: true,
+        ),
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF4F7A3A), brightness: Brightness.dark),
           useMaterial3: true,
         ),
         home: Demarrage(dossier: dossier),

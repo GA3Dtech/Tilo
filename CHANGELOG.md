@@ -15,6 +15,10 @@
   messages, score and tiers, discussions / articles / votations, sponsorship (`par1…` QR code),
   hide / restrict, topics and neighbourhood (local only for now), main street and showcases,
   encrypted backup and restore, linked computers.
+- **Visual identity**: a linden logo and app icon, and the arcaded market street (Bern, Murten,
+  Thun, Aarberg) as the app's world: one house per person on the main street, their showcase in
+  the shop window, a person's page as the inside of their shop, evening street in dark mode.
+  Generated from one palette by `design/outils/generer.py`; guide in `design/IDENTITE.md`.
 - **Sync journal** for testers, and an exploratory testing method: `docs/TESTS_EXPLORATOIRES.md`.
 - Android release build: the crashing release lint (JDK 17) is skipped.
 - **Incompatible wire change**: the sync response gains the device list (`Reponse::Contenu.appareils`);

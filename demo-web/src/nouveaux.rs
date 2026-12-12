@@ -51,6 +51,10 @@ pub fn Rue(personne: usize, page: RwSignal<Option<usize>>) -> impl IntoView {
                     .into_any();
                 }
                 view! {
+                    <picture>
+                        <source srcset="rue-soir.svg" media="(prefers-color-scheme: dark)"/>
+                        <img class="bandeau-rue" src="rue-jour.svg" alt=""/>
+                    </picture>
                     <p class="note">{t("Les vitrines de vos contacts et, si vous suivez « Autour de moi », des voisins. Touchez un nom pour entrer.")}</p>
                     {vitrines
                         .into_iter()
