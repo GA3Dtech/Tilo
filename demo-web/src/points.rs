@@ -317,6 +317,7 @@ pub fn PointsRue(personne: usize) -> impl IntoView {
                 .into_any()
             }}
             <Passages personne=personne />
+            <AssembleeSalle personne=personne />
             <ImprimerPoint personne=personne />
         </section>
     }
@@ -543,5 +544,85 @@ fn ImprimerPoint(personne: usize) -> impl IntoView {
             <p class="note">{t("Annonces et objets perdus dès le palier Pousse ; vitrines et lieux dès Jeune tilleul ; questions dès Tilleul.")}</p>
             <button class="principal" on:click=creer>{t("Signer et imprimer")}</button>
         </details>
+    }
+}
+
+/// An assembly with the rotating presence QR (points-tilo.md §10): the organiser's screen shows
+/// a code that changes every 30 s; people in the room scan it and vote; the organiser types
+/// the headcount and closes; the signed result lists every ballot.
+#[component]
+fn AssembleeSalle(personne: usize) -> impl IntoView {
+    let etat = expect_context::<Etat>();
+    let question = RwSignal::new(String::new());
+    let registre = RwSignal::new(true);
+    let effectif = RwSignal::new(String::new());
+    move || {
+        etat.suivre();
+        let vue = lire(|m| m.vue_assemblee());
+        let Some(v) = vue else {
+            return view! {
+                <details class="assemblee">
+                    <summary>{t("🗳️ Assemblée : QR de présence tournant")}</summary>
+                    <p class="note">{t("Une voix par personne présente : l'écran de la salle affiche un code qui change toutes les 30 s ; une photo transférée arrive trop tard.")}</p>
+                    <input type="text" maxlength="300" placeholder=t("Question posée à la salle")
+                        prop:value=move || question.get()
+                        on:input=move |ev| question.set(event_target_value(&ev)) />
+                    <label><input type="checkbox" prop:checked=move || registre.get()
+                        on:change=move |ev| registre.set(event_target_checked(&ev)) />
+                        {t(" Registre des membres (mes contacts) : les autres sont comptés à part")}</label>
+                    <button on:click=move |_| {
+                        let q = question.get_untracked();
+                        if q.trim().is_empty() {
+                            return;
+                        }
+                        let options = vec![t("Oui").to_string(), t("Non").to_string(), t("Abstention").to_string()];
+                        let r = registre.get_untracked();
+                        etat.agir(move |m| m.ouvrir_assemblee(personne, &q, options, r));
+                    }>{t("Ouvrir l'assemblée")}</button>
+                </details>
+            }
+            .into_any();
+        };
+        let organisateur = v.organisateur == personne;
+        let a_vote = v.votants.contains(&personne);
+        let close = v.voix.is_some();
+        let code = v.code.clone();
+        view! {
+            <div class="assemblee">
+                <h4>{tf("Assemblée : {0}", &[&v.question])}</h4>
+                <p class="note">{t("Bulletins signés et ouverts, comme à main levée : votre vote est visible de l'organisateur et de la salle.")}</p>
+                {(!close).then(|| view! {
+                    <div class="qr" inner_html=qr_svg(&code)></div>
+                    <p class="note">{tf("Code de l'écran (change toutes les 30 s) · {0} bulletins", &[&v.bulletins.to_string()])}</p>
+                })}
+                {(!close && !a_vote).then(|| view! {
+                    <div class="actions">
+                        <small>{t("Dans la salle, je scanne l'écran et je vote :")}</small>
+                        {v.options.iter().enumerate().map(|(i, o)| {
+                            let o = o.clone();
+                            view! { <button on:click=move |_| { etat.agir(move |m| m.voter_assemblee(personne, i as u8)); }>{o}</button> }
+                        }).collect_view()}
+                    </div>
+                })}
+                {(!close && organisateur).then(|| view! {
+                    <div class="coller-code">
+                        <input type="number" min="0" placeholder=t("Personnes comptées dans la salle")
+                            prop:value=move || effectif.get()
+                            on:input=move |ev| effectif.set(event_target_value(&ev)) />
+                        <button on:click=move |_| {
+                            let n = effectif.get_untracked().trim().parse::<u32>().ok();
+                            etat.agir(move |m| m.cloturer_assemblee(n));
+                        }>{t("Clore et signer le résultat")}</button>
+                    </div>
+                })}
+                {v.voix.clone().map(|voix| view! {
+                    <ul>{v.options.iter().zip(voix.iter()).map(|(o, n)| view! { <li>{format!("{o} : {n}")}</li> }).collect_view()}</ul>
+                    {v.effectif.map(|e| view! { <p class="note">{tf("{0} bulletins, {1} personnes comptées", &[&v.bulletins.to_string(), &e.to_string()])}</p> })}
+                    {v.exces.map(|e| view! { <p class="bandeau-prudence">{tf("{0} bulletin(s) de plus que de personnes comptées !", &[&e.to_string()])}</p> })}
+                    {(v.avec_registre && v.hors_registre > 0).then(|| view! { <p class="note">{tf("{0} bulletin(s) hors registre, comptés à part.", &[&v.hors_registre.to_string()])}</p> })}
+                })}
+            </div>
+        }
+        .into_any()
     }
 }
