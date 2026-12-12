@@ -16,6 +16,13 @@
 //! it expires and handed to whatever carrier works: contacts during sync (`synchro.rs`, two
 //! hops), or the point's community mailbox (`boite.rs`).
 //!
+//! Two-hop carriage over normal sync: every sync request hands my outbox to the contact I
+//! sync with (`Demande.enveloppes`). That contact keeps an envelope only if it is for itself
+//! or for one of its own contacts (bounded per depositor and in all), and hands it over in its
+//! next answer to that contact (`Reponse::Contenu.enveloppes`). So a scanner and a seller who
+//! share a contact (frequent in a village) reach each other without any server, and the
+//! seller sees "known via Marie".
+//!
 //! Storage: in the account settings (`passage:`, `passage_fil:`, `votes_point:`, …), like
 //! points, so both stores, backups and the personal node keep them without a new table.
 
@@ -34,6 +41,10 @@ const PREFIXE_MON_VOTE: &str = "mon_vote_point:";
 const PREFIXE_VUS: &str = "vus_point:";
 pub(crate) const REGLAGE_SORTANTES: &str = "enveloppes_sortantes";
 pub(crate) const REGLAGE_VUES: &str = "enveloppes_vues";
+const REGLAGE_PORTEES: &str = "enveloppes_portees";
+const REGLAGE_RECUES: &str = "enveloppes_recues";
+/// Raw envelopes for me kept so my personal node can hand them to my phone.
+const ENVELOPPES_RECUES_MAX: usize = 200;
 const JOUR_MS: u64 = 24 * 3600 * 1000;
 
 /// A stranger I exchange with about one point.
@@ -393,6 +404,13 @@ impl Compte {
             return Ok(None);
         }
         let retour = e.ouvrir(&self.identite)?;
+        // Kept raw too, so my personal node can hand it to my phone (`Collecte`).
+        let mut recues: Vec<Enveloppe> = self.lire(REGLAGE_RECUES)?;
+        recues.retain(|r| r.expire_le > maintenant);
+        recues.push(e.clone());
+        let surplus = recues.len().saturating_sub(ENVELOPPES_RECUES_MAX);
+        recues.drain(..surplus);
+        self.ecrire(REGLAGE_RECUES, &recues)?;
         vues.retain(|(_, expire)| *expire > maintenant);
         vues.push((empreinte, e.expire_le));
         let surplus = vues.len().saturating_sub(ENVELOPPES_VUES_MAX);
@@ -448,8 +466,8 @@ impl Compte {
                     return Ok(None);
                 }
                 let via = match via {
-                    Some(v) => self.depot.contact(&v)?.map(|c| c.nom),
-                    None => None,
+                    Some(v) if v != de => self.depot.contact(&v)?.map(|c| c.nom),
+                    _ => None,
                 };
                 let nom = retour.contenu.nom.clone();
                 self.creer_passage(de, &nom, point, true, via)?;
@@ -495,6 +513,93 @@ impl Compte {
         }))
     }
 
+    // --- Carriage over normal sync ---
+
+    /// What I hand to a contact I sync with: my outbox.
+    pub(crate) fn enveloppes_a_deposer(&self) -> Resultat<Vec<Enveloppe>> {
+        let mut sortantes = self.enveloppes_sortantes()?;
+        sortantes.truncate(SYNCHRO_ENVELOPPES_MAX);
+        Ok(sortantes)
+    }
+
+    /// Envelopes I carry for my contacts, with who handed them to me.
+    fn enveloppes_portees(&self) -> Resultat<Vec<(Enveloppe, CleAuteur)>> {
+        let maintenant = maintenant_ms();
+        Ok(self
+            .lire::<Vec<(Enveloppe, CleAuteur)>>(REGLAGE_PORTEES)?
+            .into_iter()
+            .filter(|(e, _)| e.expire_le > maintenant)
+            .collect())
+    }
+
+    /// Takes the envelopes a contact hands me during sync: mine are opened, those for one
+    /// of my other contacts are carried (bounded), the rest dropped. An oversized deposit
+    /// is ignored as a whole. Returns the number kept or opened.
+    pub fn deposer_enveloppes(&mut self, de: &CleAuteur, enveloppes: Vec<Enveloppe>) -> Resultat<usize> {
+        if enveloppes.is_empty()
+            || enveloppes.len() > SYNCHRO_ENVELOPPES_MAX
+            || !self.est_contact(de)?
+            || self.depot.liste(Liste::Restreints)?.contains(de)
+        {
+            return Ok(0);
+        }
+        let maintenant = maintenant_ms();
+        let moi = self.cle();
+        let mut portees = self.enveloppes_portees()?;
+        let mut pris = 0;
+        for e in enveloppes {
+            if e.verifier_forme(maintenant).is_err() {
+                continue;
+            }
+            if e.pour == moi {
+                pris += usize::from(self.recevoir_enveloppe(&e, Some(*de)).ok().flatten().is_some());
+                continue;
+            }
+            if e.pour == *de || !self.est_contact(&e.pour)? {
+                continue;
+            }
+            let empreinte = e.empreinte();
+            if portees.iter().any(|(p, _)| p.empreinte() == empreinte) {
+                continue;
+            }
+            let siennes = portees.iter().filter(|(_, d)| d == de).count();
+            if siennes >= ENVELOPPES_PAR_DEPOSANT || portees.len() >= ENVELOPPES_PORTEES_MAX {
+                break;
+            }
+            portees.push((e, *de));
+            pris += 1;
+        }
+        self.ecrire(REGLAGE_PORTEES, &portees)?;
+        Ok(pris)
+    }
+
+    /// Envelopes for this requester: those I carry for them, and my own (kept until they
+    /// expire, since the requester may have several devices).
+    pub fn enveloppes_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<Enveloppe>> {
+        let mut sortie: Vec<Enveloppe> = self
+            .enveloppes_sortantes()?
+            .into_iter()
+            .filter(|e| e.pour == *demandeur)
+            .collect();
+        sortie.extend(
+            self.enveloppes_portees()?
+                .into_iter()
+                .filter(|(e, _)| e.pour == *demandeur)
+                .map(|(e, _)| e),
+        );
+        sortie.truncate(SYNCHRO_ENVELOPPES_MAX);
+        Ok(sortie)
+    }
+
+    /// Raw envelopes for me received lately (my personal node hands them to my phone).
+    pub(crate) fn enveloppes_recues(&self) -> Resultat<Vec<Enveloppe>> {
+        let maintenant = maintenant_ms();
+        let mut recues: Vec<Enveloppe> = self.lire(REGLAGE_RECUES)?;
+        recues.retain(|e| e.expire_le > maintenant);
+        recues.truncate(SYNCHRO_ENVELOPPES_MAX);
+        Ok(recues)
+    }
+
     // --- Expiry ---
 
     /// Forgets expired passage contacts, those met in person since, and expired envelopes.
@@ -514,6 +619,8 @@ impl Compte {
         }
         let sortantes = self.enveloppes_sortantes()?;
         self.ecrire(REGLAGE_SORTANTES, &sortantes)?;
+        let portees = self.enveloppes_portees()?;
+        self.ecrire(REGLAGE_PORTEES, &portees)?;
         let mut vues: Vec<([u8; 32], u64)> = self.lire(REGLAGE_VUES)?;
         vues.retain(|(_, expire)| *expire > maintenant);
         self.ecrire(REGLAGE_VUES, &vues)?;
@@ -653,6 +760,92 @@ mod tests {
         assert!(vendeuse.passages().unwrap().is_empty());
         vendeuse.purger().unwrap();
         assert!(vendeuse.conversation_passage(&autre.cle()).unwrap().is_empty(), "erased");
+        regler_heure_simulee(None);
+    }
+
+    fn synchro(lecteur: &mut Compte, auteur: &mut Compte) -> crate::Bilan {
+        let demande = lecteur.demande(auteur.cle(), b"s", b"c").unwrap();
+        let reponse = auteur.servir(&demande, b"s", b"c");
+        lecteur.integrer(auteur.cle(), reponse).unwrap()
+    }
+
+    /// Two hops over normal sync: the buyer and the seller share a contact, Marie.
+    #[test]
+    fn enveloppes_portees_par_un_contact_commun() {
+        regler_heure_simulee(Some(DEBUT));
+        let mut vendeuse = compte("Vendeuse", 30);
+        let mut acheteur = compte("Acheteur", 0);
+        let mut marie = compte("Marie", 0);
+        let mut inconnue = compte("Inconnue", 0);
+        crate::rencontre::se_rencontrer(&mut marie, &mut vendeuse).unwrap();
+        crate::rencontre::se_rencontrer(&mut marie, &mut acheteur).unwrap();
+        crate::rencontre::se_rencontrer(&mut inconnue, &mut acheteur).unwrap();
+        let partage = vente(&mut vendeuse);
+        let id = partage.point.id();
+        acheteur.integrer_point(partage).unwrap();
+        acheteur.contacter_point(&id, "Je peux passer ce soir ?").unwrap();
+        // The buyer syncs with Marie and with a contact who does not know the seller.
+        synchro(&mut acheteur, &mut marie);
+        synchro(&mut acheteur, &mut inconnue);
+        assert!(inconnue.enveloppes_portees().unwrap().is_empty(), "not for one of her contacts");
+        assert_eq!(marie.enveloppes_portees().unwrap().len(), 1);
+        // The seller syncs with Marie: the envelope arrives, "known via Marie".
+        let bilan = synchro(&mut vendeuse, &mut marie);
+        assert_eq!(bilan.enveloppes, 1);
+        let p = vendeuse.passage(&acheteur.cle()).unwrap().unwrap();
+        assert_eq!(p.connu_via.as_deref(), Some("Marie"));
+        // The answer takes the same way back.
+        vendeuse.ecrire_passage(&acheteur.cle(), "Oui, après 18 h").unwrap();
+        synchro(&mut vendeuse, &mut marie);
+        let bilan = synchro(&mut acheteur, &mut marie);
+        assert_eq!(bilan.enveloppes, 1);
+        assert_eq!(acheteur.conversation_passage(&vendeuse.cle()).unwrap().len(), 2);
+        // Again: nothing new (copies dropped).
+        assert_eq!(synchro(&mut acheteur, &mut marie).enveloppes, 0);
+        // Marie cannot read them, and drops them once expired.
+        let portees = marie.enveloppes_portees().unwrap();
+        assert!(portees.iter().all(|(e, _)| e.ouvrir(marie.identite()).is_err()));
+        regler_heure_simulee(Some(DEBUT + ENVELOPPE_DUREE_MS + 1));
+        marie.purger().unwrap();
+        assert!(marie.enveloppes_portees().unwrap().is_empty());
+        regler_heure_simulee(None);
+    }
+
+    #[test]
+    fn depot_borne_par_deposant() {
+        regler_heure_simulee(Some(DEBUT));
+        let mut marie = compte("Marie", 0);
+        let mut bavard = compte("Bavard", 0);
+        let mut cible = compte("Cible", 0);
+        crate::rencontre::se_rencontrer(&mut marie, &mut bavard).unwrap();
+        crate::rencontre::se_rencontrer(&mut marie, &mut cible).unwrap();
+        let faire = |i: u32| {
+            let r = Retour::signer(
+                bavard.identite(),
+                IdPoint([i as u8; 16]),
+                cible.cle(),
+                GenreRetour::Contact { texte: format!("n° {i}") },
+                maintenant_ms(),
+            )
+            .unwrap();
+            Enveloppe::sceller(&r, maintenant_ms()).unwrap()
+        };
+        let lot: Vec<Enveloppe> = (0..SYNCHRO_ENVELOPPES_MAX as u32).map(faire).collect();
+        assert_eq!(marie.deposer_enveloppes(&bavard.cle(), lot).unwrap(), ENVELOPPES_PAR_DEPOSANT);
+        let trop: Vec<Enveloppe> = (0..SYNCHRO_ENVELOPPES_MAX as u32 + 1).map(faire).collect();
+        let mut autre = compte("Autre", 0);
+        crate::rencontre::se_rencontrer(&mut marie, &mut autre).unwrap();
+        assert_eq!(marie.deposer_enveloppes(&autre.cle(), trop).unwrap(), 0, "oversized: ignored");
+        let etranger = compte("Étranger", 0);
+        assert_eq!(marie.deposer_enveloppes(&etranger.cle(), vec![faire(1)]).unwrap(), 0, "not a contact");
+        // An oversized answer is refused as a whole by the receiver.
+        let demande = cible.demande(marie.cle(), b"s", b"c").unwrap();
+        let mut reponse = marie.servir(&demande, b"s", b"c");
+        if let crate::synchro::Reponse::Contenu { enveloppes, .. } = &mut reponse {
+            assert_eq!(enveloppes.len(), ENVELOPPES_PAR_DEPOSANT);
+            *enveloppes = (0..SYNCHRO_ENVELOPPES_MAX as u32 + 1).map(faire).collect();
+        }
+        assert!(cible.integrer(marie.cle(), reponse).is_err());
         regler_heure_simulee(None);
     }
 

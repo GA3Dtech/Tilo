@@ -1353,17 +1353,18 @@ impl Monde {
     }
 
     fn reponse_de(
-        &self,
+        &mut self,
         serveur: usize,
         auteur: &noyau::CleAuteur,
         demande: &noyau::Demande,
         client: usize,
     ) -> Option<noyau::Reponse> {
-        let app = &self.appareils[serveur];
-        let source: &dyn Source = match &app.compte {
-            Some(compte) => compte,
-            None => app.hebergements.iter().find(|h| h.proprietaire == *auteur)?,
-        };
+        let app = &mut self.appareils[serveur];
+        // An account also takes the sealed envelopes the requester hands over (two hops).
+        if let Some(compte) = app.compte.as_mut() {
+            return Some(compte.servir(demande, &contexte(serveur), &contexte(client)));
+        }
+        let source: &dyn Source = app.hebergements.iter().find(|h| h.proprietaire == *auteur)?;
         Some(synchro::repondre(
             source,
             demande,

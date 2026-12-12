@@ -75,6 +75,8 @@ pub struct Bilan {
     pub messages: usize,
     /// Votation ballots received.
     pub bulletins: usize,
+    /// Sealed envelopes opened (passage messages, votes on my points).
+    pub enveloppes: usize,
 }
 
 impl Compte {
@@ -719,6 +721,7 @@ impl Compte {
             auteur,
             connus,
             messages_depuis: self.dernier_message_de(&auteur)?,
+            enveloppes: self.enveloppes_a_deposer()?,
         })
     }
 
@@ -726,10 +729,20 @@ impl Compte {
         synchro::repondre(self, demande, contexte_moi, contexte_demandeur)
     }
 
+    /// Like `repondre`, and also takes the sealed envelopes the requester hands over (to open
+    /// them, or to carry them to one of my contacts). Transports call this one.
+    pub fn servir(&mut self, demande: &Demande, contexte_moi: &[u8], contexte_demandeur: &[u8]) -> Reponse {
+        let reponse = self.repondre(demande, contexte_moi, contexte_demandeur);
+        if matches!(reponse, Reponse::Contenu { .. }) {
+            let _ = self.deposer_enveloppes(&demande.demandeur, demande.enveloppes.clone());
+        }
+        reponse
+    }
+
     /// Integrates the response from the device that serves `auteur`. Everything is verified.
     /// What the manifest no longer mentions is erased; my relays follow.
     pub fn integrer(&mut self, auteur: CleAuteur, reponse: Reponse) -> Resultat<Bilan> {
-        let (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats, rencontres) = match reponse {
+        let (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats, rencontres, enveloppes) = match reponse {
             Reponse::Contenu {
                 manifeste,
                 posts,
@@ -740,7 +753,8 @@ impl Compte {
                 appareils,
                 resultats,
                 rencontres,
-            } => (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats, rencontres),
+                enveloppes,
+            } => (manifeste, posts, parrainages, messages, position, bulletins, appareils, resultats, rencontres, enveloppes),
             Reponse::Refus(raison) => return Err(Erreur::Refus(raison)),
         };
         let Some(mut contact) = self.depot.contact(&auteur)? else {
@@ -761,6 +775,7 @@ impl Compte {
                 || resultats.len() > SYNCHRO_RESULTATS_MAX
                 || parrainages.len() > SYNCHRO_PARRAINAGES_MAX
                 || rencontres.len() > SYNCHRO_RENCONTRES_MAX
+                || enveloppes.len() > SYNCHRO_ENVELOPPES_MAX
             {
                 return Err(Erreur::Refus("réponse de synchronisation trop volumineuse".into()));
             }
@@ -828,6 +843,7 @@ impl Compte {
         // After the posts: a ballot is kept only if its votation is known.
         bilan.bulletins = self.recevoir_bulletins(&auteur, bulletins)?;
         self.recevoir_resultats(&auteur, resultats)?;
+        bilan.enveloppes = self.recevoir_enveloppes(enveloppes, Some(auteur))?.len();
         Ok(bilan)
     }
 
@@ -954,6 +970,10 @@ impl Source for Compte {
 
     fn resultats_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::publications::ResultatSigne>> {
         Compte::resultats_pour(self, demandeur)
+    }
+
+    fn enveloppes_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::Enveloppe>> {
+        Compte::enveloppes_pour(self, demandeur)
     }
 
     fn rencontres_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::Rencontre>> {

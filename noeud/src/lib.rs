@@ -413,8 +413,9 @@ impl Service {
     /// All the rules (proof, contacts, restricted) live in `noyau::synchro`.
     async fn traiter(&self, connexion: &Connection, reception: &mut RecvStream) -> Result<Reponse> {
         let demande: Demande = postcard::from_bytes(&lire(reception).await?)?;
-        let compte = verrou(&self.compte)?;
-        Ok(compte.repondre(&demande, self.moi_reseau.as_bytes(), connexion.remote_id().as_bytes()))
+        let mut compte = verrou(&self.compte)?;
+        // Also takes the sealed envelopes the requester hands over (passage contacts, two hops).
+        Ok(compte.servir(&demande, self.moi_reseau.as_bytes(), connexion.remote_id().as_bytes()))
     }
 }
 
