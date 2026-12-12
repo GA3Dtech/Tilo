@@ -92,11 +92,16 @@ enum Commande {
     /// Fetches your contacts' posts once.
     Synchroniser,
     /// Turns this device (e.g. a Raspberry Pi) into the personal node of a phone: shows a QR
-    /// code to scan in the app (Settings → Personal node), then runs like `servir`.
+    /// code to scan in the app (⋮ → Personal node), then runs like `servir`.
     Appairer {
         #[arg(long, default_value_t = 30)]
         intervalle: u64,
+        /// Stop once paired instead of serving (e.g. to start the system service next).
+        #[arg(long)]
+        sans_servir: bool,
     },
+    /// Phone side, for tests from a terminal: pairs the personal node whose code is given.
+    LierNoeud { code: String },
     /// Runs continuously: serves your posts and synchronises every 30 s.
     Servir {
         #[arg(long, default_value_t = 30)]
@@ -108,7 +113,11 @@ enum Commande {
 async fn main() -> Result<()> {
     let cli = Cli::parse();
     let mode = if cli.local { Mode::Local } else { Mode::Internet };
-    if let Commande::Appairer { intervalle } = &cli.commande {
+    if let Commande::Appairer {
+        intervalle,
+        sans_servir,
+    } = &cli.commande
+    {
         if ouvrir_stockage(&cli.dossier)?.identite()?.is_some() {
             anyhow::bail!(
                 "{} already holds an account: use `servir`, or another --dossier",
@@ -116,7 +125,7 @@ async fn main() -> Result<()> {
             );
         }
         let compte = attendre_appairage(&cli.dossier, mode, cli.port, |code| {
-            println!("In the Tilo app: Settings → Personal node → Scan, and point at this code:\n");
+            println!("In the Tilo app: ⋮ → Personal node → Scan, and point at this code:\n");
             afficher_qr(code);
             println!("\nOr paste this code in the app:\n{code}\n\nWaiting for the phone…");
         })
@@ -125,6 +134,9 @@ async fn main() -> Result<()> {
             "Paired with {}'s phone. This device is now their personal node.",
             compte.identite().nom
         );
+        if *sans_servir {
+            return Ok(());
+        }
         return servir(compte, &cli.dossier, mode, cli.port, *intervalle).await;
     }
     let stockage = ouvrir_stockage(&cli.dossier)?;
@@ -268,6 +280,13 @@ async fn main() -> Result<()> {
             return servir(compte, &cli.dossier, mode, cli.port, intervalle).await;
         }
         Commande::Appairer { .. } => unreachable!(),
+        Commande::LierNoeud { code } => {
+            let noeud = Noeud::demarrer(compte, &cli.dossier, mode, cli.port).await?;
+            noeud.attendre_en_ligne(Duration::from_secs(10)).await;
+            noeud.appairer_noeud(&code).await?;
+            println!("Personal node paired.");
+            noeud.arreter().await?;
+        }
     }
     Ok(())
 }

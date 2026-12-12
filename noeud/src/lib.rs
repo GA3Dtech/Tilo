@@ -59,7 +59,20 @@ pub struct Noeud {
     pub est_noeud_perso: bool,
     /// My posts the personal node already holds (phone side), to send only the new ones.
     deja_sur_le_noeud: Mutex<Vec<String>>,
+    /// What happened during the last sync rounds, for testers (shown in the app).
+    journal: Mutex<std::collections::VecDeque<EntreeJournal>>,
 }
+
+/// One line of the sync journal. Text in English: it is a diagnostic tool, not interface text.
+#[derive(Clone, Debug)]
+pub struct EntreeJournal {
+    pub horodatage: u64,
+    pub ok: bool,
+    pub texte: String,
+}
+
+/// Lines kept in the sync journal.
+const JOURNAL_MAX: usize = 300;
 
 impl Noeud {
     /// Starts the node and begins serving posts to contacts.
@@ -96,6 +109,7 @@ impl Noeud {
             router,
             est_noeud_perso: !telephones_appaires(dossier).is_empty(),
             deja_sur_le_noeud: Mutex::new(Vec::new()),
+            journal: Mutex::new(std::collections::VecDeque::new()),
         })
     }
 
@@ -154,6 +168,32 @@ impl Noeud {
         Ok(verrou(&self.compte)?.invitation(Some(adresse))?)
     }
 
+    /// Adds a line to the sync journal (and to the terminal's error output on failure).
+    pub fn noter(&self, ok: bool, texte: impl Into<String>) {
+        let texte = texte.into();
+        if !ok {
+            eprintln!("  {texte}");
+        }
+        if let Ok(mut journal) = self.journal.lock() {
+            journal.push_back(EntreeJournal {
+                horodatage: noyau::maintenant_ms(),
+                ok,
+                texte,
+            });
+            while journal.len() > JOURNAL_MAX {
+                journal.pop_front();
+            }
+        }
+    }
+
+    /// The sync journal, oldest first.
+    pub fn journal(&self) -> Vec<EntreeJournal> {
+        self.journal
+            .lock()
+            .map(|j| j.iter().cloned().collect())
+            .unwrap_or_default()
+    }
+
     /// One sync round: exchange with my personal node (if I have one), then fetch
     /// missing posts from all reachable contacts, on each of their devices.
     /// Returns the number of new posts.
@@ -163,9 +203,18 @@ impl Noeud {
             self.annoncer_mes_appareils()?;
             if self.noeud_perso()?.is_some() {
                 match tokio::time::timeout(Duration::from_secs(20), self.echanger_avec_noeud()).await {
-                    Ok(Ok(bilan)) => total += bilan.nouveaux,
-                    Ok(Err(e)) => eprintln!("  personal node: {e:#}"),
-                    Err(_) => eprintln!("  personal node: timed out"),
+                    Ok(Ok(bilan)) => {
+                        total += bilan.nouveaux;
+                        self.noter(
+                            true,
+                            format!(
+                                "personal node: exchange ok, {} new post(s), {} message(s)",
+                                bilan.nouveaux, bilan.messages
+                            ),
+                        );
+                    }
+                    Ok(Err(e)) => self.noter(false, format!("personal node: {e:#}")),
+                    Err(_) => self.noter(false, "personal node: timed out"),
                 }
             }
         }
@@ -177,20 +226,21 @@ impl Noeud {
                 tokio::time::timeout(Duration::from_secs(15), self.synchroniser_avec(contact.cle, adresse)).await
             });
             let resultats = futures_util::future::join_all(essais).await;
-            if resultats.iter().any(|r| matches!(r, Ok(Ok(_)))) {
-                total += resultats
-                    .iter()
-                    .map(|r| match r {
-                        Ok(Ok(n)) => *n,
-                        _ => 0,
-                    })
-                    .sum::<usize>();
-            } else if let Some(r) = resultats.into_iter().next() {
+            for (adresse, r) in adresses.iter().zip(&resultats) {
+                let appareil = decoder_adresse(adresse)
+                    .map(|a| a.id.fmt_short().to_string())
+                    .unwrap_or_else(|_| "?".into());
                 match r {
-                    Ok(Err(e)) => eprintln!("  {} : {e:#}", contact.nom),
-                    Err(_) => eprintln!("  {} : timed out", contact.nom),
-                    Ok(Ok(_)) => {}
+                    Ok(Ok(n)) => {
+                        total += n;
+                        self.noter(true, format!("{} via {appareil}: {n} new post(s)", contact.nom));
+                    }
+                    Ok(Err(e)) => self.noter(false, format!("{} via {appareil}: {e:#}", contact.nom)),
+                    Err(_) => self.noter(false, format!("{} via {appareil}: timed out", contact.nom)),
                 }
+            }
+            if adresses.is_empty() {
+                self.noter(false, format!("{}: no network address", contact.nom));
             }
         }
         Ok(total)
@@ -300,7 +350,10 @@ impl Noeud {
         let mut compte = verrou(&self.compte)?;
         let bilan = compte.integrer(auteur, reponse)?;
         if bilan.rejetes > 0 {
-            eprintln!("  {} post(s) rejected", bilan.rejetes);
+            self.noter(
+                false,
+                format!("{} post(s) rejected (invalid signature or manifest)", bilan.rejetes),
+            );
         }
         compte.purger()?;
         Ok(bilan.nouveaux)
