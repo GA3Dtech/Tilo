@@ -8,7 +8,7 @@ import '../i18n.dart';
 class ScannerCode extends StatefulWidget {
   const ScannerCode({super.key, required this.prefixes, required this.titre});
 
-  /// Expected starts of the code (`inv1` invitation, `par1` sponsorship, `tilo-noeud1.` node…).
+  /// Expected starts of the code (`rdv1` meeting, `inv2` invitation, `par1` sponsorship, `tilo-noeud1.` node…).
   final List<String> prefixes;
   final String titre;
 

@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../i18n.dart';
+import 'corps_genre.dart' show dateCourte;
+import 'rencontre.dart';
 import 'scanner.dart';
 import '../src/rust/api/reseau.dart';
 import 'messages.dart';
 import 'vitrine.dart';
 
-/// Your invitation as a QR code, and adding contacts face to face.
+/// Meeting people face to face (signed meeting), online invitations, and the contact list.
 /// Body of the "Contacts" tab of the network screen.
 class Contacts extends StatefulWidget {
   const Contacts({super.key});
@@ -18,7 +20,6 @@ class Contacts extends StatefulWidget {
 }
 
 class _ContactsState extends State<Contacts> {
-  late Future<String> _invitation = monInvitation();
   List<ContactVue> _contacts = [];
 
   @override
@@ -33,6 +34,7 @@ class _ContactsState extends State<Contacts> {
   }
 
   Future<void> _ajouter(String invitation) async {
+    if (!await confirmerInvitation(context, invitation)) return;
     try {
       final contact = await ajouterContact(invitation: invitation);
       await _charger();
@@ -47,9 +49,19 @@ class _ContactsState extends State<Contacts> {
     }
   }
 
-  /// A scanned or pasted code: an invitation (inv1…) or a sponsorship (par1…).
+  /// A scanned or pasted code: a meeting code (rdv1…, or the other's half rdm1…), an online
+  /// invitation (inv2…) or a sponsorship (par1…).
   Future<void> _code(String code) async {
-    if (!code.trim().startsWith('par1')) return _ajouter(code);
+    code = code.trim();
+    if (code.startsWith('rdv1')) {
+      await rencontrerAvecCode(context, code);
+      return _charger();
+    }
+    if (code.startsWith('rdm1')) {
+      await conclureAvecMoitie(context, code);
+      return _charger();
+    }
+    if (!code.startsWith('par1')) return _ajouter(code);
     final messager = ScaffoldMessenger.of(context);
     try {
       final parrain = await recevoirParrainage(code: code);
@@ -65,8 +77,16 @@ class _ContactsState extends State<Contacts> {
     final code = await Navigator.of(context)
         .push<String>(MaterialPageRoute(
             builder: (_) => ScannerCode(
-                prefixes: const ['inv1', 'par1'], titre: t('Scanner un code'))));
+                prefixes: const ['rdv1', 'rdm1', 'inv2', 'par1'],
+                titre: t('Scanner un code'))));
     if (code != null) await _code(code);
+  }
+
+  /// "Meet someone": show my code, then come back to a fresh list.
+  Future<void> _montrer() async {
+    await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const EcranMontrerRencontre()));
+    await _charger();
   }
 
   Future<void> _agir(Future<void> Function() action, String reussite) async {
@@ -151,7 +171,8 @@ class _ContactsState extends State<Contacts> {
         content: TextField(
             controller: champ,
             maxLines: 4,
-            decoration: const InputDecoration(hintText: 'inv1… / par1…')),
+            decoration:
+                const InputDecoration(hintText: 'rdv1… / inv2… / par1…')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
@@ -173,69 +194,50 @@ class _ContactsState extends State<Contacts> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(t('Mon invitation'),
+          Text(t('Rencontrer quelqu\'un'),
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
-          Text(t('Faites scanner ce code par un proche que vous rencontrez.')),
+          Text(t('En face à face : l\'un montre son code, l\'autre le scanne, puis vous comparez 4 chiffres. La rencontre est signée par vous deux.')),
           const SizedBox(height: 12),
-          Center(
-            child: FutureBuilder<String>(
-              future: _invitation,
-              builder: (context, etat) {
-                if (etat.hasError) {
-                  return TextButton(
-                    onPressed: () =>
-                        setState(() => _invitation = monInvitation()),
-                    child: Text(tf('Erreur : {0}\nRéessayer', [etat.error])),
-                  );
-                }
-                if (!etat.hasData)
-                  return const SizedBox(
-                      height: 220,
-                      child: Center(child: CircularProgressIndicator()));
-                return Column(children: [
-                  // Large, with a wide white margin: easier to read off a screen.
-                  QrImageView(
-                      data: etat.data!,
-                      size: (MediaQuery.of(context).size.width - 48)
-                          .clamp(220.0, 360.0),
-                      padding: const EdgeInsets.all(20),
-                      errorCorrectionLevel: QrErrorCorrectLevel.L,
-                      backgroundColor: Colors.white),
-                  TextButton.icon(
-                    icon: const Icon(Icons.copy),
-                    label: Text(t('Copier mon invitation')),
-                    onPressed: () =>
-                        Clipboard.setData(ClipboardData(text: etat.data!)),
-                  ),
-                ]);
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(t('Scanner')),
-                  onPressed: _scanner,
+                  icon: const Icon(Icons.qr_code_2),
+                  label: Text(t('Montrer mon code')),
+                  onPressed: _montrer,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.content_paste),
-                  label: Text(t('Coller')),
-                  onPressed: _coller,
+                child: FilledButton.tonalIcon(
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: Text(t('Scanner')),
+                  onPressed: _scanner,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-              t('Scannez l\'invitation d\'un proche, ou le code de parrainage qu\'il vous montre.'),
+              t('Scannez le code de rencontre d\'une personne en face de vous, ou le code de parrainage qu\'elle vous montre.'),
               style: theme.textTheme.bodySmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.send_outlined),
+                label: Text(t('Invitation en ligne')),
+                onPressed: () => montrerInvitationEnLigne(context),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.content_paste),
+                label: Text(t('Coller')),
+                onPressed: _coller,
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
           Text(tf('Mes contacts ({0})', [_contacts.length]),
               style: Theme.of(context).textTheme.titleMedium),
@@ -250,7 +252,14 @@ class _ContactsState extends State<Contacts> {
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final details = [
       if (c.distanceKm != null) tf('à {0} km', [c.distanceKm!.round()]),
-      if (!c.rencontreEnVrai) t('connu·e en ligne'),
+      if (c.rencontreLeMs != null)
+        tf('rencontré·e le {0}', [dateCourte(c.rencontreLeMs!.toInt())])
+      else if (c.rencontreEnAttente)
+        t('rencontre en attente de sa signature')
+      else if (c.aConfirmer)
+        t('rencontré·e avant 0.7 : à confirmer')
+      else
+        t('contact en ligne : rencontrez-vous pour confirmer'),
       if (c.enPause) t('profil en pause'),
       if (c.masque) t('masqué·e'),
       if (c.restreint) t('restreint·e'),
@@ -323,6 +332,7 @@ class _ContactsState extends State<Contacts> {
               'ecrire' => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => EcranConversation(cle: c.cle, nom: c.nom))),
               'parrainer' => _parrainer(c),
+              'confirmer' => _montrer(),
               'masquer' => _agir(
                   () => masquer(cle: c.cle, oui: !c.masque),
                   c.masque
@@ -338,6 +348,11 @@ class _ContactsState extends State<Contacts> {
             itemBuilder: (_) => [
               PopupMenuItem(value: 'page', child: Text(t('Voir sa vitrine'))),
               PopupMenuItem(value: 'ecrire', child: Text(t('Écrire'))),
+              if (!c.rencontreEnVrai)
+                PopupMenuItem(
+                    value: 'confirmer',
+                    child: Text(t('Confirmer notre rencontre'))),
+
               if (!c.parraineParMoi)
                 PopupMenuItem(
                   value: 'parrainer',

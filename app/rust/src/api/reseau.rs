@@ -43,8 +43,15 @@ pub struct ContactVue {
     pub parrains: Vec<String>,
     /// I vouch for them.
     pub parraine_par_moi: bool,
-    /// `false`: known online (via a topic), not met in person yet: cannot be sponsored.
+    /// Met in person with a meeting signed by both: the only "met" that can be sponsored.
+    /// `false`: known online (topic, `inv2` invitation), or met before 0.7 (`a_confirmer`).
     pub rencontre_en_vrai: bool,
+    /// Marked "met" before 0.7: to confirm with a signed meeting at the next encounter.
+    pub a_confirmer: bool,
+    /// I signed my half without network and wait for their countersignature.
+    pub rencontre_en_attente: bool,
+    /// Date of our signed meeting.
+    pub rencontre_le_ms: Option<i64>,
     /// Hidden: their posts no longer show (they are not told).
     pub masque: bool,
     /// Restricted: they receive nothing from me any more.
@@ -249,10 +256,155 @@ fn lancer(compte: Compte, dossier: PathBuf) -> Result<Profil> {
     Ok(profil)
 }
 
-/// Your invitation, to display as a QR code.
+/// Your online invitation (`inv2…`, valid 30 days, may be sent by chat): it creates an
+/// online contact only, never "met".
 pub fn mon_invitation() -> Result<String> {
     avec_noeud(|n| n.invitation())
 }
+
+// --- Proof of meeting ---
+
+/// "Who signed this and since when": what my phone can verify itself about the other person.
+pub struct ApercuVue {
+    /// Full key (hex).
+    pub cle: String,
+    pub nom: String,
+    pub zone: String,
+    /// Six digits ("123 456").
+    pub empreinte: String,
+    pub deja_contact: bool,
+    pub deja_rencontre: bool,
+    /// My met contacts who vouch for this person.
+    pub parrains_connus: Vec<String>,
+    /// Oldest meeting countersigned by one of my met contacts.
+    pub connu_depuis_ms: Option<i64>,
+    /// "New to you: nobody you know has met this account".
+    pub inconnu: bool,
+}
+
+/// A meeting in progress: who, and the 4 digits both screens must show.
+pub struct RencontreVue {
+    pub apercu: ApercuVue,
+    pub sas: String,
+    /// The other phone answered over the network (`false`: use the two-scan fallback).
+    pub en_ligne: bool,
+}
+
+fn vue_apercu(a: noyau::rencontre::Apercu) -> ApercuVue {
+    ApercuVue {
+        inconnu: a.inconnu(),
+        cle: a.cle.hex(),
+        nom: a.nom,
+        zone: a.zone,
+        empreinte: a.empreinte,
+        deja_contact: a.deja_contact,
+        deja_rencontre: a.deja_rencontre,
+        parrains_connus: a.parrains_connus,
+        connu_depuis_ms: a.connu_depuis.map(|d| d as i64),
+    }
+}
+
+fn cle_hex(cle: &str) -> Result<CleAuteur> {
+    CleAuteur::depuis_hex(cle).ok_or_else(|| anyhow!("clé invalide"))
+}
+
+/// Before adding an online contact from an `inv2…` invitation: who signed it (nothing is
+/// stored yet).
+pub fn apercu_invitation(code: String) -> Result<ApercuVue> {
+    avec_noeud(|n| {
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let durable = noyau::InvitationDurable::decoder(&code)?;
+        durable.verifier(maintenant_ms())?;
+        let c = &durable.contenu;
+        Ok(vue_apercu(compte.apercu(&c.cle, &c.nom, &c.zone, &c.parrainages)?))
+    })
+}
+
+/// "Meet someone": my meeting code (`rdv1…`) to show as a QR code for 10 minutes.
+pub fn montrer_rencontre() -> Result<String> {
+    avec_noeud(|n| n.montrer_rencontre())
+}
+
+/// While my code is shown: the people who scanned it and wait for my decision.
+pub fn rencontres_entrantes() -> Result<Vec<RencontreVue>> {
+    avec_noeud(|n| {
+        Ok(n.rencontres_entrantes()
+            .into_iter()
+            .map(|e| RencontreVue {
+                apercu: vue_apercu(e.apercu),
+                sas: e.sas,
+                en_ligne: true,
+            })
+            .collect())
+    })
+}
+
+/// I compared the digits: accept or refuse this person's meeting.
+pub fn decider_rencontre(cle: String, oui: bool) -> Result<()> {
+    avec_noeud(|n| n.decider_rencontre(&cle_hex(&cle)?, oui))
+}
+
+/// Is our meeting signed by both now? (shower's side, after accepting)
+pub fn rencontre_conclue(cle: String) -> Result<bool> {
+    avec_noeud(|n| {
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        Ok(compte.contact(&cle_hex(&cle)?)?.is_some_and(|c| c.rencontre.is_some()))
+    })
+}
+
+/// Scanned a `rdv1…` code: checks it and says hello to the other phone. Nothing is signed yet.
+pub fn scanner_rencontre(code: String) -> Result<RencontreVue> {
+    let noeud = NOEUD.get().ok_or_else(|| anyhow!("nœud non démarré"))?;
+    let s = RUNTIME.block_on(noeud.scanner_rencontre(&code))?;
+    Ok(RencontreVue {
+        apercu: vue_apercu(s.apercu),
+        sas: s.sas,
+        en_ligne: s.en_ligne,
+    })
+}
+
+/// The digits match and I confirm: both sign, over the network.
+pub fn confirmer_rencontre(cle: String) -> Result<ContactVue> {
+    let noeud = NOEUD.get().ok_or_else(|| anyhow!("nœud non démarré"))?;
+    let cle = cle_hex(&cle)?;
+    RUNTIME.block_on(noeud.confirmer_rencontre(&cle))?;
+    let compte = noeud.compte.lock().map_err(|_| anyhow!("verrou"))?;
+    let contact = compte.contact(&cle)?.ok_or_else(|| anyhow!("contact introuvable"))?;
+    Ok(vue_contact(&compte, contact))
+}
+
+/// No network: my signed half as a code (`rdm1…`) for the other person to scan.
+pub fn code_rencontre_sans_reseau(cle: String) -> Result<String> {
+    avec_noeud(|n| n.code_rencontre_sans_reseau(&cle_hex(&cle)?))
+}
+
+/// Shower's side without network: scanned the other person's `rdm1…` code. Checks it and
+/// shows who they are and the digits, before anything is signed.
+pub fn lire_demi_rencontre(code: String) -> Result<RencontreVue> {
+    avec_noeud(|n| {
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let demi = compte.lire_demi_rencontre(&code)?;
+        Ok(RencontreVue {
+            apercu: vue_apercu(compte.apercu_invitation(&demi.invitation_b, &[])?),
+            sas: demi.contenu.sas(),
+            en_ligne: false,
+        })
+    })
+}
+
+/// The digits match: I countersign the other person's half. They receive the complete
+/// meeting at their next sync with me.
+pub fn conclure_demi_rencontre(code: String) -> Result<ContactVue> {
+    avec_noeud(|n| {
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let demi = compte.lire_demi_rencontre(&code)?;
+        let rencontre = compte.conclure_rencontre(&demi)?;
+        let autre = rencontre.contenu.b;
+        let contact = compte.contact(&autre)?.ok_or_else(|| anyhow!("contact introuvable"))?;
+        Ok(vue_contact(&compte, contact))
+    })
+}
+
 
 pub fn ajouter_contact(invitation: String) -> Result<ContactVue> {
     avec_noeud(|n| {
@@ -283,7 +435,10 @@ fn vue_contact(compte: &Compte, c: noyau::Contact) -> ContactVue {
     ContactVue {
         parrains: c.parrainages.iter().map(|p| p.contenu.nom_parrain.clone()).collect(),
         parraine_par_moi: c.parrainages.iter().any(|p| p.contenu.parrain == moi),
-        rencontre_en_vrai: c.rencontre_en_vrai,
+        rencontre_en_vrai: c.rencontre_prouvee(),
+        a_confirmer: c.a_confirmer(),
+        rencontre_en_attente: compte.rencontre_en_attente(&c.cle).unwrap_or(false),
+        rencontre_le_ms: c.rencontre.as_ref().map(|r| r.horodatage() as i64),
         masque: masques.contains(&c.cle),
         restreint: restreints.contains(&c.cle),
         distance_km: noyau::geohash::distance_km(&compte.identite().zone, &c.zone),

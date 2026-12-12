@@ -7,9 +7,12 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/reseau.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -25,6 +28,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String dco_decode_String(dynamic raw);
+
+  @protected
+  ApercuVue dco_decode_apercu_vue(dynamic raw);
 
   @protected
   AppareilLieVue dco_decode_appareil_lie_vue(dynamic raw);
@@ -117,6 +123,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<RencontreVue> dco_decode_list_rencontre_vue(dynamic raw);
+
+  @protected
   List<ReponseVue> dco_decode_list_reponse_vue(dynamic raw);
 
   @protected
@@ -171,6 +180,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Profil dco_decode_profil(dynamic raw);
 
   @protected
+  RencontreVue dco_decode_rencontre_vue(dynamic raw);
+
+  @protected
   ReponseVue dco_decode_reponse_vue(dynamic raw);
 
   @protected
@@ -205,6 +217,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  ApercuVue sse_decode_apercu_vue(SseDeserializer deserializer);
 
   @protected
   AppareilLieVue sse_decode_appareil_lie_vue(SseDeserializer deserializer);
@@ -262,7 +277,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AppareilLieVue> sse_decode_list_appareil_lie_vue(
-      SseDeserializer deserializer);
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<CercleVue> sse_decode_list_cercle_vue(SseDeserializer deserializer);
@@ -272,14 +288,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ConversationVue> sse_decode_list_conversation_vue(
-      SseDeserializer deserializer);
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<DroitVue> sse_decode_list_droit_vue(SseDeserializer deserializer);
 
   @protected
   List<EntreeJournalVue> sse_decode_list_entree_journal_vue(
-      SseDeserializer deserializer);
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<MessageVue> sse_decode_list_message_vue(SseDeserializer deserializer);
@@ -298,6 +316,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<RencontreVue> sse_decode_list_rencontre_vue(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ReponseVue> sse_decode_list_reponse_vue(SseDeserializer deserializer);
@@ -337,7 +360,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VotationVue? sse_decode_opt_box_autoadd_votation_vue(
-      SseDeserializer deserializer);
+    SseDeserializer deserializer,
+  );
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -353,6 +377,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Profil sse_decode_profil(SseDeserializer deserializer);
+
+  @protected
+  RencontreVue sse_decode_rencontre_vue(SseDeserializer deserializer);
 
   @protected
   ReponseVue sse_decode_reponse_vue(SseDeserializer deserializer);
@@ -389,14 +416,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_AnyhowException(
-      AnyhowException self, SseSerializer serializer);
+    AnyhowException self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_apercu_vue(ApercuVue self, SseSerializer serializer);
+
+  @protected
   void sse_encode_appareil_lie_vue(
-      AppareilLieVue self, SseSerializer serializer);
+    AppareilLieVue self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -406,11 +440,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_i_64(
-      PlatformInt64 self, SseSerializer serializer);
+    PlatformInt64 self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_media_vue(
-      MediaVue self, SseSerializer serializer);
+    MediaVue self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_profil(Profil self, SseSerializer serializer);
@@ -423,7 +461,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_votation_vue(
-      VotationVue self, SseSerializer serializer);
+    VotationVue self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_cercle_vue(CercleVue self, SseSerializer serializer);
@@ -433,14 +473,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_conversation_vue(
-      ConversationVue self, SseSerializer serializer);
+    ConversationVue self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_droit_vue(DroitVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_entree_journal_vue(
-      EntreeJournalVue self, SseSerializer serializer);
+    EntreeJournalVue self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
@@ -456,61 +500,93 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_appareil_lie_vue(
-      List<AppareilLieVue> self, SseSerializer serializer);
+    List<AppareilLieVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_cercle_vue(
-      List<CercleVue> self, SseSerializer serializer);
+    List<CercleVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_contact_vue(
-      List<ContactVue> self, SseSerializer serializer);
+    List<ContactVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_conversation_vue(
-      List<ConversationVue> self, SseSerializer serializer);
+    List<ConversationVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_droit_vue(List<DroitVue> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_entree_journal_vue(
-      List<EntreeJournalVue> self, SseSerializer serializer);
+    List<EntreeJournalVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_message_vue(
-      List<MessageVue> self, SseSerializer serializer);
+    List<MessageVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_palier_vue(
-      List<PalierVue> self, SseSerializer serializer);
+    List<PalierVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_post_vue(List<PostVue> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_16_strict(
-      Uint16List self, SseSerializer serializer);
+    Uint16List self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_u_32_strict(
-      Uint32List self, SseSerializer serializer);
+    Uint32List self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_u_8_strict(
-      Uint8List self, SseSerializer serializer);
+    Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_rencontre_vue(
+    List<RencontreVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_reponse_vue(
-      List<ReponseVue> self, SseSerializer serializer);
+    List<ReponseVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_sanction_vue(
-      List<SanctionVue> self, SseSerializer serializer);
+    List<SanctionVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_vitrine_vue(
-      List<VitrineVue> self, SseSerializer serializer);
+    List<VitrineVue> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_media_vue(MediaVue self, SseSerializer serializer);
@@ -526,15 +602,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_i_64(
-      PlatformInt64? self, SseSerializer serializer);
+    PlatformInt64? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_media_vue(
-      MediaVue? self, SseSerializer serializer);
+    MediaVue? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_profil(
-      Profil? self, SseSerializer serializer);
+    Profil? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
@@ -544,11 +626,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_votation_vue(
-      VotationVue? self, SseSerializer serializer);
+    VotationVue? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_list_prim_u_8_strict(
-      Uint8List? self, SseSerializer serializer);
+    Uint8List? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_palier_vue(PalierVue self, SseSerializer serializer);
@@ -561,6 +647,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_profil(Profil self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rencontre_vue(RencontreVue self, SseSerializer serializer);
 
   @protected
   void sse_encode_reponse_vue(ReponseVue self, SseSerializer serializer);

@@ -1896,4 +1896,271 @@ const Map<String, List<String>> _traductions = {
     'Direct contact · meeting to confirm',
     'Contacto directo · encuentro por confirmar'
   ],
+  'Rencontrer {0} ?': [
+    'Incontrare {0}?',
+    '{0} treffen?',
+    '{0} träffe?',
+    'Meet {0}?',
+    '¿Conocer a {0}?'
+  ],
+  'Comparez ces 4 chiffres avec ceux de l\'autre écran :': [
+    'Confronta queste 4 cifre con quelle dell\'altro schermo:',
+    'Vergleichen Sie diese 4 Ziffern mit denen auf dem anderen Bildschirm:',
+    'Vergliich die 4 Ziffere mit dene uf em andere Bildschirm:',
+    'Compare these 4 digits with those on the other screen:',
+    'Compara estas 4 cifras con las de la otra pantalla:'
+  ],
+  'Ils diffèrent': [
+    'Sono diverse',
+    'Sie sind verschieden',
+    'Si sind andersch',
+    'They differ',
+    'Son distintas'
+  ],
+  'Ils sont identiques': [
+    'Sono uguali',
+    'Sie sind gleich',
+    'Si sind gliich',
+    'They match',
+    'Son iguales'
+  ],
+  'Zone {0} · empreinte {1}': [
+    'Zona {0} · impronta {1}',
+    'Zone {0} · Fingerabdruck {1}',
+    'Zone {0} · Fingerabdruck {1}',
+    'Zone {0} · fingerprint {1}',
+    'Zona {0} · huella {1}'
+  ],
+  'Déjà rencontré·e : cela confirme de nouveau votre rencontre.': [
+    'Già incontrato/a: questo conferma di nuovo il vostro incontro.',
+    'Bereits getroffen: Das bestätigt Ihr Treffen erneut.',
+    'Scho troffe: Das bestätigt öies Träffe nomal.',
+    'Already met: this confirms your meeting again.',
+    'Ya os conocéis: esto confirma de nuevo vuestro encuentro.'
+  ],
+  'Déjà dans vos contacts : cela confirme votre rencontre.': [
+    'Già nei tuoi contatti: questo conferma il vostro incontro.',
+    'Bereits in Ihren Kontakten: Das bestätigt Ihr Treffen.',
+    'Scho i dine Kontäkt: Das bestätigt öies Träffe.',
+    'Already in your contacts: this confirms your meeting.',
+    'Ya está en tus contactos: esto confirma vuestro encuentro.'
+  ],
+  'Parrainé·e par vos contacts : {0}': [
+    'Garantito/a dai tuoi contatti: {0}',
+    'Verbürgt von Ihren Kontakten: {0}',
+    'Verbürgt vo dine Kontäkt: {0}',
+    'Sponsored by your contacts: {0}',
+    'Avalado/a por tus contactos: {0}'
+  ],
+  'Connu·e depuis le {0}': [
+    'Conosciuto/a dal {0}',
+    'Bekannt seit dem {0}',
+    'Bekannt sit em {0}',
+    'Known since {0}',
+    'Conocido/a desde el {0}'
+  ],
+  'Nouveau pour vous : personne que vous connaissez n\'a rencontré ce compte.': [
+    'Nuovo per te: nessuno che conosci ha incontrato questo account.',
+    'Neu für Sie: Niemand, den Sie kennen, hat dieses Konto getroffen.',
+    'Neu für dich: Niemer, wo du kennsch, het das Konto troffe.',
+    'New to you: nobody you know has met this account.',
+    'Nuevo para ti: nadie que conozcas ha conocido esta cuenta.'
+  ],
+  'Vous avez rencontré {0} ✓': [
+    'Hai incontrato {0} ✓',
+    'Sie haben {0} getroffen ✓',
+    'Du hesch {0} troffe ✓',
+    'You met {0} ✓',
+    'Has conocido a {0} ✓'
+  ],
+  'La rencontre est signée par vous deux.': [
+    'L\'incontro è firmato da entrambi.',
+    'Das Treffen ist von Ihnen beiden unterschrieben.',
+    'S Träffe isch vo öich beidne unterschribe.',
+    'The meeting is signed by both of you.',
+    'El encuentro está firmado por los dos.'
+  ],
+  'Ranger dans un groupe :': [
+    'Metti in un gruppo:',
+    'In eine Gruppe einordnen:',
+    'Inere Gruppe zueordne:',
+    'File in a group:',
+    'Clasificar en un grupo:'
+  ],
+  'Code refusé : {0}': [
+    'Codice rifiutato: {0}',
+    'Code abgelehnt: {0}',
+    'Code abglehnt: {0}',
+    'Code refused: {0}',
+    'Código rechazado: {0}'
+  ],
+  'En attente de la confirmation de {0}…': [
+    'In attesa della conferma di {0}…',
+    'Warten auf die Bestätigung von {0}…',
+    'Warte uf d Bestätigung vo {0}…',
+    'Waiting for {0} to confirm…',
+    'Esperando la confirmación de {0}…'
+  ],
+  'Pas de réseau ? Montrez votre code': [
+    'Nessuna rete? Mostra il tuo codice',
+    'Kein Netz? Zeigen Sie Ihren Code',
+    'Kei Netz? Zeig din Code',
+    'No network? Show your code',
+    '¿Sin red? Muestra tu código'
+  ],
+  '{0} scanne ce code avec « Scanner ». La rencontre sera complète à votre prochaine synchronisation avec {0}.': [
+    '{0} scansiona questo codice con «Scansiona». L\'incontro sarà completo alla vostra prossima sincronizzazione.',
+    '{0} scannt diesen Code mit «Scannen». Das Treffen ist bei Ihrer nächsten Synchronisierung mit {0} vollständig.',
+    '{0} scannt dä Code mit «Scanne». S Träffe isch bi dinere nächschte Synchronisierig mit {0} komplett.',
+    '{0} scans this code with “Scan”. The meeting is complete at your next sync with {0}.',
+    '{0} escanea este código con «Escanear». El encuentro estará completo en tu próxima sincronización con {0}.'
+  ],
+  'Scanner son code': [
+    'Scansiona il suo codice',
+    'Den Code scannen',
+    'Dä Code scanne',
+    'Scan their code',
+    'Escanear su código'
+  ],
+  'Signature de la rencontre avec {0}…': [
+    'Firma dell\'incontro con {0}…',
+    'Treffen mit {0} wird unterschrieben…',
+    'S Träffe mit {0} wird unterschribe…',
+    'Signing the meeting with {0}…',
+    'Firmando el encuentro con {0}…'
+  ],
+  'Pas de réponse : demandez-lui de montrer son code de rencontre, et scannez-le.': [
+    'Nessuna risposta: chiedigli di mostrare il suo codice d\'incontro e scansionalo.',
+    'Keine Antwort: Bitten Sie die Person, ihren Treffen-Code zu zeigen, und scannen Sie ihn.',
+    'Kei Antwort: Frog d Person, ihre Träffe-Code z zeige, und scann en.',
+    'No answer: ask them to show their meeting code, and scan it.',
+    'Sin respuesta: pídele que muestre su código de encuentro y escanéalo.'
+  ],
+  'Rencontrer quelqu\'un': [
+    'Incontrare qualcuno',
+    'Jemanden treffen',
+    'Öpper träffe',
+    'Meet someone',
+    'Conocer a alguien'
+  ],
+  'Faites scanner ce code par la personne en face de vous. Il ne vaut que 10 minutes et ne sert qu\'en face à face : ne l\'envoyez pas.': [
+    'Fai scansionare questo codice dalla persona davanti a te. Vale solo 10 minuti e serve solo faccia a faccia: non inviarlo.',
+    'Lassen Sie diesen Code von der Person vor Ihnen scannen. Er gilt nur 10 Minuten und nur von Angesicht zu Angesicht: Schicken Sie ihn nicht.',
+    'Lah dä Code vo de Person vor dir scanne. Er gilt nume 10 Minute und nume vo Aagsicht zu Aagsicht: schick en nöd.',
+    'Let the person in front of you scan this code. It is valid for 10 minutes only and only face to face: do not send it.',
+    'Haz que la persona que tienes delante escanee este código. Solo vale 10 minutos y solo cara a cara: no lo envíes.'
+  ],
+  'Code expiré': [
+    'Codice scaduto',
+    'Code abgelaufen',
+    'Code abgloffe',
+    'Code expired',
+    'Código caducado'
+  ],
+  'Nouveau code': [
+    'Nuovo codice',
+    'Neuer Code',
+    'Neue Code',
+    'New code',
+    'Nuevo código'
+  ],
+  'Encore {0}:{1}': [
+    'Ancora {0}:{1}',
+    'Noch {0}:{1}',
+    'No {0}:{1}',
+    '{0}:{1} left',
+    'Quedan {0}:{1}'
+  ],
+  'Pas de réseau ? Scanner son code': [
+    'Nessuna rete? Scansiona il suo codice',
+    'Kein Netz? Den Code der Person scannen',
+    'Kei Netz? Dä Code vo de Person scanne',
+    'No network? Scan their code',
+    '¿Sin red? Escanea su código'
+  ],
+  'Invitation en ligne': [
+    'Invito online',
+    'Online-Einladung',
+    'Online-Iiladig',
+    'Online invitation',
+    'Invitación en línea'
+  ],
+  'Valable 30 jours, elle peut être envoyée par message. Elle crée un contact « en ligne » : pour être « rencontrés », il faudra vous voir en vrai.': [
+    'Valido 30 giorni, può essere inviato per messaggio. Crea un contatto «online»: per essere «incontrati» dovrete vedervi di persona.',
+    '30 Tage gültig, kann per Nachricht verschickt werden. Sie erstellt einen «Online»-Kontakt: Um «getroffen» zu sein, müssen Sie sich persönlich sehen.',
+    '30 Täg gültig, chan per Nachricht gschickt werde. Si macht en «Online»-Kontakt: Zum «troffe» si, mönd er öich persönlich gseh.',
+    'Valid 30 days, it may be sent by message. It creates an “online” contact: to be “met”, you will have to see each other in person.',
+    'Válida 30 días, puede enviarse por mensaje. Crea un contacto «en línea»: para estar «conocidos», tendréis que veros en persona.'
+  ],
+  'Ajouter un contact en ligne ?': [
+    'Aggiungere un contatto online?',
+    'Online-Kontakt hinzufügen?',
+    'Online-Kontakt hinzuefüege?',
+    'Add an online contact?',
+    '¿Añadir un contacto en línea?'
+  ],
+  'Contact « en ligne » : rencontrez-vous en vrai pour le confirmer.': [
+    'Contatto «online»: incontratevi di persona per confermarlo.',
+    '«Online»-Kontakt: Treffen Sie sich persönlich, um ihn zu bestätigen.',
+    '«Online»-Kontakt: Träffed öich persönlich zum en bestätige.',
+    '“Online” contact: meet in person to confirm it.',
+    'Contacto «en línea»: veros en persona para confirmarlo.'
+  ],
+  'En face à face : l\'un montre son code, l\'autre le scanne, puis vous comparez 4 chiffres. La rencontre est signée par vous deux.': [
+    'Faccia a faccia: uno mostra il suo codice, l\'altro lo scansiona, poi confrontate 4 cifre. L\'incontro è firmato da entrambi.',
+    'Von Angesicht zu Angesicht: Eine Person zeigt ihren Code, die andere scannt ihn, dann vergleichen Sie 4 Ziffern. Das Treffen ist von Ihnen beiden unterschrieben.',
+    'Vo Aagsicht zu Aagsicht: Eis zeigt sin Code, s andere scannt en, dänn vergliiched er 4 Ziffere. S Träffe isch vo öich beidne unterschribe.',
+    'Face to face: one shows a code, the other scans it, then you compare 4 digits. The meeting is signed by both of you.',
+    'Cara a cara: uno muestra su código, el otro lo escanea y comparáis 4 cifras. El encuentro queda firmado por los dos.'
+  ],
+  'Montrer mon code': [
+    'Mostra il mio codice',
+    'Meinen Code zeigen',
+    'Min Code zeige',
+    'Show my code',
+    'Mostrar mi código'
+  ],
+  'Scannez le code de rencontre d\'une personne en face de vous, ou le code de parrainage qu\'elle vous montre.': [
+    'Scansiona il codice d\'incontro di una persona davanti a te, o il codice di garanzia che ti mostra.',
+    'Scannen Sie den Treffen-Code einer Person vor Ihnen oder den Bürgschaftscode, den sie Ihnen zeigt.',
+    'Scann de Träffe-Code vonere Person vor dir oder de Bürgschaftscode, wo si dir zeigt.',
+    'Scan the meeting code of a person in front of you, or the sponsorship code they show you.',
+    'Escanea el código de encuentro de una persona que tengas delante, o el código de aval que te muestre.'
+  ],
+  'rencontré·e le {0}': [
+    'incontrato/a il {0}',
+    'getroffen am {0}',
+    'troffe am {0}',
+    'met on {0}',
+    'conocido/a el {0}'
+  ],
+  'rencontre en attente de sa signature': [
+    'incontro in attesa della sua firma',
+    'Treffen wartet auf die Unterschrift',
+    'Träffe wartet uf d Unterschrift',
+    'meeting waiting for their signature',
+    'encuentro pendiente de su firma'
+  ],
+  'rencontré·e avant 0.7 : à confirmer': [
+    'incontrato/a prima della 0.7: da confermare',
+    'vor 0.7 getroffen: zu bestätigen',
+    'vor 0.7 troffe: no z bestätige',
+    'met before 0.7: to confirm',
+    'conocido/a antes de la 0.7: por confirmar'
+  ],
+  'contact en ligne : rencontrez-vous pour confirmer': [
+    'contatto online: incontratevi per confermare',
+    'Online-Kontakt: Treffen Sie sich zur Bestätigung',
+    'Online-Kontakt: Träffed öich zum Bestätige',
+    'online contact: meet to confirm',
+    'contacto en línea: veros para confirmar'
+  ],
+  'Confirmer notre rencontre': [
+    'Conferma il nostro incontro',
+    'Unser Treffen bestätigen',
+    'Öies Träffe bestätige',
+    'Confirm our meeting',
+    'Confirmar nuestro encuentro'
+  ],
 };
+

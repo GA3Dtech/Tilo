@@ -4,9 +4,10 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `audience`, `avec_noeud`, `cle_de`, `code_genre`, `decoder_parrainage`, `encoder_parrainage`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
+// These functions are ignored because they are not marked as `pub`: `audience`, `avec_noeud`, `cle_de`, `cle_hex`, `code_genre`, `decoder_parrainage`, `encoder_parrainage`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_apercu`, `vue_contact`, `vue_lie`, `vue`
 
 /// Maximum post length, for the UI counter.
 int limiteTexte() => RustLib.instance.api.crateApiReseauLimiteTexte();
@@ -21,22 +22,29 @@ Future<Profil?> demarrer({required String dossier}) =>
     RustLib.instance.api.crateApiReseauDemarrer(dossier: dossier);
 
 /// Creates the account. The location is only used to compute the 5 km area.
-Future<Profil> creerCompte(
-        {required String dossier,
-        required String nom,
-        required double latitude,
-        required double longitude}) =>
-    RustLib.instance.api.crateApiReseauCreerCompte(
-        dossier: dossier, nom: nom, latitude: latitude, longitude: longitude);
+Future<Profil> creerCompte({
+  required String dossier,
+  required String nom,
+  required double latitude,
+  required double longitude,
+}) => RustLib.instance.api.crateApiReseauCreerCompte(
+  dossier: dossier,
+  nom: nom,
+  latitude: latitude,
+  longitude: longitude,
+);
 
 /// Recreates the account from an encrypted backup file (see `sauvegarder`), on a
 /// phone that has no account yet, then starts the node.
-Future<Profil> restaurerCompte(
-        {required String dossier,
-        required String chemin,
-        required String phrase}) =>
-    RustLib.instance.api.crateApiReseauRestaurerCompte(
-        dossier: dossier, chemin: chemin, phrase: phrase);
+Future<Profil> restaurerCompte({
+  required String dossier,
+  required String chemin,
+  required String phrase,
+}) => RustLib.instance.api.crateApiReseauRestaurerCompte(
+  dossier: dossier,
+  chemin: chemin,
+  phrase: phrase,
+);
 
 /// Minimum length of a backup passphrase.
 int phraseMin() => RustLib.instance.api.crateApiReseauPhraseMin();
@@ -48,9 +56,53 @@ bool phraseAssezForte({required String phrase}) =>
 /// A strong passphrase to write down (six pronounceable groups, about 75 bits).
 String proposerPhrase() => RustLib.instance.api.crateApiReseauProposerPhrase();
 
-/// Your invitation, to display as a QR code.
+/// Your online invitation (`inv2…`, valid 30 days, may be sent by chat): it creates an
+/// online contact only, never "met".
 Future<String> monInvitation() =>
     RustLib.instance.api.crateApiReseauMonInvitation();
+
+/// Before adding an online contact from an `inv2…` invitation: who signed it (nothing is
+/// stored yet).
+Future<ApercuVue> apercuInvitation({required String code}) =>
+    RustLib.instance.api.crateApiReseauApercuInvitation(code: code);
+
+/// "Meet someone": my meeting code (`rdv1…`) to show as a QR code for 10 minutes.
+Future<String> montrerRencontre() =>
+    RustLib.instance.api.crateApiReseauMontrerRencontre();
+
+/// While my code is shown: the people who scanned it and wait for my decision.
+Future<List<RencontreVue>> rencontresEntrantes() =>
+    RustLib.instance.api.crateApiReseauRencontresEntrantes();
+
+/// I compared the digits: accept or refuse this person's meeting.
+Future<void> deciderRencontre({required String cle, required bool oui}) =>
+    RustLib.instance.api.crateApiReseauDeciderRencontre(cle: cle, oui: oui);
+
+/// Is our meeting signed by both now? (shower's side, after accepting)
+Future<bool> rencontreConclue({required String cle}) =>
+    RustLib.instance.api.crateApiReseauRencontreConclue(cle: cle);
+
+/// Scanned a `rdv1…` code: checks it and says hello to the other phone. Nothing is signed yet.
+Future<RencontreVue> scannerRencontre({required String code}) =>
+    RustLib.instance.api.crateApiReseauScannerRencontre(code: code);
+
+/// The digits match and I confirm: both sign, over the network.
+Future<ContactVue> confirmerRencontre({required String cle}) =>
+    RustLib.instance.api.crateApiReseauConfirmerRencontre(cle: cle);
+
+/// No network: my signed half as a code (`rdm1…`) for the other person to scan.
+Future<String> codeRencontreSansReseau({required String cle}) =>
+    RustLib.instance.api.crateApiReseauCodeRencontreSansReseau(cle: cle);
+
+/// Shower's side without network: scanned the other person's `rdm1…` code. Checks it and
+/// shows who they are and the digits, before anything is signed.
+Future<RencontreVue> lireDemiRencontre({required String code}) =>
+    RustLib.instance.api.crateApiReseauLireDemiRencontre(code: code);
+
+/// The digits match: I countersign the other person's half. They receive the complete
+/// meeting at their next sync with me.
+Future<ContactVue> conclureDemiRencontre({required String code}) =>
+    RustLib.instance.api.crateApiReseauConclureDemiRencontre(code: code);
 
 Future<ContactVue> ajouterContact({required String invitation}) =>
     RustLib.instance.api.crateApiReseauAjouterContact(invitation: invitation);
@@ -59,60 +111,67 @@ Future<List<ContactVue>> contacts() =>
     RustLib.instance.api.crateApiReseauContacts();
 
 /// Files a contact into a group (or none), at level 1 to 3.
-Future<void> classer(
-        {required String cle, String? groupeNom, required int niveau}) =>
-    RustLib.instance.api
-        .crateApiReseauClasser(cle: cle, groupeNom: groupeNom, niveau: niveau);
+Future<void> classer({
+  required String cle,
+  String? groupeNom,
+  required int niveau,
+}) => RustLib.instance.api.crateApiReseauClasser(
+  cle: cle,
+  groupeNom: groupeNom,
+  niveau: niveau,
+);
 
 /// Publishes a post. `fichier` is the raw image or GIF: it is shrunk on the Rust side.
 /// With no circle or radius: all my contacts. `sujets`: also published on these public topics.
 /// `langue` (code), when given, becomes the account language before publishing,
 /// so the post is tagged with it.
-Future<PostVue> publier(
-        {required String texte,
-        Uint8List? fichier,
-        required bool relayable,
-        required List<CercleVue> cercles,
-        int? rayonKm,
-        required List<String> sujets,
-        String? langue}) =>
-    RustLib.instance.api.crateApiReseauPublier(
-        texte: texte,
-        fichier: fichier,
-        relayable: relayable,
-        cercles: cercles,
-        rayonKm: rayonKm,
-        sujets: sujets,
-        langue: langue);
+Future<PostVue> publier({
+  required String texte,
+  Uint8List? fichier,
+  required bool relayable,
+  required List<CercleVue> cercles,
+  int? rayonKm,
+  required List<String> sujets,
+  String? langue,
+}) => RustLib.instance.api.crateApiReseauPublier(
+  texte: texte,
+  fichier: fichier,
+  relayable: relayable,
+  cercles: cercles,
+  rayonKm: rayonKm,
+  sujets: sujets,
+  langue: langue,
+);
 
 /// Publishes an advanced kind, gated by the score tier and weekly quotas:
 /// `genre` is "discussion" (title + opening text), "article" (title + long text,
 /// optional picture) or "votation" (`texte` is the question, 2 to 5 `options`,
 /// open for `duree_jours`, 1 to 14). Discussions and votations are not relayable.
-Future<PostVue> publierAvance(
-        {required String genre,
-        required String titre,
-        required String texte,
-        required List<String> options,
-        required int dureeJours,
-        Uint8List? fichier,
-        required bool relayable,
-        required List<CercleVue> cercles,
-        int? rayonKm,
-        required List<String> sujets,
-        String? langue}) =>
-    RustLib.instance.api.crateApiReseauPublierAvance(
-        genre: genre,
-        titre: titre,
-        texte: texte,
-        options: options,
-        dureeJours: dureeJours,
-        fichier: fichier,
-        relayable: relayable,
-        cercles: cercles,
-        rayonKm: rayonKm,
-        sujets: sujets,
-        langue: langue);
+Future<PostVue> publierAvance({
+  required String genre,
+  required String titre,
+  required String texte,
+  required List<String> options,
+  required int dureeJours,
+  Uint8List? fichier,
+  required bool relayable,
+  required List<CercleVue> cercles,
+  int? rayonKm,
+  required List<String> sujets,
+  String? langue,
+}) => RustLib.instance.api.crateApiReseauPublierAvance(
+  genre: genre,
+  titre: titre,
+  texte: texte,
+  options: options,
+  dureeJours: dureeJours,
+  fichier: fichier,
+  relayable: relayable,
+  cercles: cercles,
+  rayonKm: rayonKm,
+  sujets: sujets,
+  langue: langue,
+);
 
 /// Replies in a discussion (`id`: the discussion, or a relay of it).
 Future<void> repondre({required String id, required String texte}) =>
@@ -149,8 +208,10 @@ Future<int> synchroniser() => RustLib.instance.api.crateApiReseauSynchroniser();
 
 /// Relays a post from your feed to your contacts, with an optional comment.
 Future<PostVue> relayer({required String id, required String commentaire}) =>
-    RustLib.instance.api
-        .crateApiReseauRelayer(id: id, commentaire: commentaire);
+    RustLib.instance.api.crateApiReseauRelayer(
+      id: id,
+      commentaire: commentaire,
+    );
 
 /// Puts one of your posts in your showcase (or removes it). Returns `true` if it is now there.
 Future<bool> basculerVitrine({required String id}) =>
@@ -174,8 +235,10 @@ Future<void> envoyerMessage({required String cle, required String texte}) =>
 
 /// Writes a backup encrypted with `phrase` to the file `chemin`.
 Future<int> sauvegarder({required String chemin, required String phrase}) =>
-    RustLib.instance.api
-        .crateApiReseauSauvegarder(chemin: chemin, phrase: phrase);
+    RustLib.instance.api.crateApiReseauSauvegarder(
+      chemin: chemin,
+      phrase: phrase,
+    );
 
 Future<ScoreVue> score() => RustLib.instance.api.crateApiReseauScore();
 
@@ -214,11 +277,14 @@ Future<void> suivreQuartier({int? rayonKm}) =>
 Future<String> empreinteLiaison({required String code}) =>
     RustLib.instance.api.crateApiReseauEmpreinteLiaison(code: code);
 
-/// Links the computer (after comparing fingerprints) for 30 days.
-Future<AppareilLieVue> lierOrdinateur(
-        {required String code, required bool lectureSeule}) =>
-    RustLib.instance.api
-        .crateApiReseauLierOrdinateur(code: code, lectureSeule: lectureSeule);
+/// Links the computer (after comparing fingerprints): 30 days read-only, 7 days with full rights.
+Future<AppareilLieVue> lierOrdinateur({
+  required String code,
+  required bool lectureSeule,
+}) => RustLib.instance.api.crateApiReseauLierOrdinateur(
+  code: code,
+  lectureSeule: lectureSeule,
+);
 
 Future<List<AppareilLieVue>> appareilsLies() =>
     RustLib.instance.api.crateApiReseauAppareilsLies();
@@ -294,6 +360,67 @@ Future<PersonneVue> pagePersonne({String? cle}) =>
 Future<List<EntreeJournalVue>> journalSynchro() =>
     RustLib.instance.api.crateApiReseauJournalSynchro();
 
+/// "Who signed this and since when": what my phone can verify itself about the other person.
+class ApercuVue {
+  /// Full key (hex).
+  final String cle;
+  final String nom;
+  final String zone;
+
+  /// Six digits ("123 456").
+  final String empreinte;
+  final bool dejaContact;
+  final bool dejaRencontre;
+
+  /// My met contacts who vouch for this person.
+  final List<String> parrainsConnus;
+
+  /// Oldest meeting countersigned by one of my met contacts.
+  final PlatformInt64? connuDepuisMs;
+
+  /// "New to you: nobody you know has met this account".
+  final bool inconnu;
+
+  const ApercuVue({
+    required this.cle,
+    required this.nom,
+    required this.zone,
+    required this.empreinte,
+    required this.dejaContact,
+    required this.dejaRencontre,
+    required this.parrainsConnus,
+    this.connuDepuisMs,
+    required this.inconnu,
+  });
+
+  @override
+  int get hashCode =>
+      cle.hashCode ^
+      nom.hashCode ^
+      zone.hashCode ^
+      empreinte.hashCode ^
+      dejaContact.hashCode ^
+      dejaRencontre.hashCode ^
+      parrainsConnus.hashCode ^
+      connuDepuisMs.hashCode ^
+      inconnu.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApercuVue &&
+          runtimeType == other.runtimeType &&
+          cle == other.cle &&
+          nom == other.nom &&
+          zone == other.zone &&
+          empreinte == other.empreinte &&
+          dejaContact == other.dejaContact &&
+          dejaRencontre == other.dejaRencontre &&
+          parrainsConnus == other.parrainsConnus &&
+          connuDepuisMs == other.connuDepuisMs &&
+          inconnu == other.inconnu;
+}
+
 class AppareilLieVue {
   final String cle;
   final String nom;
@@ -334,10 +461,7 @@ class CercleVue {
   final String groupe;
   final int niveau;
 
-  const CercleVue({
-    required this.groupe,
-    required this.niveau,
-  });
+  const CercleVue({required this.groupe, required this.niveau});
 
   @override
   int get hashCode => groupe.hashCode ^ niveau.hashCode;
@@ -369,8 +493,18 @@ class ContactVue {
   /// I vouch for them.
   final bool parraineParMoi;
 
-  /// `false`: known online (via a topic), not met in person yet: cannot be sponsored.
+  /// Met in person with a meeting signed by both: the only "met" that can be sponsored.
+  /// `false`: known online (topic, `inv2` invitation), or met before 0.7 (`a_confirmer`).
   final bool rencontreEnVrai;
+
+  /// Marked "met" before 0.7: to confirm with a signed meeting at the next encounter.
+  final bool aConfirmer;
+
+  /// I signed my half without network and wait for their countersignature.
+  final bool rencontreEnAttente;
+
+  /// Date of our signed meeting.
+  final PlatformInt64? rencontreLeMs;
 
   /// Hidden: their posts no longer show (they are not told).
   final bool masque;
@@ -390,6 +524,9 @@ class ContactVue {
     required this.parrains,
     required this.parraineParMoi,
     required this.rencontreEnVrai,
+    required this.aConfirmer,
+    required this.rencontreEnAttente,
+    this.rencontreLeMs,
     required this.masque,
     required this.restreint,
   });
@@ -407,6 +544,9 @@ class ContactVue {
       parrains.hashCode ^
       parraineParMoi.hashCode ^
       rencontreEnVrai.hashCode ^
+      aConfirmer.hashCode ^
+      rencontreEnAttente.hashCode ^
+      rencontreLeMs.hashCode ^
       masque.hashCode ^
       restreint.hashCode;
 
@@ -426,6 +566,9 @@ class ContactVue {
           parrains == other.parrains &&
           parraineParMoi == other.parraineParMoi &&
           rencontreEnVrai == other.rencontreEnVrai &&
+          aConfirmer == other.aConfirmer &&
+          rencontreEnAttente == other.rencontreEnAttente &&
+          rencontreLeMs == other.rencontreLeMs &&
           masque == other.masque &&
           restreint == other.restreint;
 }
@@ -897,6 +1040,33 @@ class Profil {
           nom == other.nom &&
           zone == other.zone &&
           cleCourte == other.cleCourte;
+}
+
+/// A meeting in progress: who, and the 4 digits both screens must show.
+class RencontreVue {
+  final ApercuVue apercu;
+  final String sas;
+
+  /// The other phone answered over the network (`false`: use the two-scan fallback).
+  final bool enLigne;
+
+  const RencontreVue({
+    required this.apercu,
+    required this.sas,
+    required this.enLigne,
+  });
+
+  @override
+  int get hashCode => apercu.hashCode ^ sas.hashCode ^ enLigne.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RencontreVue &&
+          runtimeType == other.runtimeType &&
+          apercu == other.apercu &&
+          sas == other.sas &&
+          enLigne == other.enLigne;
 }
 
 /// A reply in a discussion.
