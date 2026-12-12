@@ -1205,6 +1205,7 @@ impl Monde {
         self.synchro_interne();
         self.synchro_hebergements();
         self.synchro_contacts();
+        self.synchro_points();
         self.synchro_sujets();
         self.expirations();
         let tour = self.tour;
@@ -1452,6 +1453,13 @@ impl Monde {
             if self.quartier(lecteur).is_some() {
                 canaux.push(Canal::Quartier);
             }
+            canaux.extend(
+                self.compte(lecteur)
+                    .points_suivis()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(Canal::Point),
+            );
             for canal in canaux {
                 for auteur in 0..self.personnes.len() {
                     if auteur == lecteur {

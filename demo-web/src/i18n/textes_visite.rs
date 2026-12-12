@@ -422,6 +422,28 @@ pub const TEXTES: &[Entree] = &[
         "Alice links the computer and posts from there",
         "Alice vincula el ordenador y publica desde allí",
     ]),
+    // Tilo points
+    ("Des points Tilo dans la rue", [
+        "Punti Tilo nella via",
+        "Tilo-Punkte in der Gasse",
+        "Tilo-Pünkt i de Gass",
+        "Tilo points in the street",
+        "Puntos Tilo en la calle",
+    ]),
+    ("Carole colle un autocollant sur la poussette qu'elle vend : un point Tilo, signé, sans aucune adresse. Gaëlle, qui ne la connaît pas, le scanne dans la rue : la carte du signataire passe avant tout (nom, trois mots, qui s'en porte garant, compte récent ou non). Elle suit le point. Emma affiche « Chat perdu » sur la fontaine, Hugo le scanne. Carole vend la poussette : le point s'éteint chez Gaëlle. Voyez les étals et la fontaine dans l'onglet Rue.", [
+        "Carole attacca un adesivo sul passeggino che vende: un punto Tilo, firmato, senza alcun indirizzo. Gaëlle, che non la conosce, lo scansiona per strada: la scheda del firmatario viene prima di tutto (nome, tre parole, chi ne è garante, account recente o no). Segue il punto. Emma affigge «Gatto smarrito» sulla fontana, Hugo lo scansiona. Carole vende il passeggino: il punto si spegne da Gaëlle. Guardate le bancarelle e la fontana nella scheda Strada.",
+        "Carole klebt einen Sticker auf den Kinderwagen, den sie verkauft: ein signierter Tilo-Punkt, ohne jede Adresse. Gaëlle, die sie nicht kennt, scannt ihn auf der Strasse: Die Karte der Unterzeichnerin kommt zuerst (Name, drei Wörter, wer für sie bürgt, neues Konto oder nicht). Sie folgt dem Punkt. Emma hängt «Katze vermisst» am Brunnen auf, Hugo scannt es. Carole verkauft den Kinderwagen: Der Punkt erlischt bei Gaëlle. Schaut euch die Marktstände und den Brunnen im Tab Strasse an.",
+        "D Carole klebt e Chläber uf de Chinderwage, wo si verchauft: en signierte Tilo-Punkt, ohni irgendeh Adrässe. D Gaëlle, wo si nöd kennt, scannt ne uf de Strass: D Charte vo de Unterzeichnerin chunnt zerscht (Name, drü Wörter, wer für si bürgt, neus Konto oder nöd). Si folgt em Punkt. D Emma hänkt «Chatz vermisst» am Brunne uf, de Hugo scannt s. D Carole verchauft de Chinderwage: De Punkt gaht bi de Gaëlle us. Lueged d Märtständ und de Brunne im Tab Strooss a.",
+        "Carole sticks a sticker on the pram she is selling: a signed Tilo point, with no address at all. Gaëlle, who does not know her, scans it in the street: the signer card comes first (name, three words, who vouches for her, new account or not). She follows the point. Emma puts up \"Lost cat\" on the fountain, Hugo scans it. Carole sells the pram: the point goes out on Gaëlle's phone. Look at the stalls and the fountain in the Street tab.",
+        "Carole pega una pegatina en el cochecito que vende: un punto Tilo, firmado, sin ninguna dirección. Gaëlle, que no la conoce, lo escanea en la calle: la ficha de la firmante va antes que nada (nombre, tres palabras, quién la avala, cuenta reciente o no). Sigue el punto. Emma cuelga «Gato perdido» en la fuente, Hugo lo escanea. Carole vende el cochecito: el punto se apaga en el teléfono de Gaëlle. Mirad los puestos y la fuente en la pestaña Calle.",
+    ]),
+    ("Carole et Emma impriment des points", [
+        "Carole ed Emma stampano dei punti",
+        "Carole und Emma drucken Punkte",
+        "D Carole und d Emma drucked Pünkt",
+        "Carole and Emma print points",
+        "Carole y Emma imprimen puntos",
+    ]),
     // Step 20
     ("Partir, vraiment", [
         "Andarsene, davvero",

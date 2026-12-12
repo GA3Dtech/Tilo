@@ -33,6 +33,11 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   contact, unknown), since when the key is known (first scan here, or sponsorships by people I
   know), "New account" under 30 days, and sticker memory: a shop window or place signed by
   another key than the one first scanned there raises a warning.
+- **Simulation: points scenarios** (`simulation/src/points.rs`): a bike for sale scanned by a
+  stranger and marked sold, a lost cat with updates to its followers, a place question under
+  the linden (Linden tier), a book box open to sponsored neighbours, a fake sticker over a
+  shop window. Point rooms are simulated like topics (revisions and withdrawals included). New
+  guided-tour step "Tilo points in the street".
 - **Incompatible wire change**: `Audience` gained `points`, so posts signed before this change
   no longer decode (0.7 is already incompatible with 0.6).
 
