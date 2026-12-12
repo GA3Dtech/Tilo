@@ -84,3 +84,21 @@ pub const PARTAGE_POSITION_DUREE_MS: u64 = 30 * 24 * 3600 * 1000;
 pub const PARRAINAGES_COMPTES_PAR_PERIODE: usize = 3;
 /// Period over which counted sponsorships are capped.
 pub const PERIODE_PARRAINAGE_MS: u64 = 30 * 24 * 3600 * 1000;
+
+/// Proof of meeting (security brief P0-4): a personal meeting QR code (`rdv1`) is valid this
+/// long, then blanked; groups need a little time.
+pub const INVITATION_EPHEMERE_MS: u64 = 10 * 60 * 1000;
+/// One meeting QR code may complete with this many different people, each once
+/// (a table at an association meeting).
+pub const RENCONTRES_PAR_INVITATION: usize = 10;
+/// Largest gap accepted between the meeting time signed by the scanner and the clock of the
+/// person who showed the code.
+pub const ECART_HORLOGE_RENCONTRE_MS: u64 = 10 * 60 * 1000;
+/// Longest validity of an online invitation (`inv2`, creates an online contact only).
+pub const INVITATION_DURABLE_MAX_MS: u64 = 30 * 24 * 3600 * 1000;
+/// Meetings carried by one sync response (those between the author and the requester).
+pub const SYNCHRO_RENCONTRES_MAX: usize = 8;
+/// Longest name accepted in an invitation, in characters.
+pub const NOM_MAX_CARACTERES: usize = 80;
+/// Meeting handshakes a device accepts per minute over the network (they come from strangers).
+pub const RENCONTRES_RESEAU_PAR_MINUTE: usize = 30;

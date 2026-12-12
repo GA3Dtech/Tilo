@@ -28,8 +28,27 @@ pub mod contexte {
     /// Sync proof of identity ("I am talking to this device, now"); its message is built by
     /// `synchro::message_preuve`.
     pub const PREUVE: &str = "tilo/preuve/3";
+    /// Short-lived meeting invitation (`rdv1`, proof of meeting, P0-4).
+    pub const INVITATION: &str = "tilo/invitation/1";
+    /// A meeting, signed by both people with the same bytes.
+    pub const RENCONTRE: &str = "tilo/rencontre/1";
+    /// Long-lived online invitation (`inv2`).
+    pub const INVITATION_DURABLE: &str = "tilo/invitation-durable/1";
 
-    pub const TOUS: [&str; 9] = [POST, MANIFESTE, PARRAINAGE, MESSAGE, BULLETIN, APPAREILS, RESULTAT, PILOTAGE, PREUVE];
+    pub const TOUS: [&str; 12] = [
+        POST,
+        MANIFESTE,
+        PARRAINAGE,
+        MESSAGE,
+        BULLETIN,
+        APPAREILS,
+        RESULTAT,
+        PILOTAGE,
+        PREUVE,
+        INVITATION,
+        RENCONTRE,
+        INVITATION_DURABLE,
+    ];
 }
 
 /// The bytes actually signed for `contenu` under `contexte`.
