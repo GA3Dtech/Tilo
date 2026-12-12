@@ -492,6 +492,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
             let (code, nom) = match conf.lien {
                 Lien::Moi => ("moi", None),
                 Lien::Contact => ("contact", None),
+                Lien::ContactAConfirmer => ("a_confirmer", None),
                 Lien::ContactEnLigne => ("en_ligne", None),
                 Lien::ConnuVia(nom) => ("via", Some(nom)),
                 Lien::ViaSujet(sujet) => ("sujet", Some(sujet)),

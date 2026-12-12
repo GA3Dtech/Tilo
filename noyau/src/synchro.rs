@@ -57,6 +57,9 @@ pub enum Reponse {
         appareils: Option<AppareilsSignes>,
         /// Signed results of the author's closed votations (list of the ballots counted).
         resultats: Vec<crate::publications::ResultatSigne>,
+        /// The meeting signed by the author and the requester, if any: completes the
+        /// requester's half after a two-scan meeting without network.
+        rencontres: Vec<crate::Rencontre>,
     },
     Refus(String),
 }
@@ -104,6 +107,10 @@ pub trait Source {
     }
     /// Signed votation results for this requester (none by default).
     fn resultats_pour(&self, _demandeur: &CleAuteur) -> Resultat<Vec<crate::publications::ResultatSigne>> {
+        Ok(vec![])
+    }
+    /// Meetings signed by the owner and this requester (none by default).
+    fn rencontres_pour(&self, _demandeur: &CleAuteur) -> Resultat<Vec<crate::Rencontre>> {
         Ok(vec![])
     }
     /// The owner's signed device list (none by default).
@@ -173,6 +180,7 @@ fn repondre_ou_erreur(
         bulletins,
         appareils: if muet { None } else { source.appareils()? },
         resultats: if muet { vec![] } else { source.resultats_pour(&demande.demandeur)? },
+        rencontres: if muet { vec![] } else { source.rencontres_pour(&demande.demandeur)? },
     })
 }
 

@@ -368,12 +368,11 @@ fn un_anneau_de_parrainage_ne_fabrique_pas_de_confiance() {
             (&mut b[0], &mut a[j])
         }
     }
+    // Worst case: the ring really met (signed meetings between every pair).
     for i in 0..n {
-        for j in 0..n {
-            if i != j {
-                let inv = c[j].invitation_brute(None).unwrap();
-                c[i].ajouter_invitation(&inv).unwrap();
-            }
+        for j in (i + 1)..n {
+            let (a, b) = deux(&mut c, i, j);
+            noyau::rencontre::se_rencontrer(a, b).unwrap();
         }
     }
     for jour in 0..30u64 {

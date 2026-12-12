@@ -83,6 +83,13 @@ impl CleAuteur {
         data_encoding::HEXLOWER.encode(&self.0[..4])
     }
 
+    /// Six digits to compare by eye ("123 456"), same format as the linked-computer fingerprint.
+    pub fn empreinte(&self) -> String {
+        let h = blake3::hash(&self.0);
+        let n = u32::from_le_bytes([h.as_bytes()[0], h.as_bytes()[1], h.as_bytes()[2], 0]) % 1_000_000;
+        format!("{:03} {:03}", n / 1000, n % 1000)
+    }
+
     pub fn hex(&self) -> String {
         data_encoding::HEXLOWER.encode(&self.0)
     }
@@ -238,6 +245,11 @@ pub struct Parrainage {
 }
 
 impl Parrainage {
+    /// Date of the meeting this sponsorship refers to.
+    pub fn date_de_rencontre(&self) -> Option<u64> {
+        None
+    }
+
     pub fn verifier(&self) -> Resultat<()> {
         self.contenu
             .parrain

@@ -1887,4 +1887,13 @@ const Map<String, List<String>> _traductions = {
     '“{0}” will no longer be able to read or do anything on your behalf.',
     '«{0}» ya no podrá leer ni hacer nada en tu nombre.'
   ],
+
+  // Proof of meeting (rencontre.dart, contacts.dart, carte_post.dart)
+  'Contact direct · rencontre à confirmer': [
+    'Contatto diretto · incontro da confermare',
+    'Direkter Kontakt · Treffen zu bestätigen',
+    'Direkte Kontakt · Träffe no z bestätige',
+    'Direct contact · meeting to confirm',
+    'Contacto directo · encuentro por confirmar'
+  ],
 };

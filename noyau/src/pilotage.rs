@@ -339,6 +339,7 @@ pub fn decrire_confiance(c: &crate::Confiance) -> String {
     match &c.lien {
         Lien::Moi => format!("Vous{parrains}"),
         Lien::Contact => format!("Contact direct{parrains}"),
+        Lien::ContactAConfirmer => format!("Contact direct (rencontre à confirmer){parrains}"),
         Lien::ContactEnLigne => format!("Connu·e en ligne{parrains}"),
         Lien::ConnuVia(nom) => format!("Connu·e via {}", nom.split(' ').next().unwrap_or(nom)),
         Lien::ViaSujet(s) => format!("Inconnu·e · via #{s}{parrains}"),

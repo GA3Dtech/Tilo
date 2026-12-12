@@ -530,31 +530,53 @@ impl Monde {
 
     // --- Meetings, sponsorship, contacts ---
 
-    /// Two people meet and scan each other's QR code.
-    pub fn rencontrer(&mut self, a: usize, b: usize) -> Resultat<()> {
+    /// Two people meet: `a` shows a meeting QR code, `b` scans it, both screens show the
+    /// same 4 digits, both confirm, and the meeting is signed by both (proof of meeting).
+    /// Returns the 4 digits.
+    pub fn rencontrer(&mut self, a: usize, b: usize) -> Resultat<String> {
+        let (_, sas, demi) = self.signer_rencontre(a, b)?;
+        let rencontre = self.compte_mut(a).conclure_rencontre(&demi)?;
+        self.compte_mut(b).finaliser_rencontre(&rencontre)?;
+        let (na, nb) = (self.prenom(a), self.prenom(b));
+        self.noter(
+            GenreEvenement::Rencontre,
+            format!("{na} et {nb} se rencontrent : {nb} scanne le QR code de {na}, leurs deux écrans affichent {sas}, ils confirment. La rencontre est signée par les deux."),
+        );
+        Ok(sas)
+    }
+
+    /// Meeting without network (two scans): `b` scans `a`'s code and shows its signed half;
+    /// `a` scans it and countersigns. `b` gets the complete meeting at its next sync with `a`.
+    pub fn rencontrer_sans_reseau(&mut self, a: usize, b: usize) -> Resultat<String> {
+        let (cle_a, sas, _) = self.signer_rencontre(a, b)?;
+        let code = self.compte_mut(b).rencontre_par_code(&cle_a)?;
+        let demi = self.compte(a).lire_demi_rencontre(&code)?;
+        self.compte_mut(a).conclure_rencontre(&demi)?;
+        let (na, nb) = (self.prenom(a), self.prenom(b));
+        self.noter(
+            GenreEvenement::Rencontre,
+            format!("{na} et {nb} se rencontrent sans réseau : deux scans, le code {sas} sur les deux écrans. {nb} recevra la rencontre signée à sa prochaine synchronisation avec {na}."),
+        );
+        Ok(sas)
+    }
+
+    /// Both scans and the SAS, up to `b`'s signed half (kept by `b`).
+    fn signer_rencontre(&mut self, a: usize, b: usize) -> Resultat<(noyau::CleAuteur, String, noyau::DemiRencontre)> {
         self.appliquer_heure();
         self.verifier_actif(a)?;
         self.verifier_actif(b)?;
         if a == b {
             return Err(Erreur::Refus("on ne se rencontre pas soi-même".into()));
         }
-        let ia = self.compte(a).invitation_brute(None)?;
-        let ib = self.compte(b).invitation_brute(None)?;
-        let deja_en_ligne = self.compte(a).contact(&ib.cle)?.is_some_and(|c| !c.rencontre_en_vrai);
-        self.compte_mut(a).ajouter_invitation(&ib)?;
-        self.compte_mut(b).ajouter_invitation(&ia)?;
-        // Meeting in person clears the "known online" mention.
-        self.compte_mut(a).marquer_rencontre_en_vrai(&ib.cle)?;
-        self.compte_mut(b).marquer_rencontre_en_vrai(&ia.cle)?;
-        let (na, nb) = (self.prenom(a), self.prenom(b));
-        let texte = if deja_en_ligne {
-            format!("{na} et {nb}, connus en ligne, se rencontrent enfin en vrai.")
-        } else {
-            format!("{na} et {nb} se rencontrent et scannent leurs QR codes : ils sont maintenant en contact.")
-        };
-        self.noter(GenreEvenement::Rencontre, texte);
-        Ok(())
+        let code = self.compte_mut(a).commencer_rencontre(None)?.encoder()?;
+        let ia = self.compte(b).lire_invitation_rencontre(&code)?;
+        let ib = self.compte_mut(b).commencer_rencontre(None)?;
+        self.compte(a).verifier_arrivee(&ia.contenu.nonce, &ib)?;
+        let sas = noyau::rencontre::sas_invitations(&ia, &ib);
+        let demi = self.compte_mut(b).repondre_rencontre(&ia, &ib)?;
+        Ok((ia.contenu.cle, sas, demi))
     }
+
 
     /// `parrain` vouches for `filleul`, met in person.
     pub fn parrainer(&mut self, parrain: usize, filleul: usize) -> Resultat<()> {
@@ -1588,7 +1610,7 @@ impl Monde {
                 let (texte_confiance, direct, via_sujet) = match &confiance {
                     Some(c) => (
                         formater_confiance(c),
-                        matches!(c.lien, Lien::Contact | Lien::Moi | Lien::ContactEnLigne),
+                        matches!(c.lien, Lien::Contact | Lien::ContactAConfirmer | Lien::Moi | Lien::ContactEnLigne),
                         matches!(c.lien, Lien::ViaSujet(_) | Lien::ViaQuartier),
                     ),
                     None => (String::new(), false, false),
@@ -1811,6 +1833,7 @@ fn formater_confiance(c: &noyau::Confiance) -> String {
     match &c.lien {
         Lien::Moi => format!("Vous{parrains}"),
         Lien::Contact => format!("Contact direct{parrains}"),
+        Lien::ContactAConfirmer => format!("Contact direct, rencontre à confirmer{parrains}"),
         Lien::ContactEnLigne => format!("Connu·e en ligne, pas encore rencontré·e{parrains}"),
         Lien::ConnuVia(nom) => format!(
             "Pas encore un contact · connu·e via {}",
