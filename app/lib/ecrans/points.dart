@@ -9,9 +9,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../i18n.dart';
+import '../src/rust/api/passages.dart';
 import '../src/rust/api/points.dart';
 import '../src/rust/api/reseau.dart' show suivreQuartier;
 import 'corps_genre.dart' show dateCourte;
+import 'passages.dart';
 import 'scanner.dart';
 
 // Tilo points (docs/design/points-tilo.md): signed public objects attached to a place or a
@@ -108,6 +110,8 @@ class _PointsTiloState extends State<PointsTilo> {
     } catch (_) {
       // Node not ready yet.
     }
+    // Community mailboxes of my points and passage contacts: learn their address.
+    apprendreBoites();
   }
 
   Future<void> _ouvrir(PointVue p) async {
@@ -149,6 +153,12 @@ class _PointsTiloState extends State<PointsTilo> {
                     MaterialPageRoute(builder: (_) => const CreerPoint()));
                 _charger();
               },
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.forum_outlined),
+              label: Text(t('Contacts de passage')),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const Passages())),
             ),
           ]),
           const SizedBox(height: 12),
@@ -290,6 +300,8 @@ class _PointEcranState extends State<PointEcran> {
   bool _accueil = false;
   bool _proposerQuartier = false;
   bool _quartier = true;
+  int? _monVote;
+  VotesVue? _votes;
 
   PointVue get _p => _scan.point;
 
@@ -297,6 +309,59 @@ class _PointEcranState extends State<PointEcran> {
   void initState() {
     super.initState();
     if (widget.accueil) _arriver();
+    _chargerVotes();
+  }
+
+  Future<void> _chargerVotes() async {
+    if (_p.genre != 'question') return;
+    try {
+      final mon = await monVotePoint(id: _p.id);
+      final votes = await votesPoint(id: _p.id);
+      if (mounted) {
+        setState(() {
+          _monVote = mon;
+          _votes = votes;
+        });
+      }
+    } catch (_) {
+      // Node not ready yet.
+    }
+  }
+
+  /// Contact the author, or "I saw it" on a lost/found point: opens a passage contact.
+  Future<void> _repondre() async {
+    final messager = ScaffoldMessenger.of(context);
+    final vu = _p.genre == 'recherche';
+    final texte = await demanderTexte(
+        context,
+        vu
+            ? t("Où et quand l'avez-vous vu ?")
+            : _p.genre == 'annonce'
+                ? t('Votre message au vendeur')
+                : t("Votre message à l'auteur"));
+    if (texte == null || texte.trim().isEmpty) return;
+    try {
+      if (vu) {
+        await signalerVu(id: _p.id, texte: texte);
+      } else {
+        await contacterPoint(id: _p.id, texte: texte);
+      }
+      messager.showSnackBar(SnackBar(
+          content: Text(t(
+              'Envoyé, scellé. La réponse arrivera dans vos contacts de passage.'))));
+    } catch (e) {
+      messager.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  Future<void> _voter(int choix) async {
+    final messager = ScaffoldMessenger.of(context);
+    try {
+      await voterPoint(id: _p.id, choix: choix);
+      await _chargerVotes();
+    } catch (e) {
+      messager.showSnackBar(SnackBar(content: Text('$e')));
+    }
   }
 
   Future<void> _arriver() async {
@@ -477,10 +542,29 @@ class _PointEcranState extends State<PointEcran> {
             const SizedBox(height: 8),
             Text(tf('Question consultative, clôture le {0}',
                 [dateCourte(p.clotureMs ?? 0)])),
-            for (final o in p.options) Text('• $o'),
-            Text(
-                t('Voter depuis une affiche viendra avec les réponses aux points.'),
-                style: theme.textTheme.bodySmall),
+            if (_votes != null) ...[
+              for (var i = 0; i < p.options.length; i++)
+                Text(
+                    '• ${p.options[i]} : ${_votes!.voix.elementAtOrNull(i) ?? 0}'),
+              Text(
+                  tf('{0} votes reçus, dont {1} de vos contacts (signés, consultatifs).',
+                      [_votes!.votants, _votes!.votantsConnus]),
+                  style: theme.textTheme.bodySmall),
+            ] else if (_monVote != null) ...[
+              for (final o in p.options) Text('• $o'),
+              Text(tf('Vous avez voté : {0}',
+                  [p.options.elementAtOrNull(_monVote!) ?? ''])),
+            ] else if (!p.deMoi && p.vivant) ...[
+              Text(
+                  t("Votre vote est visible de l'auteur (comme à main levée)."),
+                  style: theme.textTheme.bodySmall),
+              Wrap(spacing: 8, children: [
+                for (var i = 0; i < p.options.length; i++)
+                  OutlinedButton(
+                      onPressed: () => _voter(i), child: Text(p.options[i])),
+              ]),
+            ] else
+              for (final o in p.options) Text('• $o'),
           ],
           const SizedBox(height: 8),
           Text(
@@ -535,10 +619,21 @@ class _PointEcranState extends State<PointEcran> {
                     _agir(() => retirerPoint(id: p.id, motif: fin.$1)),
               ),
           ]),
-          if (!p.deMoi) ...[
+          if (!p.deMoi && p.vivant && p.genre != 'question') ...[
             const SizedBox(height: 12),
+            FilledButton.icon(
+              icon: Icon(p.genre == 'recherche'
+                  ? Icons.visibility_outlined
+                  : Icons.mail_outline),
+              label: Text(p.genre == 'recherche'
+                  ? t("J'ai vu !")
+                  : p.genre == 'annonce'
+                      ? t('Contacter le vendeur')
+                      : t("Écrire à l'auteur")),
+              onPressed: _repondre,
+            ),
             Text(
-                t('Contacter l\'auteur ou répondre viendra avec les contacts de passage.'),
+                t("Message scellé : seul l'auteur du point peut le lire. Il passe par un contact commun ou la boîte aux lettres du quartier."),
                 style: theme.textTheme.bodySmall),
           ],
         ],

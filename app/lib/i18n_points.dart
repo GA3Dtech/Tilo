@@ -301,12 +301,181 @@ const Map<String, List<String>> traductionsPoints = {
     'Consultative question, closes on {0}',
     'Pregunta consultiva, cierre el {0}'
   ],
-  'Voter depuis une affiche viendra avec les réponses aux points.': [
-    'Votare da un manifesto arriverà con le risposte ai punti.',
-    'Abstimmen über ein Plakat kommt mit den Antworten auf Punkte.',
-    'Abstimme über es Plakat chunnt mit de Antworte uf Pünkt.',
-    'Voting from a poster comes with replies to points.',
-    'Votar desde un cartel llegará con las respuestas a los puntos.'
+  // Replies to points and passage contacts
+  "{0} votes reçus, dont {1} de vos contacts (signés, consultatifs).": [
+    "{0} voti ricevuti, di cui {1} dai tuoi contatti (firmati, consultivi).",
+    "{0} Stimmen erhalten, davon {1} von deinen Kontakten (signiert, konsultativ).",
+    "{0} Stimme becho, devo {1} vo dine Kontäkt (signiert, konsultativ).",
+    "{0} votes received, {1} of them from your contacts (signed, consultative).",
+    "{0} votos recibidos, {1} de ellos de tus contactos (firmados, consultivos)."
+  ],
+  "Vous avez voté : {0}": [
+    "Hai votato: {0}",
+    "Du hast abgestimmt: {0}",
+    "Du hesch abgstimmt: {0}",
+    "You voted: {0}",
+    "Has votado: {0}"
+  ],
+  "Votre vote est visible de l'auteur (comme à main levée).": [
+    "Il tuo voto è visibile all'autore (come per alzata di mano).",
+    "Deine Stimme ist für den Autor sichtbar (wie beim Handerheben).",
+    "Dini Stimm gseht de Autor (wie bim Handufhebe).",
+    "Your vote is visible to the author (like a show of hands).",
+    "Tu voto es visible para el autor (como a mano alzada)."
+  ],
+  "Où et quand l'avez-vous vu ?": [
+    "Dove e quando l'hai visto?",
+    "Wo und wann hast du es gesehen?",
+    "Wo und wenn hesch es gseh?",
+    "Where and when did you see it?",
+    "¿Dónde y cuándo lo viste?"
+  ],
+  "J'ai vu !": [
+    "L'ho visto!",
+    "Gesehen!",
+    "Gseh!",
+    "I saw it!",
+    "¡Lo he visto!"
+  ],
+  "Votre message au vendeur": [
+    "Il tuo messaggio al venditore",
+    "Deine Nachricht an den Verkäufer",
+    "Dini Nachricht an Verchäufer",
+    "Your message to the seller",
+    "Tu mensaje al vendedor"
+  ],
+  "Contacter le vendeur": [
+    "Contatta il venditore",
+    "Verkäufer kontaktieren",
+    "Verchäufer kontaktiere",
+    "Contact the seller",
+    "Contactar al vendedor"
+  ],
+  "Votre message à l'auteur": [
+    "Il tuo messaggio all'autore",
+    "Deine Nachricht an den Autor",
+    "Dini Nachricht an Autor",
+    "Your message to the author",
+    "Tu mensaje al autor"
+  ],
+  "Écrire à l'auteur": [
+    "Scrivi all'autore",
+    "Dem Autor schreiben",
+    "Em Autor schriibe",
+    "Write to the author",
+    "Escribir al autor"
+  ],
+  "Message scellé : seul l'auteur du point peut le lire. Il passe par un contact commun ou la boîte aux lettres du quartier.":
+      [
+    "Messaggio sigillato: solo l'autore del punto può leggerlo. Passa da un contatto comune o dalla cassetta del quartiere.",
+    "Versiegelte Nachricht: nur der Autor des Punkts kann sie lesen. Sie geht über einen gemeinsamen Kontakt oder den Quartierbriefkasten.",
+    "Versiglti Nachricht: nume de Autor vom Punkt chas läse. Si gaht über en gmeinsame Kontakt oder de Quartierbriefchaschte.",
+    "Sealed message: only the point's author can read it. It travels through a shared contact or the neighbourhood mailbox.",
+    "Mensaje sellado: solo el autor del punto puede leerlo. Pasa por un contacto común o el buzón del barrio."
+  ],
+  "Envoyé, scellé. La réponse arrivera dans vos contacts de passage.": [
+    "Inviato, sigillato. La risposta arriverà nei tuoi contatti di passaggio.",
+    "Versiegelt gesendet. Die Antwort kommt in deinen Durchreise-Kontakten an.",
+    "Versiglet gschickt. D Antwort chunnt i dine Durchreis-Kontäkt aa.",
+    "Sent, sealed. The answer will arrive in your passage contacts.",
+    "Enviado, sellado. La respuesta llegará a tus contactos de paso."
+  ],
+  "Contacts de passage": [
+    "Contatti di passaggio",
+    "Durchreise-Kontakte",
+    "Durchreis-Kontäkt",
+    "Passage contacts",
+    "Contactos de paso"
+  ],
+  "Vous ne connaissez pas cette personne. Personne que vous connaissez ne s'en porte garant.":
+      [
+    "Non conosci questa persona. Nessuno che conosci se ne fa garante.",
+    "Du kennst diese Person nicht. Niemand, den du kennst, bürgt für sie.",
+    "Du kennsch die Person nöd. Niemer, wo du kennsch, bürgt für sie.",
+    "You do not know this person. Nobody you know vouches for them.",
+    "No conoces a esta persona. Nadie que conozcas la avala."
+  ],
+  "Conseils : rencontrez-vous dans un lieu public, ne payez jamais d'avance. Tilo n'a pas de paiement et n'en aura jamais.":
+      [
+    "Consigli: incontratevi in un luogo pubblico, non pagate mai in anticipo. Tilo non ha pagamenti e non ne avrà mai.",
+    "Tipps: trefft euch an einem öffentlichen Ort, zahlt nie im Voraus. Tilo hat keine Zahlungen und wird nie welche haben.",
+    "Tipps: trefft euch amne öffentliche Ort, zahled nie im Voruus. Tilo het kei Zahlige und wird nie eini ha.",
+    "Tips: meet in a public place, never pay in advance. Tilo has no payment and never will.",
+    "Consejos: quedad en un lugar público, no paguéis nunca por adelantado. Tilo no tiene pagos y nunca los tendrá."
+  ],
+  "Aucun contact de passage. Ils apparaissent quand vous répondez à un point, ou quand on répond aux vôtres.":
+      [
+    "Nessun contatto di passaggio. Compaiono quando rispondi a un punto, o quando qualcuno risponde ai tuoi.",
+    "Keine Durchreise-Kontakte. Sie erscheinen, wenn du auf einen Punkt antwortest oder jemand auf deine.",
+    "Kei Durchreis-Kontäkt. Si chömed, wenn du uf en Punkt antwortisch oder öpper uf dini.",
+    "No passage contacts. They appear when you answer a point, or when someone answers yours.",
+    "Ningún contacto de paso. Aparecen cuando respondes a un punto, o cuando alguien responde a los tuyos."
+  ],
+  "expire le {0}": [
+    "scade il {0}",
+    "läuft ab am {0}",
+    "lauft ab am {0}",
+    "expires on {0}",
+    "caduca el {0}"
+  ],
+  "Terminer ce contact de passage ?": [
+    "Terminare questo contatto di passaggio?",
+    "Diesen Durchreise-Kontakt beenden?",
+    "Dä Durchreis-Kontakt beände?",
+    "End this passage contact?",
+    "¿Terminar este contacto de paso?"
+  ],
+  "La conversation est effacée et cette clé est masquée : ses messages ne vous arriveront plus.":
+      [
+    "La conversazione viene cancellata e questa chiave nascosta: i suoi messaggi non ti arriveranno più.",
+    "Das Gespräch wird gelöscht und dieser Schlüssel ausgeblendet: seine Nachrichten erreichen dich nicht mehr.",
+    "S Gspröch wird glöscht und dä Schlüssel usblendet: sini Nachrichte chömed nüme aa.",
+    "The conversation is erased and this key hidden: its messages will no longer reach you.",
+    "La conversación se borra y esta clave se oculta: sus mensajes ya no te llegarán."
+  ],
+  "Terminer": ["Termina", "Beenden", "Beände", "End", "Terminar"],
+  "À propos de « {0} »": [
+    "A proposito di «{0}»",
+    "Zu «{0}»",
+    "Wäge «{0}»",
+    "About “{0}”",
+    "Sobre «{0}»"
+  ],
+  "Message porté par {0}, qui connaît cette personne.": [
+    "Messaggio portato da {0}, che conosce questa persona.",
+    "Nachricht überbracht von {0}, die oder der diese Person kennt.",
+    "Nachricht bracht vo {0}, wo die Person kennt.",
+    "Message carried by {0}, who knows this person.",
+    "Mensaje llevado por {0}, que conoce a esta persona."
+  ],
+  "Rencontrez-vous en vrai pour en faire un vrai contact ; sinon tout s'efface après 30 jours.":
+      [
+    "Incontratevi di persona per farne un vero contatto; altrimenti tutto si cancella dopo 30 giorni.",
+    "Trefft euch persönlich, um einen echten Kontakt daraus zu machen; sonst verschwindet alles nach 30 Tagen.",
+    "Trefft euch in echt, denn wirds en richtige Kontakt; susch verschwindet alles nach 30 Täg.",
+    "Meet in person to make it a real contact; otherwise everything is erased after 30 days.",
+    "Quedad en persona para convertirlo en un contacto real; si no, todo se borra a los 30 días."
+  ],
+  "{0} messages encore cette semaine": [
+    "Ancora {0} messaggi questa settimana",
+    "Noch {0} Nachrichten diese Woche",
+    "No {0} Nachrichte die Wuche",
+    "{0} messages left this week",
+    "{0} mensajes más esta semana"
+  ],
+  "Vu ! {0}": [
+    "Visto! {0}",
+    "Gesehen! {0}",
+    "Gseh! {0}",
+    "Seen! {0}",
+    "¡Visto! {0}"
+  ],
+  "Vote : option {0}": [
+    "Voto: opzione {0}",
+    "Stimme: Option {0}",
+    "Stimm: Option {0}",
+    "Vote: option {0}",
+    "Voto: opción {0}"
   ],
   'Signé le {0}': [
     'Firmato il {0}',
