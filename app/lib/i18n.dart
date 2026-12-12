@@ -1509,4 +1509,188 @@ const Map<String, List<String>> _traductions = {
     'Write',
     'Escribir'
   ],
+
+  // Backup and linked computers (sauvegarde.dart, creation_compte.dart)
+  'Au moins {0} caractères': [
+    'Almeno {0} caratteri',
+    'Mindestens {0} Zeichen',
+    'Mindeschtens {0} Zeiche',
+    'At least {0} characters',
+    'Al menos {0} caracteres'
+  ],
+  'Aucun ordinateur lié.': [
+    'Nessun computer collegato.',
+    'Kein verknüpfter Computer.',
+    'Kei verknüpfte Computer.',
+    'No linked computer.',
+    'Ningún ordenador vinculado.'
+  ],
+  'Aucune sauvegarde. Sans elle (ni nœud perso), perdre son téléphone fait perdre ses contacts.': [
+    'Nessun backup. Senza (e senza nodo personale), perdere il telefono significa perdere i contatti.',
+    'Keine Sicherung. Ohne sie (und ohne eigenen Knoten) gehen mit dem Telefon auch die Kontakte verloren.',
+    'Kei Sicherig. Ohni si (und ohni persönlichi Chnote) gönd mit em Telefon au d Kontäkt verlore.',
+    'No backup. Without one (or a personal node), losing your phone means losing your contacts.',
+    'Sin copia de seguridad. Sin ella (ni nodo personal), perder el teléfono significa perder los contactos.'
+  ],
+  'Chaque liaison expire après 30 jours ; déliez un ordinateur que vous n\'utilisez plus.': [
+    'Ogni collegamento scade dopo 30 giorni; scollega un computer che non usi più.',
+    'Jede Verknüpfung läuft nach 30 Tagen ab; trenne einen Computer, den du nicht mehr nutzt.',
+    'Jedi Verknüpfig lauft nach 30 Täg ab; trenn en Computer, wo du nüme bruuchsch.',
+    'Each link expires after 30 days; unlink a computer you no longer use.',
+    'Cada vínculo caduca a los 30 días; desvincula un ordenador que ya no uses.'
+  ],
+  'Continuer': [
+    'Continua',
+    'Weiter',
+    'Wiiter',
+    'Continue',
+    'Continuar'
+  ],
+  'Copier le chemin du fichier': [
+    'Copia il percorso del file',
+    'Dateipfad kopieren',
+    'Dateipfad kopiere',
+    'Copy the file path',
+    'Copiar la ruta del archivo'
+  ],
+  'Copiez d\'abord le fichier de sauvegarde sur ce téléphone, puis indiquez son chemin.': [
+    'Copia prima il file di backup su questo telefono, poi indica il suo percorso.',
+    'Kopiere zuerst die Sicherungsdatei auf dieses Telefon und gib dann ihren Pfad an.',
+    'Kopier zerscht d Sicherigsdatei uf das Telefon und gib dänn ihre Pfad aa.',
+    'First copy the backup file to this phone, then give its path.',
+    'Copia primero el archivo de copia de seguridad en este teléfono y luego indica su ruta.'
+  ],
+  'Dernière sauvegarde : {0}. Identité, contacts, vitrine et messages, chiffrés par votre phrase. Vous en êtes responsable.': [
+    'Ultimo backup: {0}. Identità, contatti, vetrina e messaggi, cifrati con la tua frase. Ne sei responsabile.',
+    'Letzte Sicherung: {0}. Identität, Kontakte, Schaufenster und Nachrichten, verschlüsselt mit Ihrer Passphrase. Sie sind dafür verantwortlich.',
+    'Letschti Sicherig: {0}. Identität, Kontäkt, Schaufänschter und Nachrichte, verschlüsslet mit dinere Passphrase. Du bisch dafür verantwortlich.',
+    'Last backup: {0}. Identity, contacts, showcase and messages, encrypted with your passphrase. You are responsible for it.',
+    'Última copia: {0}. Identidad, contactos, escaparate y mensajes, cifrados con tu frase. Eres responsable de ella.'
+  ],
+  'Délier': [
+    'Scollega',
+    'Trennen',
+    'Trenne',
+    'Unlink',
+    'Desvincular'
+  ],
+  'Délier cet ordinateur ?': [
+    'Scollegare questo computer?',
+    'Diesen Computer trennen?',
+    'Dä Computer trenne?',
+    'Unlink this computer?',
+    '¿Desvincular este ordenador?'
+  ],
+  'Encore une fois': [
+    'Ancora una volta',
+    'Noch einmal',
+    'Nomal',
+    'Once more',
+    'Otra vez'
+  ],
+  'Fichier': [
+    'File',
+    'Datei',
+    'Datei',
+    'File',
+    'Archivo'
+  ],
+  'Fichier : {0}. Copiez-le en lieu sûr (ordinateur, clé USB) : il permet de tout restaurer sur un nouveau téléphone.': [
+    'File: {0}. Copialo in un posto sicuro (computer, chiavetta USB): permette di ripristinare tutto su un nuovo telefono.',
+    'Datei: {0}. Kopiere sie an einen sicheren Ort (Computer, USB-Stick): Damit lässt sich alles auf einem neuen Telefon wiederherstellen.',
+    'Datei: {0}. Kopier si an en sichere Ort (Computer, USB-Stick): Dämit chasch alles uf emne neue Telefon widerherstelle.',
+    'File: {0}. Copy it somewhere safe (computer, USB stick): it restores everything on a new phone.',
+    'Archivo: {0}. Cópialo en un lugar seguro (ordenador, memoria USB): permite restaurarlo todo en un teléfono nuevo.'
+  ],
+  'J\'ai perdu mon téléphone : restaurer une sauvegarde': [
+    'Ho perso il telefono: ripristina un backup',
+    'Ich habe mein Telefon verloren: Sicherung wiederherstellen',
+    'Ich ha mis Telefon verlore: Sicherig widerherstelle',
+    'I lost my phone: restore a backup',
+    'He perdido mi teléfono: restaurar una copia'
+  ],
+  'Les deux phrases diffèrent.': [
+    'Le due frasi sono diverse.',
+    'Die beiden Passphrasen sind verschieden.',
+    'Di beide Passphrase sind verschiede.',
+    'The two passphrases differ.',
+    'Las dos frases son distintas.'
+  ],
+  'Ordinateurs liés': [
+    'Computer collegati',
+    'Verknüpfte Computer',
+    'Verknüpfti Computer',
+    'Linked computers',
+    'Ordenadores vinculados'
+  ],
+  'Phrase secrète': [
+    'Frase segreta',
+    'Geheime Passphrase',
+    'Gheimi Passphrase',
+    'Secret passphrase',
+    'Frase secreta'
+  ],
+  'Restaurer une sauvegarde': [
+    'Ripristina un backup',
+    'Sicherung wiederherstellen',
+    'Sicherig widerherstelle',
+    'Restore a backup',
+    'Restaurar una copia'
+  ],
+  'Sauvegarde': [
+    'Backup',
+    'Sicherung',
+    'Sicherig',
+    'Backup',
+    'Copia de seguridad'
+  ],
+  'Sauvegarde chiffrée écrite ({0} Ko).': [
+    'Backup cifrato scritto ({0} KB).',
+    'Verschlüsselte Sicherung geschrieben ({0} KB).',
+    'Verschlüssleti Sicherig gschribe ({0} KB).',
+    'Encrypted backup written ({0} KB).',
+    'Copia cifrada guardada ({0} KB).'
+  ],
+  'Sauvegarder': [
+    'Salva backup',
+    'Sichern',
+    'Sichere',
+    'Back up',
+    'Guardar copia'
+  ],
+  'Valider': [
+    'Conferma',
+    'Bestätigen',
+    'Bestätige',
+    'Confirm',
+    'Confirmar'
+  ],
+  'accès complet': [
+    'accesso completo',
+    'Vollzugriff',
+    'Volle Zuegriff',
+    'full access',
+    'acceso completo'
+  ],
+  'expire le {0}': [
+    'scade il {0}',
+    'läuft ab am {0}',
+    'lauft ab am {0}',
+    'expires on {0}',
+    'caduca el {0}'
+  ],
+  'lecture seule': [
+    'sola lettura',
+    'nur Lesen',
+    'nur Läse',
+    'read-only',
+    'solo lectura'
+  ],
+  '« {0} » ne pourra plus rien lire ni faire en votre nom.': [
+    '«{0}» non potrà più leggere né fare nulla a tuo nome.',
+    '«{0}» kann dann nichts mehr in deinem Namen lesen oder tun.',
+    '«{0}» cha dänn nüt meh i dim Name läse oder mache.',
+    '“{0}” will no longer be able to read or do anything on your behalf.',
+    '«{0}» ya no podrá leer ni hacer nada en tu nombre.'
+  ],
 };

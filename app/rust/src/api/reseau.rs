@@ -182,6 +182,25 @@ pub fn creer_compte(dossier: String, nom: String, latitude: f64, longitude: f64)
     lancer(compte, dossier)
 }
 
+/// Recreates the account from an encrypted backup file (see `sauvegarder`), on a
+/// phone that has no account yet, then starts the node.
+pub fn restaurer_compte(dossier: String, chemin: String, phrase: String) -> Result<Profil> {
+    let octets = std::fs::read(&chemin)?;
+    let dossier = PathBuf::from(dossier);
+    let stockage = ouvrir_stockage(&dossier)?;
+    if stockage.identite()?.is_some() {
+        return Err(anyhow!("un compte existe déjà sur ce téléphone"));
+    }
+    let compte = Compte::restaurer(stockage, &octets, &phrase)?;
+    lancer(compte, dossier)
+}
+
+/// Minimum length of a backup passphrase.
+#[flutter_rust_bridge::frb(sync)]
+pub fn phrase_min() -> u32 {
+    noyau::sauvegarde::PHRASE_MIN as u32
+}
+
 fn lancer(compte: Compte, dossier: PathBuf) -> Result<Profil> {
     if NOEUD.get().is_some() {
         // UI hot reload: the node is already running.

@@ -29,6 +29,18 @@ Future<Profil> creerCompte(
     RustLib.instance.api.crateApiReseauCreerCompte(
         dossier: dossier, nom: nom, latitude: latitude, longitude: longitude);
 
+/// Recreates the account from an encrypted backup file (see `sauvegarder`), on a
+/// phone that has no account yet, then starts the node.
+Future<Profil> restaurerCompte(
+        {required String dossier,
+        required String chemin,
+        required String phrase}) =>
+    RustLib.instance.api.crateApiReseauRestaurerCompte(
+        dossier: dossier, chemin: chemin, phrase: phrase);
+
+/// Minimum length of a backup passphrase.
+int phraseMin() => RustLib.instance.api.crateApiReseauPhraseMin();
+
 /// Your invitation, to display as a QR code.
 Future<String> monInvitation() =>
     RustLib.instance.api.crateApiReseauMonInvitation();

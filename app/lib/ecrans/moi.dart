@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
+import 'sauvegarde.dart';
 import 'score.dart';
 import 'vitrine.dart';
 
@@ -104,6 +105,11 @@ class _MoiState extends State<Moi> {
               subtitle: Text(langueUi.value.nomNatif),
               trailing: const BoutonLangue(),
             ),
+            const Divider(),
+            const SectionSauvegarde(),
+            const SizedBox(height: 8),
+            const Divider(),
+            const SectionOrdinateurs(),
           ],
         ),
       ),

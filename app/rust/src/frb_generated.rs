@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -771406236;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1269341757;
 
 // Section: executor
 
@@ -907,6 +907,30 @@ fn wire__crate__api__reseau__parrainer_impl(
         },
     )
 }
+fn wire__crate__api__reseau__phrase_min_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "phrase_min",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::reseau::phrase_min())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__reseau__publier_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1130,6 +1154,36 @@ fn wire__crate__api__reseau__repondre_impl(
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move || {
                     let output_ok = crate::api::reseau::repondre(api_id, api_texte)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__reseau__restaurer_compte_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "restaurer_compte",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+            };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dossier = <String>::sse_decode(&mut deserializer);
+            let api_chemin = <String>::sse_decode(&mut deserializer);
+            let api_phrase = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move || {
+                    let output_ok = crate::api::reseau::restaurer_compte(api_dossier, api_chemin, api_phrase)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2230,24 +2284,25 @@ fn pde_ffi_dispatcher_primary_impl(
         29 => wire__crate__api__reseau__page_personne_impl(port, ptr, rust_vec_len, data_len),
         30 => wire__crate__api__reseau__paliers_impl(port, ptr, rust_vec_len, data_len),
         31 => wire__crate__api__reseau__parrainer_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__reseau__publier_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__reseau__publier_avance_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__reseau__quartier_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__reseau__recevoir_parrainage_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__reseau__relayer_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__reseau__repondre_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__reseau__restreindre_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__reseau__rue_centrale_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__reseau__sauvegarder_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__reseau__score_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__reseau__suivre_quartier_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__reseau__suivre_sujet_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__reseau__sujets_publies_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__reseau__sujets_suivis_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__reseau__supprimer_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__reseau__suspendre_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__reseau__synchroniser_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__reseau__voter_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__reseau__publier_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__reseau__publier_avance_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__reseau__quartier_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__reseau__recevoir_parrainage_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__reseau__relayer_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__reseau__repondre_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__reseau__restaurer_compte_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__reseau__restreindre_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__reseau__rue_centrale_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__reseau__sauvegarder_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__reseau__score_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__reseau__suivre_quartier_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__reseau__suivre_sujet_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__reseau__sujets_publies_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__reseau__sujets_suivis_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__reseau__supprimer_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__reseau__suspendre_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__reseau__synchroniser_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__reseau__voter_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2262,7 +2317,8 @@ fn pde_ffi_dispatcher_sync_impl(
     match func_id {
         21 => wire__crate__api__reseau__limite_texte_impl(ptr, rust_vec_len, data_len),
         22 => wire__crate__api__reseau__limites_publication_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__reseau__rayons_km_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__reseau__phrase_min_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__reseau__rayons_km_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
