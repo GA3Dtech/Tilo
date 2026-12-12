@@ -202,7 +202,9 @@ impl Compte {
                 ses_parrains.push(p.contenu.parrain);
             }
         }
-        let parrainage = self.identite.parrainer(filleul)?;
+        let rencontre = contact.rencontre.clone().ok_or(Erreur::AuteurInconnu)?;
+        let parrainage = self.identite.parrainer(filleul, &rencontre)?;
+
         contact.parrainages.retain(|p| p.contenu.parrain != moi);
         contact.parrainages.push(parrainage.clone());
         self.depot.enregistrer_contact(&contact)?;
@@ -1273,8 +1275,21 @@ mod tests {
         assert_eq!(alice.score().unwrap().points, 10);
     }
 
+    /// A sponsorship carrying the meeting of other people is refused on reception.
+    #[test]
+    fn parrainage_avec_une_rencontre_etrangere_refuse() {
+        let (mut alice, mut bob, mut carole) = (compte("Alice"), compte("Bob"), compte("Carole"));
+        rencontre(&mut alice, &mut bob);
+        rencontre(&mut alice, &mut carole);
+        let mut p = alice.parrainer(&bob.invitation_brute(None).unwrap()).unwrap();
+        p.rencontre = alice.contact(&carole.cle()).unwrap().unwrap().rencontre.unwrap();
+        assert!(bob.recevoir_parrainage(&p).is_err());
+        assert!(bob.parrainages_recus().unwrap().is_empty());
+    }
+
     #[test]
     fn parrainage_par_une_cle_jetable_ne_rapporte_rien() {
+
         let mut alice = compte("Alice");
         for i in 0..10 {
             let mut jetable = compte(&format!("Jetable {i}"));

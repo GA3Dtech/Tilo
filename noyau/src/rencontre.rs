@@ -752,6 +752,7 @@ mod tests {
                 .verifier_avec_contexte(autre, &r.contenu, &r.signature_a)
                 .is_err());
         }
+        assert_eq!(contexte::PARRAINAGE, "tilo/parrainage/2");
     }
 
     #[test]

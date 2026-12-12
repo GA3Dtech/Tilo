@@ -183,3 +183,8 @@ Append, newest last. One line each: date — decision — reason.
   `docs/design/preuve-de-rencontre.md` (7 decisions), `score-verifiable.md` (6), `jury.md` (8) and
   `points-tilo.md` (13), as written in their "Decisions for the owner" sections. — Implement them
   in the order P0-4 → P0-5 / P1-1 → Tilo points (points may start in parallel in their own module).
+- 2026-12-12 — "Met in person" is a `Rencontre` signed by both people (10-minute `rdv1` QR usable
+  by up to 10 people each once, 4-digit SAS on both screens, one scan + Iroh, two scans offline);
+  a sponsorship carries that meeting (`tilo/parrainage/2`); contacts met before 0.7 re-confirm at
+  the next meeting; `inv2` invitations (≤ 30 days) create online contacts only; public QR codes
+  never carry a personal network address. — A screenshot of an `inv1` QR created a "met" contact.

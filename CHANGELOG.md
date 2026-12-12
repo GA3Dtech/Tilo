@@ -28,6 +28,21 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
 - **Personal node pairing shows a verification code** on the node's terminal and on the phone;
   the phone hands over the account key only after the person confirms they match (a fake node
   QR code used to receive the key).
+- **Proof of meeting** (P0-4, P1-4, design `docs/design/preuve-de-rencontre.md`): "met in person"
+  is now a `Rencontre` signed by both people at the same moment. *Meet* shows a signed QR code
+  (`rdv1…`, context `tilo/invitation/1`) valid 10 minutes and usable by up to 10 people, each
+  once; the scanner connects directly (Iroh, `tilo/rencontre/0`), both screens show who the other
+  is (name, 6-digit key fingerprint, sponsors you know, "known since", or "new to you") and the
+  same 4 digits; after both confirm, both sign the meeting (`tilo/rencontre/1`). Without network,
+  the scanner shows its signed half (`rdm1…`) for a second scan and receives the countersigned
+  meeting with the next sync (`Reponse::Contenu.rencontres`).
+- **Sponsorships carry the meeting** (`tilo/parrainage/2`): `ContenuParrainage.rencontre` names
+  the sponsor–sponsee `Rencontre`, which travels with the sponsorship; anyone rejects a
+  sponsorship whose meeting is missing, between other keys, or later than the sponsorship.
+  Sponsoring and sponsorship points require a signed meeting (replaces the P0-1 flag).
+- **Online invitations** (`inv2…`, `tilo/invitation-durable/1`): signed, dated, valid at most
+  30 days, may be sent by chat; they create an *online* contact only, never "met". Unsigned
+  `inv1…` invitations are refused.
 - **Robustness** (P2): sync answers beyond the limits in `limites.rs` (posts, messages, ballots,
   results, sponsorships, manifest entries) are refused as a whole; received GIFs are checked
   frame by frame; picture decoding has hard size and memory limits (decompression bombs);
@@ -35,7 +50,15 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
 - **Linked computer**: links with full rights last at most 7 days, read-only links 30 days.
 - `SECURITY.md` (private reporting), CI workflow (tests, WebAssembly build of the core,
   `cargo deny`, `cargo audit`).
-- **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
+- **Incompatible change (proof of meeting)**: invitations (`inv1` refused, `rdv1` / `rdm1` /
+  `inv2` added), sponsorships (`tilo/parrainage/2` with the meeting) and the sync response (new
+  field `rencontres`) change format; SQLite schema 5 adds the meeting of each contact. Contacts are
+  kept: those met before are shown "met (to confirm)" until the next meeting (one tap: *Confirm
+  our meeting*); they stay in groups and feeds but cannot be sponsored and earn no points. Stored
+  and received sponsorships are dropped and must be given again after a signed meeting. Backups
+  from before are still read (contacts kept as "to confirm", sponsorships dropped).
+- **Incompatible wire and storage change**: signatures from 0.6 no longer verify.
+ The network
   protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
   `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new
   version on every phone and node; received sponsorships must be given again, posts from

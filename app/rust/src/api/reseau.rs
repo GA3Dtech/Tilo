@@ -1177,10 +1177,12 @@ mod tests {
 
     #[test]
     fn code_de_parrainage_aller_retour() {
-        let parrain = noyau::Identite::generer("Anna Muster", 46.52, 6.63).unwrap();
-        let filleul = noyau::Identite::generer("Ben Beispiel", 46.52, 6.63).unwrap();
-        let invitation = filleul.invitation(None, vec![]);
-        let p = parrain.parrainer(&invitation).unwrap();
+        let creer = |nom: &str| {
+            noyau::Compte::creer(Box::new(noyau::StockageMemoire::nouveau()), nom, 46.52, 6.63).unwrap()
+        };
+        let (mut parrain, mut filleul) = (creer("Anna Muster"), creer("Ben Beispiel"));
+        noyau::rencontre::se_rencontrer(&mut parrain, &mut filleul).unwrap();
+        let p = parrain.parrainer(&filleul.invitation_brute(None).unwrap()).unwrap();
         let code = encoder_parrainage(&p).unwrap();
         assert!(code.starts_with(PREFIXE_PARRAINAGE));
         let relu = decoder_parrainage(&code).unwrap();

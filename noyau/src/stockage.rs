@@ -14,7 +14,8 @@ pub struct StockageSqlite {
 /// adds the language and kind of publications. On upgrade from before 4, the posts and contacts
 /// of previous prototypes are erased (incompatible format), the account is kept.
 /// Version 5 (0.7) adds the signed meeting of each contact (proof of meeting); contacts are
-/// kept, those marked "met" become "met, to confirm".
+/// kept, those marked "met" become "met, to confirm". Sponsorships from before (format
+/// `tilo/parrainage/1`, no meeting) no longer verify and are dropped: they must be given again.
 const VERSION_SCHEMA: i64 = 5;
 
 const SCHEMA: &str = "
@@ -71,7 +72,11 @@ impl StockageSqlite {
                 "DROP TABLE IF EXISTS posts; DROP TABLE IF EXISTS contacts; DROP TABLE IF EXISTS vitrines; DROP TABLE IF EXISTS curseurs;",
             )?;
         } else if version == 4 {
-            base.execute_batch("ALTER TABLE contacts ADD COLUMN rencontre BLOB;")?;
+            base.execute_batch(
+                "ALTER TABLE contacts ADD COLUMN rencontre BLOB;
+                 UPDATE contacts SET parrainages = x'00';
+                 DROP TABLE IF EXISTS parrainages_recus;",
+            )?;
         }
         base.execute_batch(SCHEMA)?;
         base.pragma_update(None, "user_version", VERSION_SCHEMA)?;
@@ -440,7 +445,9 @@ mod tests {
              parrainages BLOB NOT NULL, groupe INTEGER, niveau INTEGER NOT NULL, en_pause INTEGER NOT NULL,
              en_vrai INTEGER NOT NULL);
              INSERT INTO contacts VALUES (x'0101010101010101010101010101010101010101010101010101010101010101',
-             'Bob', 'u0k4m', NULL, x'00', 1, 2, 0, 1);
+             'Bob', 'u0k4m', NULL, x'0102', 1, 2, 0, 1);
+             CREATE TABLE parrainages_recus (parrain BLOB PRIMARY KEY, brut BLOB NOT NULL);
+             INSERT INTO parrainages_recus VALUES (x'01', x'0203');
              PRAGMA user_version = 4;",
         )
         .unwrap();
@@ -449,6 +456,8 @@ mod tests {
         assert_eq!(contacts.len(), 1);
         assert!(contacts[0].a_confirmer());
         assert_eq!(contacts[0].niveau, 2);
+        assert!(contacts[0].parrainages.is_empty());
+        assert!(depot.parrainages_recus().unwrap().is_empty(), "old sponsorships dropped");
     }
 
     #[test]
