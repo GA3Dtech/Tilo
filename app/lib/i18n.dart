@@ -941,4 +941,160 @@ const Map<String, List<String>> _traductions = {
     '{0} · negative score',
     '{0} · puntuación negativa'
   ],
+
+  // Advanced publications (rediger.dart, corps_genre.dart)
+  'Ajouter une réponse possible': [
+    'Aggiungi una risposta possibile',
+    'Antwortmöglichkeit hinzufügen',
+    'Mögligi Antwort hinzuefüege',
+    'Add an option',
+    'Añadir una opción'
+  ],
+  'Durée': [
+    'Durata',
+    'Dauer',
+    'Duur',
+    'Duration',
+    'Duración'
+  ],
+  'Lancez la discussion : votre question ou votre idée.': [
+    'Avvia la discussione: la tua domanda o la tua idea.',
+    'Starten Sie die Diskussion: Ihre Frage oder Idee.',
+    'Fang d Diskussion aa: dini Frog oder dini Idee.',
+    'Start the discussion: your question or your idea.',
+    'Abre el debate: tu pregunta o tu idea.'
+  ],
+  'Les résultats s\'affichent à la clôture : chacun vote sans suivre la foule.': [
+    'I risultati appaiono alla chiusura: ognuno vota senza seguire la folla.',
+    'Die Ergebnisse erscheinen beim Abschluss: Alle stimmen ab, ohne der Masse zu folgen.',
+    'D Resultat chömed erscht am Schluss: Jedi und jede stimmt ab, ohni em Huufe nochezlaufe.',
+    'Results appear when it closes: everyone votes without following the crowd.',
+    'Los resultados aparecen al cierre: cada cual vota sin seguir a la multitud.'
+  ],
+  'Lire la suite': [
+    'Continua a leggere',
+    'Weiterlesen',
+    'Wiiterläse',
+    'Read more',
+    'Seguir leyendo'
+  ],
+  'Ouverte jusqu\'au {0} · {1}': [
+    'Aperta fino al {0} · {1}',
+    'Offen bis {0} · {1}',
+    'Offe bis {0} · {1}',
+    'Open until {0} · {1}',
+    'Abierta hasta el {0} · {1}'
+  ],
+  'Réduire': [
+    'Riduci',
+    'Einklappen',
+    'Zueklappe',
+    'Show less',
+    'Mostrar menos'
+  ],
+  'Répondre': [
+    'Rispondi',
+    'Antworten',
+    'Antworte',
+    'Reply',
+    'Responder'
+  ],
+  'Réponse possible {0}': [
+    'Risposta possibile {0}',
+    'Antwortmöglichkeit {0}',
+    'Mögligi Antwort {0}',
+    'Option {0}',
+    'Opción {0}'
+  ],
+  'Titre': [
+    'Titolo',
+    'Titel',
+    'Titel',
+    'Title',
+    'Título'
+  ],
+  'Type de publication': [
+    'Tipo di pubblicazione',
+    'Art des Beitrags',
+    'Art vom Biitrag',
+    'Kind of publication',
+    'Tipo de publicación'
+  ],
+  'Votation close · {0}': [
+    'Votazione chiusa · {0}',
+    'Abstimmung beendet · {0}',
+    'Abstimmig fertig · {0}',
+    'Votation closed · {0}',
+    'Votación cerrada · {0}'
+  ],
+  'Vote enregistré : il part avec la prochaine synchronisation.': [
+    'Voto registrato: parte con la prossima sincronizzazione.',
+    'Stimme gespeichert: Sie geht mit der nächsten Synchronisierung raus.',
+    'Stimm gspeicheret: Si gaht mit de nächschte Synchronisierig use.',
+    'Vote saved: it goes out with the next sync.',
+    'Voto registrado: sale con la próxima sincronización.'
+  ],
+  'Votre article…': [
+    'Il tuo articolo…',
+    'Ihr Artikel…',
+    'Din Artikel…',
+    'Your article…',
+    'Tu artículo…'
+  ],
+  'Votre question au groupe choisi': [
+    'La tua domanda al gruppo scelto',
+    'Ihre Frage an die gewählte Gruppe',
+    'Dini Frog a di uusgwählt Gruppe',
+    'Your question to the chosen group',
+    'Tu pregunta al grupo elegido'
+  ],
+  'Votre réponse…': [
+    'La tua risposta…',
+    'Ihre Antwort…',
+    'Dini Antwort…',
+    'Your reply…',
+    'Tu respuesta…'
+  ],
+  '{0} jour': [
+    '{0} giorno',
+    '{0} Tag',
+    '{0} Tag',
+    '{0} day',
+    '{0} día'
+  ],
+  '{0} jours': [
+    '{0} giorni',
+    '{0} Tage',
+    '{0} Täg',
+    '{0} days',
+    '{0} días'
+  ],
+  '{0} réponse': [
+    '{0} risposta',
+    '{0} Antwort',
+    '{0} Antwort',
+    '{0} reply',
+    '{0} respuesta'
+  ],
+  '{0} réponses': [
+    '{0} risposte',
+    '{0} Antworten',
+    '{0} Antworte',
+    '{0} replies',
+    '{0} respuestas'
+  ],
+  '{0} votant': [
+    '{0} votante',
+    '{0} Stimme',
+    '{0} Stimm',
+    '{0} voter',
+    '{0} votante'
+  ],
+  '{0} votants': [
+    '{0} votanti',
+    '{0} Stimmen',
+    '{0} Stimme',
+    '{0} voters',
+    '{0} votantes'
+  ],
 };

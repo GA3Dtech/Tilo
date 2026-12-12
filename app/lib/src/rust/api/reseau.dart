@@ -6,10 +6,14 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `avec_noeud`, `cle_de`, `code_genre`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
+// These functions are ignored because they are not marked as `pub`: `audience`, `avec_noeud`, `cle_de`, `code_genre`, `groupe`, `lancer`, `langue_de`, `synchroniser_interne`, `trouver`, `vue_contact`, `vue_lie`, `vue`
 
 /// Maximum post length, for the UI counter.
 int limiteTexte() => RustLib.instance.api.crateApiReseauLimiteTexte();
+
+/// Length limits for every publication kind, for the composer's counters.
+LimitesVue limitesPublication() =>
+    RustLib.instance.api.crateApiReseauLimitesPublication();
 
 /// Opens the account stored in `dossier` and starts the node.
 /// Returns `None` if no account exists yet (account creation screen).
@@ -61,6 +65,43 @@ Future<PostVue> publier(
         rayonKm: rayonKm,
         sujets: sujets,
         langue: langue);
+
+/// Publishes an advanced kind, gated by the score tier and weekly quotas:
+/// `genre` is "discussion" (title + opening text), "article" (title + long text,
+/// optional picture) or "votation" (`texte` is the question, 2 to 5 `options`,
+/// open for `duree_jours`, 1 to 14). Discussions and votations are not relayable.
+Future<PostVue> publierAvance(
+        {required String genre,
+        required String titre,
+        required String texte,
+        required List<String> options,
+        required int dureeJours,
+        Uint8List? fichier,
+        required bool relayable,
+        required List<CercleVue> cercles,
+        int? rayonKm,
+        required List<String> sujets,
+        String? langue}) =>
+    RustLib.instance.api.crateApiReseauPublierAvance(
+        genre: genre,
+        titre: titre,
+        texte: texte,
+        options: options,
+        dureeJours: dureeJours,
+        fichier: fichier,
+        relayable: relayable,
+        cercles: cercles,
+        rayonKm: rayonKm,
+        sujets: sujets,
+        langue: langue);
+
+/// Replies in a discussion (`id`: the discussion, or a relay of it).
+Future<void> repondre({required String id, required String texte}) =>
+    RustLib.instance.api.crateApiReseauRepondre(id: id, texte: texte);
+
+/// Votes in a votation (`choix`: option index). One vote, final.
+Future<void> voter({required String id, required int choix}) =>
+    RustLib.instance.api.crateApiReseauVoter(id: id, choix: choix);
 
 /// Edits one of my posts: the new version replaces the old one everywhere.
 Future<PostVue> modifier({required String id, required String texte}) =>
@@ -343,6 +384,50 @@ class DroitVue {
           pointsManquants == other.pointsManquants;
 }
 
+/// Length limits for the composer.
+class LimitesVue {
+  final int texte;
+  final int article;
+  final int titre;
+  final int question;
+  final int option;
+  final int optionsMax;
+  final int reponsesParDiscussion;
+
+  const LimitesVue({
+    required this.texte,
+    required this.article,
+    required this.titre,
+    required this.question,
+    required this.option,
+    required this.optionsMax,
+    required this.reponsesParDiscussion,
+  });
+
+  @override
+  int get hashCode =>
+      texte.hashCode ^
+      article.hashCode ^
+      titre.hashCode ^
+      question.hashCode ^
+      option.hashCode ^
+      optionsMax.hashCode ^
+      reponsesParDiscussion.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LimitesVue &&
+          runtimeType == other.runtimeType &&
+          texte == other.texte &&
+          article == other.article &&
+          titre == other.titre &&
+          question == other.question &&
+          option == other.option &&
+          optionsMax == other.optionsMax &&
+          reponsesParDiscussion == other.reponsesParDiscussion;
+}
+
 class MediaVue {
   final bool estGif;
   final int largeur;
@@ -478,6 +563,18 @@ class PostVue {
   /// Language of the original post (code: fr, it, de, gsw, en, es); `None` for older posts.
   final String? langue;
 
+  /// Kind of the original: "post", "discussion", "reponse", "article" or "votation".
+  final String genre;
+
+  /// Title of a discussion or an article.
+  final String? titre;
+
+  /// Replies known for a discussion, oldest first.
+  final List<ReponseVue> reponses;
+
+  /// Ballot and count of a votation.
+  final VotationVue? votation;
+
   const PostVue({
     required this.id,
     required this.auteur,
@@ -499,6 +596,10 @@ class PostVue {
     required this.suspendu,
     this.etat,
     this.langue,
+    required this.genre,
+    this.titre,
+    required this.reponses,
+    this.votation,
   });
 
   @override
@@ -522,7 +623,11 @@ class PostVue {
       modifie.hashCode ^
       suspendu.hashCode ^
       etat.hashCode ^
-      langue.hashCode;
+      langue.hashCode ^
+      genre.hashCode ^
+      titre.hashCode ^
+      reponses.hashCode ^
+      votation.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -548,7 +653,11 @@ class PostVue {
           modifie == other.modifie &&
           suspendu == other.suspendu &&
           etat == other.etat &&
-          langue == other.langue;
+          langue == other.langue &&
+          genre == other.genre &&
+          titre == other.titre &&
+          reponses == other.reponses &&
+          votation == other.votation;
 }
 
 class Profil {
@@ -573,6 +682,42 @@ class Profil {
           nom == other.nom &&
           zone == other.zone &&
           cleCourte == other.cleCourte;
+}
+
+/// A reply in a discussion.
+class ReponseVue {
+  final String id;
+  final String auteur;
+  final bool deMoi;
+  final String texte;
+  final PlatformInt64 horodatageMs;
+
+  const ReponseVue({
+    required this.id,
+    required this.auteur,
+    required this.deMoi,
+    required this.texte,
+    required this.horodatageMs,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      auteur.hashCode ^
+      deMoi.hashCode ^
+      texte.hashCode ^
+      horodatageMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ReponseVue &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          auteur == other.auteur &&
+          deMoi == other.deMoi &&
+          texte == other.texte &&
+          horodatageMs == other.horodatageMs;
 }
 
 class SanctionVue {
@@ -652,4 +797,48 @@ class ScoreVue {
           palierSuivant == other.palierSuivant &&
           seuilSuivant == other.seuilSuivant &&
           sanctions == other.sanctions;
+}
+
+/// A votation as this device sees it. Votes per option only once closed.
+class VotationVue {
+  final List<String> options;
+  final PlatformInt64 clotureMs;
+  final bool cloturee;
+  final int votants;
+
+  /// Votes per option; empty while the votation is open.
+  final Uint32List voix;
+
+  /// My own choice, if I voted.
+  final int? monChoix;
+
+  const VotationVue({
+    required this.options,
+    required this.clotureMs,
+    required this.cloturee,
+    required this.votants,
+    required this.voix,
+    this.monChoix,
+  });
+
+  @override
+  int get hashCode =>
+      options.hashCode ^
+      clotureMs.hashCode ^
+      cloturee.hashCode ^
+      votants.hashCode ^
+      voix.hashCode ^
+      monChoix.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VotationVue &&
+          runtimeType == other.runtimeType &&
+          options == other.options &&
+          clotureMs == other.clotureMs &&
+          cloturee == other.cloturee &&
+          votants == other.votants &&
+          voix == other.voix &&
+          monChoix == other.monChoix;
 }

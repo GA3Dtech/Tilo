@@ -8,9 +8,8 @@ use std::time::Duration;
 
 use anyhow::{anyhow, Result};
 use noeud::{ouvrir_stockage, Mode, Noeud};
-use noyau::limites::DUREE_VIE_MS;
 use noyau::{
-    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, GenreAvance, Groupe, Langue, Lien, Palier,
+    limites, maintenant_ms, Audience, Cercle, CleAuteur, Compte, Depot, Genre, GenreAvance, Groupe, Langue, Lien, Palier,
     Post, Statut, TypeMedia,
 };
 
@@ -83,12 +82,66 @@ pub struct PostVue {
     pub etat: Option<String>,
     /// Language of the original post (code: fr, it, de, gsw, en, es); `None` for older posts.
     pub langue: Option<String>,
+    /// Kind of the original: "post", "discussion", "reponse", "article" or "votation".
+    pub genre: String,
+    /// Title of a discussion or an article.
+    pub titre: Option<String>,
+    /// Replies known for a discussion, oldest first.
+    pub reponses: Vec<ReponseVue>,
+    /// Ballot and count of a votation.
+    pub votation: Option<VotationVue>,
+}
+
+/// A reply in a discussion.
+pub struct ReponseVue {
+    pub id: String,
+    pub auteur: String,
+    pub de_moi: bool,
+    pub texte: String,
+    pub horodatage_ms: i64,
+}
+
+/// A votation as this device sees it. Votes per option only once closed.
+pub struct VotationVue {
+    pub options: Vec<String>,
+    pub cloture_ms: i64,
+    pub cloturee: bool,
+    pub votants: u32,
+    /// Votes per option; empty while the votation is open.
+    pub voix: Vec<u32>,
+    /// My own choice, if I voted.
+    pub mon_choix: Option<u8>,
+}
+
+/// Length limits for the composer.
+pub struct LimitesVue {
+    pub texte: u32,
+    pub article: u32,
+    pub titre: u32,
+    pub question: u32,
+    pub option: u32,
+    pub options_max: u32,
+    pub reponses_par_discussion: u32,
 }
 
 /// Maximum post length, for the UI counter.
 #[flutter_rust_bridge::frb(sync)]
 pub fn limite_texte() -> u32 {
     limites::TEXTE_MAX_CARACTERES as u32
+}
+
+/// Length limits for every publication kind, for the composer's counters.
+#[flutter_rust_bridge::frb(sync)]
+pub fn limites_publication() -> LimitesVue {
+    LimitesVue {
+        texte: limites::TEXTE_MAX_CARACTERES as u32,
+        article: limites::ARTICLE_MAX_CARACTERES as u32,
+        titre: limites::TITRE_MAX_CARACTERES as u32,
+        question: limites::VOTATION_QUESTION_MAX_CARACTERES as u32,
+        option: limites::VOTATION_OPTION_MAX_CARACTERES as u32,
+        options_max: limites::VOTATION_OPTIONS_MAX as u32,
+        reponses_par_discussion: limites::REPONSES_PAR_DISCUSSION as u32,
+    }
 }
 
 /// Opens the account stored in `dossier` and starts the node.
@@ -225,20 +278,87 @@ pub fn publier(
         if let Some(l) = langue {
             compte.definir_langue(l)?;
         }
-        let mut liste = Vec::new();
-        for c in cercles {
-            liste.push(Cercle {
-                groupe: groupe(&c.groupe)?,
-                niveau: c.niveau,
-            });
-        }
-        let audience = Audience {
-            cercles: liste,
-            rayon_km,
-            sujets: sujets.iter().map(|s| noyau::normaliser_sujet(s)).collect(),
-        };
+        let audience = audience(cercles, rayon_km, &sujets)?;
         let post = compte.publier(&texte, fichier.as_deref(), relayable, audience)?;
         Ok(vue(&post, &compte))
+    })
+}
+
+fn audience(cercles: Vec<CercleVue>, rayon_km: Option<u16>, sujets: &[String]) -> Result<Audience> {
+    let mut liste = Vec::new();
+    for c in cercles {
+        liste.push(Cercle {
+            groupe: groupe(&c.groupe)?,
+            niveau: c.niveau,
+        });
+    }
+    Ok(Audience {
+        cercles: liste,
+        rayon_km,
+        sujets: sujets.iter().map(|s| noyau::normaliser_sujet(s)).collect(),
+    })
+}
+
+/// Publishes an advanced kind, gated by the score tier and weekly quotas:
+/// `genre` is "discussion" (title + opening text), "article" (title + long text,
+/// optional picture) or "votation" (`texte` is the question, 2 to 5 `options`,
+/// open for `duree_jours`, 1 to 14). Discussions and votations are not relayable.
+#[allow(clippy::too_many_arguments)]
+pub fn publier_avance(
+    genre: String,
+    titre: String,
+    texte: String,
+    options: Vec<String>,
+    duree_jours: u32,
+    fichier: Option<Vec<u8>>,
+    relayable: bool,
+    cercles: Vec<CercleVue>,
+    rayon_km: Option<u16>,
+    sujets: Vec<String>,
+    langue: Option<String>,
+) -> Result<PostVue> {
+    let langue = langue.as_deref().map(langue_de).transpose()?;
+    let media = fichier.as_deref().map(noyau::media::preparer).transpose()?;
+    avec_noeud(|n| {
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        if let Some(l) = langue {
+            compte.definir_langue(l)?;
+        }
+        let audience = audience(cercles, rayon_km, &sujets)?;
+        let post = match genre.as_str() {
+            "discussion" => compte.publier_discussion(&titre, &texte, audience)?,
+            "article" => compte.publier_article(&titre, &texte, media, relayable, audience)?,
+            "votation" => {
+                let options: Vec<&str> = options
+                    .iter()
+                    .map(|o| o.trim())
+                    .filter(|o| !o.is_empty())
+                    .collect();
+                compte.publier_votation(&texte, &options, duree_jours as u64, audience)?
+            }
+            autre => return Err(anyhow!("genre inconnu : {autre}")),
+        };
+        Ok(vue(&post, &compte))
+    })
+}
+
+/// Replies in a discussion (`id`: the discussion, or a relay of it).
+pub fn repondre(id: String, texte: String) -> Result<()> {
+    avec_noeud(|n| {
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let discussion = trouver(&compte, &id)?;
+        compte.repondre_discussion(&discussion, &texte)?;
+        Ok(())
+    })
+}
+
+/// Votes in a votation (`choix`: option index). One vote, final.
+pub fn voter(id: String, choix: u8) -> Result<()> {
+    avec_noeud(|n| {
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        let votation = trouver(&compte, &id)?;
+        compte.voter(votation.racine(), choix)?;
+        Ok(())
     })
 }
 
@@ -274,7 +394,14 @@ pub fn en_pause() -> Result<bool> {
 pub fn fil(limite: u32) -> Result<Vec<PostVue>> {
     avec_noeud(|n| {
         let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
-        Ok(compte.fil(limite as usize)?.iter().map(|p| vue(p, &compte)).collect())
+        // Replies are shown under their discussion, not in the feed.
+        Ok(compte
+            .fil(usize::MAX)?
+            .iter()
+            .filter(|p| !matches!(p.racine().contenu.genre, Genre::Reponse { .. }))
+            .take(limite as usize)
+            .map(|p| vue(p, &compte))
+            .collect())
     })
 }
 
@@ -353,7 +480,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
         expire_dans_ms: if en_vitrine {
             -1
         } else {
-            DUREE_VIE_MS.saturating_sub(age) as i64
+            post.duree_vie().saturating_sub(age) as i64
         },
         audience: c.audience.decrire(),
         modifie: c.remplace.is_some(),
@@ -364,6 +491,40 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
             _ => None,
         },
         langue: post.langue().map(|l| l.code().to_string()),
+        genre: match &c.genre {
+            Genre::Post => "post",
+            Genre::Discussion { .. } => "discussion",
+            Genre::Reponse { .. } => "reponse",
+            Genre::Article { .. } => "article",
+            Genre::Votation { .. } => "votation",
+        }
+        .to_string(),
+        titre: c.genre.titre().map(str::to_string),
+        reponses: if matches!(c.genre, Genre::Discussion { .. }) {
+            let moi = compte.cle();
+            compte
+                .reponses(&racine.id())
+                .unwrap_or_default()
+                .into_iter()
+                .map(|r| ReponseVue {
+                    id: r.id(),
+                    auteur: r.contenu.nom_auteur.clone(),
+                    de_moi: r.contenu.auteur == moi,
+                    texte: r.contenu.texte.clone(),
+                    horodatage_ms: r.contenu.horodatage as i64,
+                })
+                .collect()
+        } else {
+            vec![]
+        },
+        votation: compte.resultats(racine).ok().map(|r| VotationVue {
+            options: r.options,
+            cloture_ms: r.cloture as i64,
+            cloturee: r.cloturee,
+            votants: r.votants as u32,
+            voix: r.voix.into_iter().map(|v| v as u32).collect(),
+            mon_choix: r.mon_choix,
+        }),
     }
 }
 
