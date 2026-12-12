@@ -151,6 +151,9 @@ Next steps, roughly in order:
 9. Web client for the linked computer (Iroh in WASM).
 10. `noeud` CLI: `--langue` on `publier`, commands for discussions, articles and votations.
 11. Native-speaker review of the it/de/gsw/es translations.
+12. Adoption: Tilo points (signed public QR objects for places and things), passage contacts,
+    verifiable institutions and rotating assembly QR are designed in `docs/design/points-tilo.md`,
+    with the phased field-test roadmap in `docs/ADOPTION.md` — **awaiting the owner's validation**.
 
 ## 9. Decision log
 
