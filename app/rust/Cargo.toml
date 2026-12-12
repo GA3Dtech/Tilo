@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "pont"
 description = "Bridge between the Rust core and the Flutter UI (flutter_rust_bridge)."
 version.workspace = true

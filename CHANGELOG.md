@@ -102,6 +102,9 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   the point viewer at `/Tilo/p/` (workflow `pages.yml`), the root site with `assetlinks.json` for
   App Links prepared in `deploiement/`; release APKs are signed with a key kept outside the
   repository (`app/android/creer_cle_publication.sh`), falling back to the debug key.
+- **Dependencies**: rusqlite 0.44 (bundled SQLite 3.54, fixes RUSTSEC-2026-0459); workspace
+  crates marked `publish = false`; RUSTSEC-2026-0620 (curve25519-dalek 4, AVX-512 backend only)
+  documented as not applicable in `deny.toml` until ed25519-dalek 3 is adopted.
 - **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
   protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
   `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new

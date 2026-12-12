@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "demo-web"
 description = "Web demo: the network simulation in the browser, in Rust (Leptos + WebAssembly)."
 version.workspace = true

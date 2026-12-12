@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "simulation"
 description = "Network simulation: several virtual devices, simulated network and time, running the real core."
 version.workspace = true

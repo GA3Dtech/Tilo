@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "voir-web"
 description = "Static web viewer for Tilo points: reads the pt1 code from the URL fragment and checks it with the core, in the browser."
 version.workspace = true
