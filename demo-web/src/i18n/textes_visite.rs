@@ -12,12 +12,12 @@ pub const TEXTES: &[Entree] = &[
         "Meetings, and several sponsors",
         "Encuentros y varios padrinos",
     ]),
-    ("Alice, Bob et Emma se croisent au marché de Lausanne et scannent leurs QR codes. Alice se porte garante de Bob et d'Emma, Bob d'Alice, et Emma aussi de Bob : Bob a deux parrains, visibles par tous ceux qui le rencontreront.", [
-        "Alice, Bob ed Emma si incontrano al mercato di Losanna e scansionano i rispettivi codici QR. Alice si fa garante di Bob e di Emma, Bob di Alice, ed Emma anche di Bob: Bob ha due garanti, visibili a tutti quelli che lo incontreranno.",
-        "Alice, Bob und Emma treffen sich auf dem Markt in Lausanne und scannen ihre QR-Codes. Alice bürgt für Bob und Emma, Bob für Alice, und Emma ebenfalls für Bob: Bob hat zwei Bürgen, die für alle sichtbar sind, die ihn kennenlernen.",
-        "Alice, Bob und Emma träffed sich uf em Märt in Lausanne und scanned ihri QR-Code. Alice bürgt für Bob und Emma, Bob für Alice, und d Emma au für Bob: De Bob het zwei Bürge, wo für alli sichtbar sind, wo ne kennelerned.",
-        "Alice, Bob and Emma run into each other at the Lausanne market and scan their QR codes. Alice vouches for Bob and Emma, Bob for Alice, and Emma also for Bob: Bob has two sponsors, visible to everyone who meets him.",
-        "Alice, Bob y Emma se cruzan en el mercado de Lausana y escanean sus códigos QR. Alice avala a Bob y a Emma, Bob a Alice, y Emma también a Bob: Bob tiene dos padrinos, visibles para todos los que lo conozcan.",
+    ("Alice, Bob et Emma se croisent au marché de Lausanne. L'un montre son QR code, l'autre le scanne, les deux écrans affichent les mêmes 4 chiffres : ils confirment, et la rencontre est signée par les deux. Alice se porte garante de Bob et d'Emma, Bob d'Alice, et Emma aussi de Bob : Bob a deux parrains, visibles par tous ceux qui le rencontreront.", [
+        "Alice, Bob ed Emma si incontrano al mercato di Losanna. Uno mostra il suo codice QR, l'altro lo scansiona, i due schermi mostrano le stesse 4 cifre: confermano, e l'incontro è firmato da entrambi. Alice si fa garante di Bob e di Emma, Bob di Alice, ed Emma anche di Bob: Bob ha due garanti, visibili a tutti quelli che lo incontreranno.",
+        "Alice, Bob und Emma treffen sich auf dem Markt in Lausanne. Eine Person zeigt ihren QR-Code, die andere scannt ihn, beide Bildschirme zeigen dieselben 4 Ziffern: Sie bestätigen, und das Treffen ist von beiden unterschrieben. Alice bürgt für Bob und Emma, Bob für Alice, und Emma ebenfalls für Bob: Bob hat zwei Bürgen, die für alle sichtbar sind, die ihn kennenlernen.",
+        "Alice, Bob und Emma träffed sich uf em Märt in Lausanne. Eis zeigt sin QR-Code, s andere scannt en, beidi Bildschirm zeiged di glyche 4 Ziffere: si bestätiged, und s Träffe isch vo beidne unterschribe. Alice bürgt für Bob und Emma, Bob für Alice, und d Emma au für Bob: De Bob het zwei Bürge, wo für alli sichtbar sind, wo ne kennelerned.",
+        "Alice, Bob and Emma run into each other at the Lausanne market. One shows a QR code, the other scans it, both screens show the same 4 digits: they confirm, and the meeting is signed by both. Alice vouches for Bob and Emma, Bob for Alice, and Emma also for Bob: Bob has two sponsors, visible to everyone who meets him.",
+        "Alice, Bob y Emma se cruzan en el mercado de Lausana. Uno muestra su código QR, el otro lo escanea, las dos pantallas muestran las mismas 4 cifras: confirman, y el encuentro queda firmado por ambos. Alice avala a Bob y a Emma, Bob a Alice, y Emma también a Bob: Bob tiene dos padrinos, visibles para todos los que lo conozcan.",
     ]),
     ("Faire se rencontrer Alice, Bob et Emma", [
         "Far incontrare Alice, Bob ed Emma",

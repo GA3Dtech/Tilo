@@ -260,8 +260,27 @@ fn le_monde_anime_demarre() {
     assert!(!m.fil(EMMA, None).is_empty());
 }
 
+/// Proof of meeting without network: two scans, then B receives the countersigned meeting
+/// with its first sync.
+#[test]
+fn rencontre_sans_reseau_completee_apres_une_synchro() {
+    let mut m = Monde::nouveau();
+    let sas = m.rencontrer_sans_reseau(ALICE, CAROLE).unwrap();
+    assert_eq!(sas.len(), 4);
+    let (ka, kc) = (m.compte(ALICE).cle(), m.compte(CAROLE).cle());
+    assert!(m.compte(ALICE).contact(&kc).unwrap().unwrap().rencontre_prouvee());
+    assert!(!m.compte(CAROLE).contact(&ka).unwrap().unwrap().rencontre_prouvee());
+    assert!(m.compte(CAROLE).rencontre_en_attente(&ka).unwrap());
+    m.avancer(MINUTE);
+    assert!(m.compte(CAROLE).contact(&ka).unwrap().unwrap().rencontre_prouvee());
+    assert!(!m.compte(CAROLE).rencontre_en_attente(&ka).unwrap());
+    // Now Carole can be sponsored by Alice.
+    m.parrainer(ALICE, CAROLE).unwrap();
+}
+
 #[test]
 fn filtre_par_interets() {
+
     let mut m = Monde::nouveau();
     m.rencontrer(ALICE, EMMA).unwrap();
     m.publier(EMMA, "Semis de tomates #potager", None, true, Audience::tous())

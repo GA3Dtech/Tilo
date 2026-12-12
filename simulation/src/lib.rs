@@ -197,7 +197,14 @@ pub struct VueContact {
     pub parrains: Vec<String>,
     pub groupe: Option<Groupe>,
     pub niveau: u8,
+    /// Met in person, with a meeting signed by both.
     pub en_vrai: bool,
+    /// Marked "met" before 0.7, to confirm with a signed meeting.
+    pub a_confirmer: bool,
+    /// I signed my half (two scans, no network) and wait for their countersignature.
+    pub en_attente: bool,
+    /// Date of the signed meeting.
+    pub rencontre_le: Option<u64>,
     pub en_pause: bool,
     pub masque: bool,
     pub restreint: bool,
@@ -1715,7 +1722,10 @@ impl Monde {
                     parrains: c.parrainages.iter().map(|x| x.contenu.nom_parrain.clone()).collect(),
                     groupe: c.groupe,
                     niveau: c.niveau,
-                    en_vrai: c.rencontre_en_vrai,
+                    en_vrai: c.rencontre_prouvee(),
+                    a_confirmer: c.a_confirmer(),
+                    en_attente: compte.rencontre_en_attente(&c.cle).unwrap_or(false),
+                    rencontre_le: c.rencontre.as_ref().map(|r| r.horodatage()),
                     en_pause: c.en_pause,
                     masque: masques.contains(&c.cle),
                     restreint: restreints.contains(&c.cle),
