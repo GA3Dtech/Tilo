@@ -3,6 +3,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'ecrans/navigation.dart';
 import 'ecrans/creation_compte.dart';
+import 'ecrans/tutoriel.dart';
 import 'i18n.dart';
 import 'theme.dart';
 import 'src/rust/api/reseau.dart';
@@ -62,9 +63,28 @@ class Demarrage extends StatefulWidget {
 
 class _DemarrageState extends State<Demarrage> {
   late final Future<Profil?> _profil = demarrer(dossier: widget.dossier);
+  late final Future<bool> _tutorielVu = tutorielVu();
+  bool _tutorielFini = false;
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _tutorielVu,
+      builder: (context, vu) {
+        if (vu.connectionState != ConnectionState.done) {
+          return const Scaffold(
+              body: Center(child: CircularProgressIndicator()));
+        }
+        // First launch: a short welcome before anything else.
+        if (vu.data == false && !_tutorielFini) {
+          return Tutoriel(fini: () => setState(() => _tutorielFini = true));
+        }
+        return _compte();
+      },
+    );
+  }
+
+  Widget _compte() {
     return FutureBuilder<Profil?>(
       future: _profil,
       builder: (context, etat) {

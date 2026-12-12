@@ -1,7 +1,7 @@
 name: reseau_local
 description: "Local, trust-based peer-to-peer social network (prototype)."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.7.0+700
 
 environment:
   sdk: ^3.5.0

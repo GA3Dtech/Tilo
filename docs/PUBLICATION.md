@@ -45,6 +45,24 @@ build signed with the debug key must **uninstall Tilo first**, which erases its 
 
 Contacts come back as "met (to confirm)" until the next meeting anyway (0.7, proof of meeting).
 
+## Test APK for testers (GitHub Releases)
+
+```bash
+./deploiement/publier_apk.sh "What changed, in one or two sentences"
+```
+
+It builds the APK signed with the release key, checks the signature against `assetlinks.json`,
+tags `vX.Y.Z` (bumping the version in `app/pubspec.yaml` if it was already released), pushes and
+creates the GitHub release with `tilo.apk` (arm64) and `tilo-armv7.apk` (older phones). Stable
+links, used by the point viewer, the demo and the app's updater:
+
+- `https://github.com/GA3Dtech/Tilo/releases/latest/download/tilo.apk`
+- `https://github.com/GA3Dtech/Tilo/releases/latest/download/tilo-armv7.apk`
+
+The app checks `api.github.com/repos/GA3Dtech/Tilo/releases/latest` at most once a day (Me → App
+update, can be turned off) and opens the APK link in the browser; Android installs it over the
+current app, data kept, because the signing key is the same.
+
 ## Every release
 
 ```bash

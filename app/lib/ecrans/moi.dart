@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
+import '../mise_a_jour.dart';
 import '../theme.dart';
+import 'tutoriel.dart';
 import '../src/rust/api/reseau.dart';
 import 'journal.dart';
 import 'jury.dart';
@@ -156,6 +158,15 @@ class _MoiState extends State<Moi> {
             const SizedBox(height: 8),
             const Divider(),
             const SectionOrdinateurs(),
+            const Divider(),
+            const SectionMiseAJour(),
+            ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: Text(t('Revoir la présentation')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (c) => Tutoriel(fini: () => Navigator.of(c).pop()))),
+            ),
           ],
         ),
       ),
