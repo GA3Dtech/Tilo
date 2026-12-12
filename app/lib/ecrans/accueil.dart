@@ -6,6 +6,7 @@ import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 import 'carte_post.dart';
 import 'contacts.dart';
+import 'noeud_perso.dart';
 import 'rediger.dart';
 
 /// News feed: your contacts' posts and your own, newest first.
@@ -167,6 +168,17 @@ class _AccueilState extends State<Accueil> {
             icon: const Icon(Icons.people_outline),
             onPressed: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => const Contacts())),
+          ),
+          PopupMenuButton<String>(
+            onSelected: (choix) {
+              if (choix == 'noeud') {
+                Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const NoeudPerso()));
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'noeud', child: Text(t('Nœud perso'))),
+            ],
           ),
         ],
       ),

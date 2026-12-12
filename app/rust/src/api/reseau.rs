@@ -609,3 +609,31 @@ pub fn definir_filtre_langues(codes: Vec<String>) -> Result<()> {
             .definir_filtre_langues(&langues)?)
     })
 }
+
+// --- Personal node (Raspberry Pi) ---
+
+/// My personal node, if paired: short network identifier, for display.
+pub fn noeud_perso() -> Result<Option<String>> {
+    avec_noeud(|n| {
+        Ok(n.noeud_perso()?.map(|a| match noeud::decoder_adresse(&a) {
+            Ok(adresse) => adresse.id.fmt_short().to_string(),
+            Err(_) => "?".into(),
+        }))
+    })
+}
+
+/// Pairs the personal node whose code was scanned (`tilo-noeud1.…`): it receives this
+/// account's identity and a copy of everything, then serves my posts while the phone sleeps.
+pub fn appairer_noeud_perso(code: String) -> Result<()> {
+    RUNTIME.block_on(async {
+        let noeud = NOEUD.get().ok_or_else(|| anyhow!("nœud non démarré"))?;
+        tokio::time::timeout(Duration::from_secs(30), noeud.appairer_noeud(&code))
+            .await
+            .map_err(|_| anyhow!("le nœud ne répond pas"))?
+    })
+}
+
+/// Stops using the personal node (it keeps its copy until it is reset).
+pub fn oublier_noeud_perso() -> Result<()> {
+    avec_noeud(|n| n.oublier_noeud())
+}

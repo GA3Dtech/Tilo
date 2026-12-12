@@ -155,6 +155,18 @@ Future<List<String>> filtreLangues() =>
 Future<void> definirFiltreLangues({required List<String> codes}) =>
     RustLib.instance.api.crateApiReseauDefinirFiltreLangues(codes: codes);
 
+/// My personal node, if paired: short network identifier, for display.
+Future<String?> noeudPerso() => RustLib.instance.api.crateApiReseauNoeudPerso();
+
+/// Pairs the personal node whose code was scanned (`tilo-noeud1.…`): it receives this
+/// account's identity and a copy of everything, then serves my posts while the phone sleeps.
+Future<void> appairerNoeudPerso({required String code}) =>
+    RustLib.instance.api.crateApiReseauAppairerNoeudPerso(code: code);
+
+/// Stops using the personal node (it keeps its copy until it is reset).
+Future<void> oublierNoeudPerso() =>
+    RustLib.instance.api.crateApiReseauOublierNoeudPerso();
+
 class AppareilLieVue {
   final String cle;
   final String nom;

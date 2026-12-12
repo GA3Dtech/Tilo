@@ -524,12 +524,66 @@ const Map<String, List<String>> _traductions = {
     "Point at the other phone's code, 20–30 cm away.",
     'Apunta al código del otro teléfono, a 20–30 cm.'
   ],
-  "Ce code n'est pas une invitation Tilo.": [
-    'Questo codice non è un invito Tilo.',
-    'Dieser Code ist keine Tilo-Einladung.',
-    'Dä Code isch kei Tilo-Iiladig.',
-    'This code is not a Tilo invitation.',
-    'Este código no es una invitación de Tilo.'
+  "Ce n'est pas le bon code Tilo.": [
+    'Non è il codice Tilo giusto.',
+    'Das ist nicht der richtige Tilo-Code.',
+    'Das isch nöd de richtig Tilo-Code.',
+    'This is not the right Tilo code.',
+    'No es el código de Tilo correcto.'
+  ],
+
+  // noeud_perso.dart
+  'Nœud perso': ['Nodo personale', 'Persönlicher Knoten', 'Persönliche Chnote', 'Personal node', 'Nodo personal'],
+  'Nœud perso appairé.': [
+    'Nodo personale associato.',
+    'Persönlicher Knoten gekoppelt.',
+    'Persönliche Chnote verbunde.',
+    'Personal node paired.',
+    'Nodo personal vinculado.'
+  ],
+  'Appairage impossible : {0}': [
+    'Associazione impossibile: {0}',
+    'Kopplung nicht möglich: {0}',
+    'Verbinde nöd möglich: {0}',
+    'Pairing failed: {0}',
+    'No se pudo vincular: {0}'
+  ],
+  'Scanner le code du nœud': [
+    'Scansiona il codice del nodo',
+    'Code des Knotens scannen',
+    'Code vom Chnote scanne',
+    "Scan the node's code",
+    'Escanear el código del nodo'
+  ],
+  'Coller le code du nœud': [
+    'Incolla il codice del nodo',
+    'Code des Knotens einfügen',
+    'Code vom Chnote iifüege',
+    "Paste the node's code",
+    'Pegar el código del nodo'
+  ],
+  'Appairer': ['Associa', 'Koppeln', 'Verbinde', 'Pair', 'Vincular'],
+  "Un petit ordinateur toujours allumé chez vous (Raspberry Pi, vieux PC) qui sert vos publications et récupère celles de vos proches pendant que votre téléphone dort. Il porte votre identité : ne l'appairez que chez vous.": [
+    "Un piccolo computer sempre acceso a casa tua (Raspberry Pi, vecchio PC) che serve le tue pubblicazioni e raccoglie quelle dei tuoi cari mentre il telefono dorme. Porta la tua identità: associalo solo a casa tua.",
+    'Ein kleiner, immer eingeschalteter Computer bei Ihnen zu Hause (Raspberry Pi, alter PC), der Ihre Beiträge verteilt und die Ihrer Nächsten abholt, während Ihr Telefon schläft. Er trägt Ihre Identität: koppeln Sie ihn nur bei Ihnen zu Hause.',
+    'En chliine Computer, wo dihei immer lauft (Raspberry Pi, alte PC), wo dini Biiträg verteilt und die vo dine Liebschte abholt, während dis Telefon schlaft. Er treit dini Identität: verbind en nume dihei.',
+    'A small, always-on computer at home (Raspberry Pi, old PC) that serves your posts and fetches your close ones\' posts while your phone sleeps. It carries your identity: only pair it at home.',
+    'Un pequeño ordenador siempre encendido en casa (Raspberry Pi, PC viejo) que sirve tus publicaciones y recoge las de tus allegados mientras tu teléfono duerme. Lleva tu identidad: vincúlalo solo en casa.'
+  ],
+  'Nœud perso actif': ['Nodo personale attivo', 'Persönlicher Knoten aktiv', 'Persönliche Chnote aktiv', 'Personal node active', 'Nodo personal activo'],
+  'Ne plus utiliser ce nœud': [
+    'Non usare più questo nodo',
+    'Diesen Knoten nicht mehr verwenden',
+    'Dä Chnote nümm bruuche',
+    'Stop using this node',
+    'Dejar de usar este nodo'
+  ],
+  'Sur le nœud, lancez « noeud --dossier ~/tilo appairer », puis scannez le code affiché.': [
+    'Sul nodo, esegui «noeud --dossier ~/tilo appairer», poi scansiona il codice mostrato.',
+    'Starten Sie auf dem Knoten «noeud --dossier ~/tilo appairer» und scannen Sie dann den angezeigten Code.',
+    'Start uf em Chnote «noeud --dossier ~/tilo appairer» und scann dänn de Code, wo aazeigt wird.',
+    'On the node, run “noeud --dossier ~/tilo appairer”, then scan the code it shows.',
+    'En el nodo, ejecuta «noeud --dossier ~/tilo appairer» y escanea el código que aparece.'
   ],
 
   // creation_compte.dart
