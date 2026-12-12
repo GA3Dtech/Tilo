@@ -12,11 +12,13 @@ use ed25519_dalek::Signature;
 use serde::{Deserialize, Serialize};
 
 use crate::limites::{
-    ARTICLE_MAX_CARACTERES, DUREE_VIE_ARTICLE_MS, DUREE_VIE_MS, NIVEAUX, RELAIS_MAX, TEXTE_MAX_CARACTERES,
+    ARTICLE_MAX_CARACTERES, DUREE_VIE_ARTICLE_MS, DUREE_VIE_MS, NIVEAUX, POINT_RAYON_MAX_KM, RELAIS_MAX,
+    TEXTE_MAX_CARACTERES,
     TITRE_MAX_CARACTERES, VITRINE_MAX, VOTATION_DUREE_MAX_MS, VOTATION_DUREE_MIN_MS, VOTATION_OPTIONS_MAX,
     VOTATION_OPTION_MAX_CARACTERES, VOTATION_QUESTION_MAX_CARACTERES,
 };
 use crate::identite::contexte;
+use crate::points::IdPoint;
 use crate::{maintenant_ms, CleAuteur, Erreur, Identite, Langue, Media, Resultat};
 
 /// The groups in which contacts are filed.
@@ -58,11 +60,14 @@ pub struct Cercle {
 /// within `rayon_km`. Nothing chosen = all my contacts.
 /// `sujets`: additionally published on these topics, visible to those who follow them,
 /// even if they do not know me (a voluntary choice on both sides).
+/// `points`: additionally published in the channel of this Tilo point (at most one), visible
+/// to those who follow it (see `points_compte.rs`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Audience {
     pub cercles: Vec<Cercle>,
     pub rayon_km: Option<u16>,
     pub sujets: Vec<String>,
+    pub points: Vec<IdPoint>,
 }
 
 impl Audience {
@@ -81,6 +86,14 @@ impl Audience {
     pub fn sujets(sujets: &[&str]) -> Self {
         Audience {
             sujets: sujets.iter().map(|s| normaliser_sujet(s)).collect(),
+            ..Default::default()
+        }
+    }
+
+    /// All my contacts, and also in the channel of this point.
+    pub fn point(id: IdPoint) -> Self {
+        Audience {
+            points: vec![id],
             ..Default::default()
         }
     }
@@ -140,6 +153,9 @@ impl Audience {
         for sujet in &self.sujets {
             parties.push(format!("#{sujet}"));
         }
+        if !self.points.is_empty() {
+            parties.push("◎ point".into());
+        }
         parties.join(" · ")
     }
 
@@ -157,6 +173,14 @@ impl Audience {
         }
         if self.sujets.iter().any(|s| s.is_empty() || *s != normaliser_sujet(s)) {
             return Err(Erreur::Refus("sujet invalide".into()));
+        }
+        if !self.points.is_empty() {
+            if self.points.len() > 1 || self.reservee_aux_cercles() {
+                return Err(Erreur::Refus("un seul point, et pas de cercles".into()));
+            }
+            if self.rayon_km.is_some_and(|r| r > POINT_RAYON_MAX_KM) {
+                return Err(Erreur::Refus(format!("{POINT_RAYON_MAX_KM} km au plus autour d'un point")));
+            }
         }
         Ok(())
     }
@@ -717,6 +741,7 @@ mod tests {
             }],
             rayon_km: Some(5),
             sujets: vec![],
+            points: vec![],
         };
         assert!(a.inclut(Some(Groupe::Famille), 1, Some(30.0)), "level 1 included in 2");
         assert!(!a.inclut(Some(Groupe::Famille), 3, Some(30.0)), "level 3 excluded");

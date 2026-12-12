@@ -343,6 +343,7 @@ pub fn decrire_confiance(c: &crate::Confiance) -> String {
         Lien::ConnuVia(nom) => format!("Connu·e via {}", nom.split(' ').next().unwrap_or(nom)),
         Lien::ViaSujet(s) => format!("Inconnu·e · via #{s}{parrains}"),
         Lien::ViaQuartier => format!("Voisin·e · via « Autour de moi »{parrains}"),
+        Lien::ViaPoint(t) => format!("Inconnu·e · via le point « {t} »{parrains}"),
         Lien::Inconnu => "Inconnu·e".into(),
     }
 }

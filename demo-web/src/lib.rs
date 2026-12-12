@@ -1363,6 +1363,7 @@ fn Publier(personne: usize, onglet: RwSignal<Onglet>) -> impl IntoView {
             cercles,
             rayon_km: (r > 0).then_some(r),
             sujets: liste,
+            points: vec![],
         }
     };
     let cercles_choisis = move || niveaux.iter().any(|n| n.get() > 0);

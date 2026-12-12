@@ -261,6 +261,7 @@ fn FilBureau(lecture: bool, saisie: Saisie) -> impl IntoView {
                 .unwrap_or_default(),
             rayon_km: (r > 0).then_some(r),
             sujets: vec![],
+            points: vec![],
         };
         let commande = Commande::Publier {
             texte: texte.get_untracked(),

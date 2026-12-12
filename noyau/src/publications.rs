@@ -223,6 +223,7 @@ impl Compte {
         } else {
             self.verifier_pas_bloque()?;
         }
+        self.verifier_publication_point(&audience)?;
         let brouillon = Brouillon {
             texte,
             media,
@@ -272,6 +273,7 @@ impl Compte {
             cercles: vec![],
             rayon_km: racine.contenu.audience.rayon_km,
             sujets: racine.contenu.audience.sujets.clone(),
+            points: racine.contenu.audience.points.clone(),
         };
         self.publier_genre(texte, None, false, audience, Genre::Reponse { discussion: id })
     }

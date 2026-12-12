@@ -16,6 +16,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::points::TypePoint;
 use crate::{maintenant_ms, Compte, Erreur, GenreAvance, Resultat};
 
 const REGLAGE: &str = "score";
@@ -157,6 +158,46 @@ impl Palier {
             Palier::GrandTilleul => 2,
             _ => 0,
         }
+    }
+
+    /// Tilo points of this kind allowed per rolling week (0 = not unlocked yet). A renewal
+    /// counts as one more. See `docs/design/points-tilo.md` §11.
+    pub fn quota_points_hebdo(self, genre: TypePoint) -> usize {
+        use Palier::*;
+        use TypePoint::*;
+        match (self, genre) {
+            (Sursis, _) => 0,
+            (Pousse, Annonce) => 3,
+            (JeuneTilleul, Annonce) => 5,
+            (Tilleul, Annonce) => 8,
+            (GrandTilleul, Annonce) => 12,
+            (_, Recherche) => crate::limites::RECHERCHES_SEMAINE,
+            (JeuneTilleul, Vitrine) | (JeuneTilleul, Lieu) => 1,
+            (Tilleul, Vitrine) | (Tilleul, Lieu) => 2,
+            (GrandTilleul, Vitrine) | (GrandTilleul, Lieu) => 3,
+            (Tilleul, Question) | (Tilleul, Article) => 1,
+            (GrandTilleul, Question) | (GrandTilleul, Article) => 2,
+            _ => 0,
+        }
+    }
+
+    /// Points that may be live at the same time.
+    pub fn points_actifs_max(self) -> usize {
+        match self {
+            Palier::Sursis => 0,
+            Palier::Pousse => 3,
+            Palier::JeuneTilleul => 6,
+            Palier::Tilleul => 12,
+            Palier::GrandTilleul => 20,
+        }
+    }
+
+    /// First tier that unlocks this kind of point.
+    pub fn deverrouille_point(genre: TypePoint) -> Palier {
+        Palier::TOUS
+            .into_iter()
+            .find(|p| p.quota_points_hebdo(genre) > 0)
+            .unwrap_or(Palier::GrandTilleul)
     }
 
     /// First tier that unlocks this advanced kind.

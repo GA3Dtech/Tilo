@@ -192,6 +192,7 @@ async fn main() -> Result<()> {
                 cercles,
                 rayon_km: rayon,
                 sujets,
+                points: vec![],
             };
             let post = compte.publier(&texte, octets.as_deref(), !non_relayable, audience)?;
             println!(

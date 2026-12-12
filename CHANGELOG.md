@@ -12,6 +12,23 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   lifetimes and renewals, size classes (sticker 450, A6 800, poster 1 200 characters); a point
   never carries an invitation (`inv1`/`inv2`) or a personal network address (IP literals,
   `a1.…`, tickets, `http://` are refused in mailbox hints, mirrors and text).
+- **Point quotas and tier gates** (`score.rs`, `points_compte.rs`): listings and lost / found
+  from Sprout (listings 3 / 5 / 8 / 12 a week by tier, lost / found 1), shop windows and open
+  places from Young linden, questions and article flyers from Linden; live points 3 / 6 / 12 /
+  20; renewals count in the quota. Receivers keep at most 12 points of one kind per author and
+  week and 30 live points per author, whatever tier is claimed.
+- **Points as channels**: `Canal::Point`, new audience field `Audience.points` (posts in a
+  point's channel), `Lien::ViaPoint`. The point's author may always post in it (shop windows:
+  3 posts a day, checked by receivers too); open places accept sponsored authors. Revisions
+  replace older ones (same kind and creation date), signed withdrawals (sold, found,
+  withdrawn) end a point everywhere; known points are stored in the account settings
+  (memory and SQLite), forgotten after expiry.
+- **Institution keys from `.well-known/tilo.json`** (`institution.rs`, network free): a key
+  listed (and not revoked) by a domain is "verified via <domain>" for 30 days. A verified
+  institution may open places and questions without waiting for a tier (own quotas: 10 a
+  week, 30 live).
+- **Incompatible wire change**: `Audience` gained `points`, so posts signed before this change
+  no longer decode (0.7 is already incompatible with 0.6).
 
 - **Sponsoring requires a contact met in person** (P0-1): a stranger's invitation used to be
   accepted, with +10 points.

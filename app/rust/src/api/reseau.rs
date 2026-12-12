@@ -354,6 +354,7 @@ fn audience(cercles: Vec<CercleVue>, rayon_km: Option<u16>, sujets: &[String]) -
         cercles: liste,
         rayon_km,
         sujets: sujets.iter().map(|s| noyau::normaliser_sujet(s)).collect(),
+        points: vec![],
     })
 }
 
@@ -496,6 +497,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
                 Lien::ConnuVia(nom) => ("via", Some(nom)),
                 Lien::ViaSujet(sujet) => ("sujet", Some(sujet)),
                 Lien::ViaQuartier => ("quartier", None),
+                Lien::ViaPoint(titre) => ("point", Some(titre)),
                 Lien::Inconnu => ("inconnu", None),
             };
             (code.to_string(), nom, conf.parrains)

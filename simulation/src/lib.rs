@@ -11,6 +11,7 @@
 mod avance;
 mod ordinateur;
 mod plus;
+mod points;
 pub mod scenario;
 
 pub use ordinateur::{Navigateur, ORDINATEUR};
@@ -1488,6 +1489,13 @@ impl Monde {
                                     pluriel(bilan.nouveaux, "post", "posts"),
                                     de(&self.prenom(auteur))
                                 ),
+                                Canal::Point(id) => format!(
+                                    "{} reçoit {} {} dans le point « {} ».",
+                                    self.prenom(lecteur),
+                                    pluriel(bilan.nouveaux, "post", "posts"),
+                                    de(&self.prenom(auteur)),
+                                    self.titre_point(lecteur, id)
+                                ),
                             };
                             self.noter(GenreEvenement::Sujet, texte);
                         }
@@ -1818,6 +1826,7 @@ fn formater_confiance(c: &noyau::Confiance) -> String {
         ),
         Lien::ViaSujet(s) => format!("Inconnu·e · via #{s}{parrains}"),
         Lien::ViaQuartier => format!("Voisin·e · via « Autour de moi »{parrains}"),
+        Lien::ViaPoint(t) => format!("Inconnu·e · via le point « {t} »{parrains}"),
         Lien::Inconnu => "Inconnu·e".into(),
     }
 }

@@ -1,0 +1,9 @@
+{
+  "tilo": 1,
+  "nom": "Commune de X",
+  "cles": [
+    { "cle": "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c", "role": "communication", "depuis": "2027-01-10" },
+    { "cle": "1111111111111111111111111111111111111111111111111111111111111111", "role": "voirie", "depuis": "2027-02-01" }
+  ],
+  "revoquees": []
+}
