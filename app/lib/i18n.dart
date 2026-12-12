@@ -1542,6 +1542,27 @@ const Map<String, List<String>> _traductions = {
     'The street is still empty: no showcase among your contacts or neighbours.',
     'La calle sigue vacía: ningún escaparate entre tus contactos o vecinos.'
   ],
+  'Photographier le code': [
+    'Fotografa il codice',
+    'Code fotografieren',
+    'Code fotografiere',
+    'Take a photo of the code',
+    'Fotografiar el código'
+  ],
+  'Choisir une capture d\'écran': [
+    'Scegli uno screenshot',
+    'Screenshot auswählen',
+    'Screenshot uswähle',
+    'Choose a screenshot',
+    'Elegir una captura de pantalla'
+  ],
+  'Aucun code Tilo trouvé sur la photo.': [
+    'Nessun codice Tilo trovato nella foto.',
+    'Kein Tilo-Code auf dem Foto gefunden.',
+    'Kei Tilo-Code uf em Foto gfunde.',
+    'No Tilo code found in the photo.',
+    'No se encontró ningún código Tilo en la foto.'
+  ],
   'Glissez pour remonter la rue.': [
     'Scorri per risalire la via.',
     'Wischen Sie, um die Gasse entlangzugehen.',

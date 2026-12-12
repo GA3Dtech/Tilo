@@ -34,6 +34,11 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // R8 shrinking/obfuscation broke the QR scanner in release builds (ML Kit / CameraX
+            // reached through reflection: "Attempt to invoke virtual method 'f21 qz0.a(x5)' on a
+            // null object reference"). The code size gain is not worth it for now.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

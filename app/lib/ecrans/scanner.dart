@@ -1,3 +1,4 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -43,12 +44,40 @@ class _ScannerCodeState extends State<ScannerCode> {
     }
   }
 
+  /// Fallback when the live camera does not start: take a photo with the phone's own camera
+  /// app (or pick a screenshot), and read the code in it.
+  Future<void> _photo(ImageSource source) async {
+    final messager = ScaffoldMessenger.of(context);
+    final image = await ImagePicker().pickImage(source: source);
+    if (image == null || !mounted) return;
+    try {
+      final capture = await _controleur
+          .analyzeImage(image.path, formats: const [BarcodeFormat.qrCode]);
+      for (final code in capture?.barcodes ?? const <Barcode>[]) {
+        final valeur = code.rawValue?.trim();
+        if (valeur != null && widget.prefixes.any(valeur.startsWith)) {
+          if (mounted) Navigator.of(context).pop(valeur);
+          return;
+        }
+      }
+      messager.showSnackBar(
+          SnackBar(content: Text(t('Aucun code Tilo trouvé sur la photo.'))));
+    } catch (e) {
+      messager.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.titre),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.photo_camera_outlined),
+            tooltip: t('Photographier le code'),
+            onPressed: () => _photo(ImageSource.camera),
+          ),
           IconButton(
             icon: const Icon(Icons.flashlight_on),
             tooltip: t('Lampe'),
@@ -75,13 +104,26 @@ class _ScannerCodeState extends State<ScannerCode> {
                     const Icon(Icons.no_photography, size: 48),
                     const SizedBox(height: 12),
                     Text(
-                      erreur.errorCode == MobileScannerErrorCode.permissionDenied
-                          ? t("La caméra n'est pas autorisée. Autorisez-la dans les réglages du téléphone, ou utilisez « Coller ».")
+                      erreur.errorCode ==
+                              MobileScannerErrorCode.permissionDenied
+                          ? t(
+                              "La caméra n'est pas autorisée. Autorisez-la dans les réglages du téléphone, ou utilisez « Coller ».")
                           : tf('La caméra ne démarre pas : {0}', [
                               erreur.errorDetails?.message ??
                                   erreur.errorCode.name
                             ]),
                       textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: Text(t('Photographier le code')),
+                      onPressed: () => _photo(ImageSource.camera),
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.image_outlined),
+                      label: Text(t('Choisir une capture d\'écran')),
+                      onPressed: () => _photo(ImageSource.gallery),
                     ),
                   ],
                 ),
