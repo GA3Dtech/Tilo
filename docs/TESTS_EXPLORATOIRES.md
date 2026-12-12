@@ -30,7 +30,7 @@ A good finding is turned into an automated test: a unit test in `noyau`, a scena
 - **The web demo** (`python3 -m http.server 8765 -d demo-web/dist`) to compare with the intended
   behaviour, and to explore the features the app does not have yet.
 - **The `noeud` command line** to play an extra person or a personal node from a PC:
-  `cargo run -p noeud -- --dossier /tmp/x creer|invitation|ajouter|publier|fil|servir|appairer|lier-noeud`.
+  `cargo run -p noeud -- --dossier /tmp/x creer|rencontrer|scanner|invitation|ajouter|publier|fil|servir|appairer|lier-noeud`.
 - **A personal node** on a Raspberry Pi: [NOEUD_PERSO.md](NOEUD_PERSO.md).
 - `adb logcat` while the phone is plugged in, to catch crashes.
 
@@ -53,6 +53,9 @@ Status: ☐ to do · ◐ in progress · ☑ done (link to the session notes).
 ### Meeting and contacts
 - ☐ Explore **adding each other face to face** (QR scan, paste, bad light, screen brightness,
   cracked screen, old phone) to discover when adding a contact fails or is confusing.
+- ☐ Explore **the signed meeting** (one scan online; two scans in airplane mode, then sync; a
+  code older than 10 minutes; one code shown to a table of 5; digits that do not match; a
+  screenshot of the code sent to someone far away) to discover when "met" is wrong or unclear.
 - ☐ Explore **groups and levels** with three contacts to discover surprises in who sees what.
 
 ### Synchronisation

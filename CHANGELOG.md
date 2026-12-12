@@ -35,7 +35,10 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
   is (name, 6-digit key fingerprint, sponsors you know, "known since", or "new to you") and the
   same 4 digits; after both confirm, both sign the meeting (`tilo/rencontre/1`). Without network,
   the scanner shows its signed half (`rdm1…`) for a second scan and receives the countersigned
-  meeting with the next sync (`Reponse::Contenu.rencontres`).
+  meeting with the next sync (`Reponse::Contenu.rencontres`). App: *Meet someone* in the
+  Network tab (my code with a 10-minute ring, or scan theirs), confirmation screen, contact cards
+  "met on …" / "online contact" / "to confirm" with *Confirm our meeting*; demo: digits shown
+  and a "no network" option; CLI: `noeud rencontrer` and `noeud scanner`.
 - **Sponsorships carry the meeting** (`tilo/parrainage/2`): `ContenuParrainage.rencontre` names
   the sponsor–sponsee `Rencontre`, which travels with the sponsorship; anyone rejects a
   sponsorship whose meeting is missing, between other keys, or later than the sponsorship.

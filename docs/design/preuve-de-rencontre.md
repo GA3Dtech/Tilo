@@ -1,7 +1,23 @@
 # Design: proof of meeting (P0-4) and what a QR code may contain (P1-4)
 
-Status: **awaiting the owner's validation**. Builds on P0-1/P0-2 (sponsor only a met contact,
-capped points) and P0-3 (`signer_avec_contexte`, versioned contexts).
+Status: **validated by the owner (2026-12-12, all recommendations) and implemented in 0.7**:
+core `noyau/src/rencontre.rs`, protocol `noeud/src/rencontre.rs` (`tilo/rencontre/0`), app
+`app/lib/ecrans/rencontre.dart`. Builds on P0-1/P0-2 (sponsor only a met contact, capped points)
+and P0-3 (`signer_avec_contexte`, versioned contexts).
+
+Implementation notes (where the code differs from or details the text below):
+- The `Parrainage` carries the whole `Rencontre` (not only its id), so that every receiver can
+  check it without asking anyone; the content still signs the id. The meeting may be dated up to
+  `ECART_HORLOGE_RENCONTRE_MS` after the sponsorship (two clocks).
+- `rencontre_en_vrai` stays stored: it marks contacts "met" before 0.7 (`Contact::a_confirmer`);
+  only `Contact::rencontre` counts (`rencontre_prouvee`). New contacts are online until a meeting
+  is signed.
+- The summary exchanged over Iroh is the other's sponsorships; the "known since" date is the
+  oldest meeting carried by a sponsorship from one of my met contacts.
+- Without network, the scanner adds the other as an online contact when it shows `rdm1`, so that
+  the next sync can bring back the countersigned meeting.
+- Not done: fuzz targets for the decoders (P2; a no-panic test on random bytes stands in), public
+  `pub1` QR codes (nothing public uses a QR code yet).
 
 ## Problem
 

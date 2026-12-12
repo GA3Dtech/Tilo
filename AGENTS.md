@@ -128,14 +128,17 @@ Setup from scratch: `bash installer_linux_mint.sh`.
 
 State (0.7, in progress): see `CHANGELOG.md`. The Flutter app has all the demo's screens, the
 linden identity and the drawn arcaded street; the QR scanner works in release builds (R8 was the
-cause) with a photo fallback. Security brief lots done: P0-1, P0-2, P0-3, P1-2, P1-5, P1-6 and
-most of P2 (see `docs/THREAT_MODEL.md`). Personal node works over the real network (to be tried on
-a real Pi). Next steps, roughly in order:
+cause) with a photo fallback. Security brief lots done: P0-1, P0-2, P0-3, P0-4 and P1-4 (proof of
+meeting: `noyau/src/rencontre.rs`, `tilo/rencontre/0`, meet screens in the app), P1-2, P1-5, P1-6
+and most of P2 (see `docs/THREAT_MODEL.md`). Personal node works over the real network (to be
+tried on a real Pi). Next steps, roughly in order:
 
 1. **Designs validated (2026-12-12)**: implement in this order:
-   `docs/design/preuve-de-rencontre.md` (P0-4, P1-4) → `docs/design/score-verifiable.md` (P0-5)
-   → `docs/design/jury.md` (P1-1) → `docs/design/points-tilo.md` (adoption, needs P0-3 and P0-4).
+   `docs/design/score-verifiable.md` (P0-5) → `docs/design/jury.md` (P1-1) →
+   `docs/design/points-tilo.md` (adoption). Proof of meeting (P0-4) is done; try the meet
+   screens on two real phones (one scan online, two scans in airplane mode).
    (Tilo points may proceed in parallel in their own module.)
+
 2. Try 0.7 on real phones and a real Pi (every device must be updated: 0.6 and 0.7 refuse each
    other); run the exploratory charters in `docs/TESTS_EXPLORATOIRES.md`.
 3. Adoption phase 1 field tests (`docs/ADOPTION.md`) once Tilo points exist.
