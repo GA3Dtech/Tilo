@@ -307,6 +307,7 @@ fn Commandes() -> impl IntoView {
                 <button on:click=move |_| avancer(7 * JOUR)>{t("+1 semaine")}</button>
                 <button class="discret" on:click=move |_| etat.reinitialiser(Monde::nouveau())>{t("Recommencer")}</button>
                 <ChoixLangue />
+                <ChoixTheme />
             </div>
         </div>
     }
@@ -332,6 +333,45 @@ fn ChoixLangue() -> impl IntoView {
                     .into_iter()
                     .map(|l| view! { <option value=l.code() selected=l == i18n::langue()>{l.nom_natif()}</option> })
                     .collect_view()}
+            </select>
+        </label>
+    }
+}
+
+/// Appearance: like the system, light or dark. Kept in this browser only (a convenience).
+#[component]
+fn ChoixTheme() -> impl IntoView {
+    const CLE: &str = "tilo-theme";
+    let stockage = || web_sys::window().and_then(|w| w.local_storage().ok().flatten());
+    let appliquer = |valeur: &str| {
+        if let Some(racine) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.document_element()) {
+            let _ = match valeur {
+                "light" | "dark" => racine.set_attribute("data-theme", valeur),
+                _ => racine.remove_attribute("data-theme"),
+            };
+        }
+    };
+    let initial = stockage().and_then(|s| s.get_item(CLE).ok().flatten()).unwrap_or_else(|| "system".into());
+    appliquer(&initial);
+    let choix = RwSignal::new(initial);
+    view! {
+        <label class="choix-langue">
+            <span class="sr">{t("Apparence")}</span>
+            <span aria-hidden="true">"◐"</span>
+            <select
+                on:change=move |ev| {
+                    let v = event_target_value(&ev);
+                    appliquer(&v);
+                    if let Some(s) = stockage() {
+                        let _ = s.set_item(CLE, &v);
+                    }
+                    choix.set(v);
+                }
+                prop:value=move || choix.get()
+            >
+                <option value="system">{t("Comme le système")}</option>
+                <option value="light">{t("Clair")}</option>
+                <option value="dark">{t("Sombre")}</option>
             </select>
         </label>
     }

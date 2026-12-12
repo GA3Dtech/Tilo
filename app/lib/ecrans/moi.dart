@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../i18n.dart';
+import '../theme.dart';
 import '../src/rust/api/reseau.dart';
 import 'journal.dart';
 import 'noeud_perso.dart';
@@ -102,6 +103,12 @@ class _MoiState extends State<Moi> {
               onChanged: _basculerPause,
             ),
             ListTile(
+              leading: Icon(iconeTheme(themeUi.value)),
+              title: Text(t('Apparence')),
+              subtitle: Text(nomTheme(themeUi.value)),
+              trailing: const BoutonTheme(),
+            ),
+            ListTile(
               leading: const Icon(Icons.translate),
               title: Text(t('Langue de l\'interface')),
               subtitle: Text(langueUi.value.nomNatif),
@@ -111,7 +118,8 @@ class _MoiState extends State<Moi> {
             ListTile(
               leading: const Icon(Icons.dns_outlined),
               title: Text(t('Nœud perso')),
-              subtitle: Text(t('Un appareil chez vous qui prend le relais quand le téléphone dort.')),
+              subtitle: Text(t(
+                  'Un appareil chez vous qui prend le relais quand le téléphone dort.')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => const NoeudPerso())),
@@ -119,7 +127,8 @@ class _MoiState extends State<Moi> {
             ListTile(
               leading: const Icon(Icons.receipt_long_outlined),
               title: Text(t('Journal de synchro')),
-              subtitle: Text(t('Pour les tests : ce que chaque synchro a fait.')),
+              subtitle:
+                  Text(t('Pour les tests : ce que chaque synchro a fait.')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => const Journal())),

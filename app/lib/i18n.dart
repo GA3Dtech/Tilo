@@ -1612,6 +1612,34 @@ const Map<String, List<String>> _traductions = {
     'Yes, it is the same',
     'Sí, es el mismo'
   ],
+  'Apparence': [
+    'Aspetto',
+    'Darstellung',
+    'Darstellig',
+    'Appearance',
+    'Apariencia'
+  ],
+  'Comme le téléphone': [
+    'Come il telefono',
+    'Wie das Telefon',
+    'Wie s Telefon',
+    'Like the phone',
+    'Como el teléfono'
+  ],
+  'Clair': [
+    'Chiaro',
+    'Hell',
+    'Hell',
+    'Light',
+    'Claro'
+  ],
+  'Sombre': [
+    'Scuro',
+    'Dunkel',
+    'Dunkel',
+    'Dark',
+    'Oscuro'
+  ],
   'Glissez pour remonter la rue.': [
     'Scorri per risalire la via.',
     'Wischen Sie, um die Gasse entlangzugehen.',

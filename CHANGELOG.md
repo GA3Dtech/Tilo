@@ -35,6 +35,9 @@ Security hardening before a public beta (brief: `docs/THREAT_MODEL.md`).
 - **Linked computer**: links with full rights last at most 7 days, read-only links 30 days.
 - `SECURITY.md` (private reporting), CI workflow (tests, WebAssembly build of the core,
   `cargo deny`, `cargo audit`).
+- **Light and dark mode** in the app (Me → Appearance, also on the welcome screen: like the
+  phone, light or dark; the drawn street turns to evening in dark mode) and in the web demo
+  (header picker, kept in the browser).
 - **Incompatible wire and storage change**: signatures from 0.6 no longer verify. The network
   protocols are bumped (`tilo/sync/1`, `tilo/noeud-perso/1`, `tilo/pilotage/1`,
   `tilo/liaison/1`) so 0.6 and 0.7 devices refuse each other cleanly. Testers: install the new

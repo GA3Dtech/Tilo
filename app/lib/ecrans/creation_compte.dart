@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../i18n.dart';
+import '../theme.dart';
 import '../src/rust/api/reseau.dart';
 import 'navigation.dart';
 import 'sauvegarde.dart';
@@ -155,20 +156,23 @@ class _CreationCompteState extends State<CreationCompte> {
           padding: const EdgeInsets.all(24),
           child: ListView(
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: DropdownButton<Langue>(
-                  value: langueUi.value,
-                  icon: const Icon(Icons.translate),
-                  underline: const SizedBox(),
-                  items: [
-                    for (final l in Langue.values)
-                      DropdownMenuItem(value: l, child: Text(l.nomNatif)),
-                  ],
-                  onChanged: (l) {
-                    if (l != null) choisirLangue(l);
-                  },
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  const BoutonTheme(),
+                  DropdownButton<Langue>(
+                    value: langueUi.value,
+                    icon: const Icon(Icons.translate),
+                    underline: const SizedBox(),
+                    items: [
+                      for (final l in Langue.values)
+                        DropdownMenuItem(value: l, child: Text(l.nomNatif)),
+                    ],
+                    onChanged: (l) {
+                      if (l != null) choisirLangue(l);
+                    },
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               // The arcaded street with the linden at its head: where Tilo lives.
