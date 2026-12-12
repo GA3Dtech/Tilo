@@ -19,15 +19,23 @@ use iroh::{Endpoint, EndpointAddr, SecretKey};
 
 use noyau::pilotage::{AppareilLie, ConfirmationLiaison};
 use noyau::synchro::{Demande, Reponse};
+use noyau::{Bilan, Collecte, Identite, Instantane};
 use noyau::{
     CleAuteur, ClientPilote, Commande, Compte, DemandeLiaison, Droits, OrdreSigne, ReponsePilote, StockageSqlite,
 };
+use serde::{Deserialize, Serialize};
 
 pub const ALPN: &[u8] = b"reseau-local/sync/0";
 /// Commands from a linked computer to the phone.
 pub const ALPN_PILOTAGE: &[u8] = b"tilo/pilotage/0";
 /// Link confirmation, from the phone to the computer.
 pub const ALPN_LIAISON: &[u8] = b"tilo/liaison/0";
+/// Phone ↔ personal node (same owner): pairing, then snapshot / collection exchanges.
+pub const ALPN_PERSO: &[u8] = b"tilo/noeud-perso/0";
+/// Prefix of the pairing code shown by a personal node.
+const PREFIXE_CODE_NOEUD: &str = "tilo-noeud1.";
+/// On a personal node: the network identifiers of the paired phones, one per line.
+const FICHIER_TELEPHONES: &str = "telephones";
 /// Maximum message size: a post with its GIF fits comfortably.
 const MESSAGE_MAX_OCTETS: usize = 1024 * 1024;
 use noyau::synchro::POSTS_PAR_REPONSE;
@@ -47,12 +55,18 @@ pub enum Mode {
 pub struct Noeud {
     pub compte: CompteParta,
     router: Router,
+    /// This device is someone's personal node (it has paired phones).
+    pub est_noeud_perso: bool,
+    /// My posts the personal node already holds (phone side), to send only the new ones.
+    deja_sur_le_noeud: Mutex<Vec<String>>,
 }
 
 impl Noeud {
     /// Starts the node and begins serving posts to contacts.
     pub async fn demarrer(compte: Compte, dossier: &Path, mode: Mode, port: Option<u16>) -> Result<Self> {
         let secret = cle_reseau(dossier)?;
+        // A personal node keeps the port it was paired on, so that its address stays valid.
+        let port = port.or_else(|| port_retenu(dossier));
         let mut constructeur = match mode {
             Mode::Internet => Endpoint::builder(presets::N0),
             Mode::Local => Endpoint::builder(presets::N0DisableRelay),
@@ -68,11 +82,21 @@ impl Noeud {
             moi_reseau: endpoint.id(),
         };
         let pilotage = ServicePilotage { compte: compte.clone() };
+        let perso = ServicePerso {
+            compte: compte.clone(),
+            dossier: dossier.to_path_buf(),
+        };
         let router = Router::builder(endpoint)
             .accept(ALPN, service)
             .accept(ALPN_PILOTAGE, pilotage)
+            .accept(ALPN_PERSO, perso)
             .spawn();
-        Ok(Noeud { compte, router })
+        Ok(Noeud {
+            compte,
+            router,
+            est_noeud_perso: !telephones_appaires(dossier).is_empty(),
+            deja_sur_le_noeud: Mutex::new(Vec::new()),
+        })
     }
 
     /// The phone has scanned the code shown by a computer: it links it, then
@@ -130,22 +154,137 @@ impl Noeud {
         Ok(verrou(&self.compte)?.invitation(Some(adresse))?)
     }
 
-    /// Fetches missing posts from all reachable contacts.
+    /// One sync round: exchange with my personal node (if I have one), then fetch
+    /// missing posts from all reachable contacts, on each of their devices.
     /// Returns the number of new posts.
     pub async fn synchroniser(&self) -> Result<usize> {
-        let contacts = verrou(&self.compte)?.contacts()?;
         let mut total = 0;
+        if !self.est_noeud_perso {
+            self.annoncer_mes_appareils()?;
+            if self.noeud_perso()?.is_some() {
+                match tokio::time::timeout(Duration::from_secs(20), self.echanger_avec_noeud()).await {
+                    Ok(Ok(bilan)) => total += bilan.nouveaux,
+                    Ok(Err(e)) => eprintln!("  personal node: {e:#}"),
+                    Err(_) => eprintln!("  personal node: timed out"),
+                }
+            }
+        }
+        let contacts = verrou(&self.compte)?.contacts()?;
         for contact in contacts {
-            let Some(adresse) = &contact.adresse_reseau else {
-                continue;
-            };
-            match tokio::time::timeout(Duration::from_secs(15), self.synchroniser_avec(contact.cle, adresse)).await {
-                Ok(Ok(n)) => total += n,
-                Ok(Err(e)) => eprintln!("  {} : {e:#}", contact.nom),
-                Err(_) => eprintln!("  {} : timed out", contact.nom),
+            let adresses = verrou(&self.compte)?.adresses_de(&contact.cle)?;
+            // All the contact's devices at once (phone, personal node): whichever is awake answers.
+            let essais = adresses.iter().map(|adresse| async move {
+                tokio::time::timeout(Duration::from_secs(15), self.synchroniser_avec(contact.cle, adresse)).await
+            });
+            let resultats = futures_util::future::join_all(essais).await;
+            if resultats.iter().any(|r| matches!(r, Ok(Ok(_)))) {
+                total += resultats
+                    .iter()
+                    .map(|r| match r {
+                        Ok(Ok(n)) => *n,
+                        _ => 0,
+                    })
+                    .sum::<usize>();
+            } else if let Some(r) = resultats.into_iter().next() {
+                match r {
+                    Ok(Err(e)) => eprintln!("  {} : {e:#}", contact.nom),
+                    Err(_) => eprintln!("  {} : timed out", contact.nom),
+                    Ok(Ok(_)) => {}
+                }
             }
         }
         Ok(total)
+    }
+
+    // --- Personal node, phone side ---
+
+    /// Address of my personal node, if I have paired one.
+    pub fn noeud_perso(&self) -> Result<Option<String>> {
+        Ok(verrou(&self.compte)?.noeud_perso()?)
+    }
+
+    /// Tells my contacts (through the signed device list) where to reach me:
+    /// this phone, then my personal node.
+    fn annoncer_mes_appareils(&self) -> Result<()> {
+        let Some(noeud) = self.noeud_perso()? else {
+            return Ok(());
+        };
+        let moi = self.adresse()?;
+        verrou(&self.compte)?.definir_mes_appareils(&[moi, noeud])?;
+        Ok(())
+    }
+
+    /// The phone has scanned the code shown by its personal node: it hands over its
+    /// identity and a full snapshot, over a connection authenticated by the code.
+    pub async fn appairer_noeud(&self, code: &str) -> Result<()> {
+        let code = CodeNoeud::decoder(code)?;
+        let adresse = decoder_adresse(&code.adresse)?;
+        if adresse.id == self.endpoint().id() {
+            bail!("this is this device's own code");
+        }
+        let message = {
+            let compte = verrou(&self.compte)?;
+            let identite = compte.identite();
+            MessagePerso::Appairage {
+                secret_code: code.secret,
+                cle: identite.secret(),
+                nom: identite.nom.clone(),
+                zone: identite.zone.clone(),
+                instantane: compte.instantane()?,
+            }
+        };
+        match self.envoyer_au_noeud(adresse, &message).await? {
+            ReponsePerso::Appaire => {}
+            ReponsePerso::Refus(raison) => bail!("the node refused: {raison}"),
+            ReponsePerso::Collecte { .. } => bail!("unexpected answer"),
+        }
+        verrou(&self.compte)?.definir_noeud_perso(Some(&code.adresse))?;
+        self.annoncer_mes_appareils()?;
+        Ok(())
+    }
+
+    /// Forgets my personal node (it keeps its copy until it is reset).
+    pub fn oublier_noeud(&self) -> Result<()> {
+        let mut compte = verrou(&self.compte)?;
+        compte.definir_noeud_perso(None)?;
+        let moi = self.adresse()?;
+        compte.definir_mes_appareils(&[moi])?;
+        Ok(())
+    }
+
+    /// Sends my snapshot to my node and integrates what it collected from my contacts.
+    pub async fn echanger_avec_noeud(&self) -> Result<Bilan> {
+        let adresse = self.noeud_perso()?.ok_or_else(|| anyhow!("no personal node"))?;
+        let adresse = decoder_adresse(&adresse)?;
+        let message = {
+            let compte = verrou(&self.compte)?;
+            let deja = self.deja_sur_le_noeud.lock().map_err(|_| anyhow!("lock"))?.clone();
+            MessagePerso::Echange {
+                connus: compte.fil_complet(usize::MAX)?.iter().map(|p| p.id()).collect(),
+                instantane: compte.instantane_sans(&deja)?,
+            }
+        };
+        match self.envoyer_au_noeud(adresse, &message).await? {
+            ReponsePerso::Collecte { collecte, mes_posts } => {
+                *self.deja_sur_le_noeud.lock().map_err(|_| anyhow!("lock"))? = mes_posts;
+                let mut compte = verrou(&self.compte)?;
+                let bilan = compte.integrer_collecte(collecte)?;
+                compte.purger()?;
+                Ok(bilan)
+            }
+            ReponsePerso::Refus(raison) => bail!("the node refused: {raison}"),
+            ReponsePerso::Appaire => bail!("unexpected answer"),
+        }
+    }
+
+    async fn envoyer_au_noeud(&self, adresse: EndpointAddr, message: &MessagePerso) -> Result<ReponsePerso> {
+        let connexion = self.endpoint().connect(adresse, ALPN_PERSO).await?;
+        let (mut envoi, mut reception) = connexion.open_bi().await?;
+        ecrire(&mut envoi, &postcard::to_stdvec(message)?).await?;
+        envoi.finish()?;
+        let reponse: ReponsePerso = postcard::from_bytes(&lire(&mut reception).await?)?;
+        connexion.close(0u32.into(), b"merci");
+        Ok(reponse)
     }
 
     async fn synchroniser_avec(&self, auteur: CleAuteur, adresse: &str) -> Result<usize> {
@@ -355,6 +494,226 @@ impl Ordinateur {
     pub async fn arreter(self) -> Result<()> {
         self.router.shutdown().await.map_err(|e| anyhow!("{e}"))?;
         Ok(())
+    }
+}
+
+// --- Personal node ---
+
+/// What the personal node shows (QR code, text) so that the phone can pair with it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct CodeNoeud {
+    adresse: String,
+    /// One-time secret: proves that the phone really scanned this screen.
+    secret: [u8; 32],
+}
+
+impl CodeNoeud {
+    fn encoder(&self) -> Result<String> {
+        Ok(format!(
+            "{PREFIXE_CODE_NOEUD}{}",
+            data_encoding::BASE64URL_NOPAD.encode(&postcard::to_stdvec(self)?)
+        ))
+    }
+
+    fn decoder(texte: &str) -> Result<Self> {
+        let corps = texte
+            .trim()
+            .strip_prefix(PREFIXE_CODE_NOEUD)
+            .ok_or_else(|| anyhow!("this is not a personal node code"))?;
+        Ok(postcard::from_bytes(
+            &data_encoding::BASE64URL_NOPAD.decode(corps.as_bytes())?,
+        )?)
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[allow(clippy::large_enum_variant)]
+enum MessagePerso {
+    /// First contact: my identity (secret key included) and everything I have.
+    Appairage {
+        secret_code: [u8; 32],
+        cle: [u8; 32],
+        nom: String,
+        zone: String,
+        instantane: Instantane,
+    },
+    /// Regular exchange: my latest state, and the posts I already have.
+    Echange {
+        connus: Vec<String>,
+        instantane: Instantane,
+    },
+}
+
+#[derive(Serialize, Deserialize)]
+enum ReponsePerso {
+    Appaire,
+    /// What the node fetched from my contacts, and the identifiers of my posts it holds.
+    Collecte {
+        collecte: Collecte,
+        mes_posts: Vec<String>,
+    },
+    Refus(String),
+}
+
+/// On a personal node: the UDP port it was paired on.
+const FICHIER_PORT: &str = "port";
+
+fn port_retenu(dossier: &Path) -> Option<u16> {
+    std::fs::read_to_string(dossier.join(FICHIER_PORT))
+        .ok()?
+        .trim()
+        .parse()
+        .ok()
+}
+
+fn telephones_appaires(dossier: &Path) -> Vec<iroh::EndpointId> {
+    std::fs::read_to_string(dossier.join(FICHIER_TELEPHONES))
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| l.trim().parse().ok())
+        .collect()
+}
+
+fn ajouter_telephone(dossier: &Path, id: iroh::EndpointId) -> Result<()> {
+    let mut ids = telephones_appaires(dossier);
+    if !ids.contains(&id) {
+        ids.push(id);
+    }
+    let texte: String = ids.iter().map(|i| format!("{i}\n")).collect();
+    std::fs::write(dossier.join(FICHIER_TELEPHONES), texte)?;
+    Ok(())
+}
+
+/// Serves the regular exchanges with the paired phones.
+#[derive(Clone)]
+struct ServicePerso {
+    compte: CompteParta,
+    dossier: PathBuf,
+}
+
+impl std::fmt::Debug for ServicePerso {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ServicePerso")
+    }
+}
+
+impl ProtocolHandler for ServicePerso {
+    async fn accept(&self, connexion: Connection) -> Result<(), AcceptError> {
+        let (mut envoi, mut reception) = connexion.accept_bi().await?;
+        let reponse = match self.traiter(&connexion, &mut reception).await {
+            Ok(r) => r,
+            Err(e) => ReponsePerso::Refus(e.to_string()),
+        };
+        let octets = postcard::to_stdvec(&reponse).map_err(AcceptError::from_err)?;
+        ecrire(&mut envoi, &octets)
+            .await
+            .map_err(|e| AcceptError::from_boxed(e.into()))?;
+        envoi.finish()?;
+        connexion.closed().await;
+        Ok(())
+    }
+}
+
+impl ServicePerso {
+    async fn traiter(&self, connexion: &Connection, reception: &mut RecvStream) -> Result<ReponsePerso> {
+        if !telephones_appaires(&self.dossier).contains(&connexion.remote_id()) {
+            bail!("this device is not paired with this node");
+        }
+        let MessagePerso::Echange { connus, instantane } = postcard::from_bytes(&lire(reception).await?)? else {
+            bail!("already paired");
+        };
+        let mut compte = verrou(&self.compte)?;
+        // Collect first, then apply: the snapshot never erases what was just collected.
+        let collecte = compte.collecte(&connus)?;
+        compte.appliquer_instantane(instantane)?;
+        let mes_posts = compte.mes_posts()?.iter().map(|p| p.id()).collect();
+        Ok(ReponsePerso::Collecte { collecte, mes_posts })
+    }
+}
+
+/// Waits for a phone to pair with this device, which becomes its personal node.
+/// `afficher` receives the code to show (QR code / text). Returns the account received.
+pub async fn attendre_appairage(
+    dossier: &Path,
+    mode: Mode,
+    port: Option<u16>,
+    afficher: impl FnOnce(&str),
+) -> Result<Compte> {
+    let mut constructeur = match mode {
+        Mode::Internet => Endpoint::builder(presets::N0),
+        Mode::Local => Endpoint::builder(presets::N0DisableRelay),
+    }
+    .secret_key(cle_reseau(dossier)?)
+    .alpns(vec![ALPN_PERSO.to_vec()]);
+    if let Some(port) = port {
+        constructeur = constructeur.bind_addr(format!("0.0.0.0:{port}"))?;
+    }
+    let endpoint = constructeur.bind().await?;
+    if port.is_none()
+        && let Some(socket) = endpoint.bound_sockets().into_iter().find(|s| s.is_ipv4())
+    {
+        std::fs::write(dossier.join(FICHIER_PORT), socket.port().to_string())?;
+    }
+    if matches!(mode, Mode::Internet) {
+        let _ = tokio::time::timeout(Duration::from_secs(10), endpoint.online()).await;
+    }
+    let mut adresse = endpoint.addr();
+    for socket in endpoint.bound_sockets() {
+        if !socket.ip().is_unspecified() {
+            adresse = adresse.with_ip_addr(socket);
+        }
+    }
+    let secret = SecretKey::generate().to_bytes();
+    afficher(
+        &CodeNoeud {
+            adresse: encoder_adresse(&adresse)?,
+            secret,
+        }
+        .encoder()?,
+    );
+    loop {
+        let Some(entrante) = endpoint.accept().await else {
+            bail!("endpoint closed");
+        };
+        let Ok(connexion) = entrante.await else { continue };
+        if connexion.alpn() != ALPN_PERSO {
+            continue;
+        }
+        let Ok((mut envoi, mut reception)) = connexion.accept_bi().await else {
+            continue;
+        };
+        let resultat: Result<Compte> = async {
+            let MessagePerso::Appairage {
+                secret_code,
+                cle,
+                nom,
+                zone,
+                instantane,
+            } = postcard::from_bytes(&lire(&mut reception).await?)?
+            else {
+                bail!("pairing expected");
+            };
+            if secret_code != secret {
+                bail!("wrong code");
+            }
+            let mut compte =
+                Compte::avec_identite(ouvrir_stockage(dossier)?, Identite::depuis_octets(&cle, nom, zone))?;
+            compte.appliquer_instantane(instantane)?;
+            ajouter_telephone(dossier, connexion.remote_id())?;
+            Ok(compte)
+        }
+        .await;
+        let reponse = match &resultat {
+            Ok(_) => ReponsePerso::Appaire,
+            Err(e) => ReponsePerso::Refus(e.to_string()),
+        };
+        ecrire(&mut envoi, &postcard::to_stdvec(&reponse)?).await?;
+        envoi.finish()?;
+        let _ = tokio::time::timeout(Duration::from_secs(2), connexion.closed()).await;
+        if let Ok(compte) = resultat {
+            endpoint.close().await;
+            return Ok(compte);
+        }
     }
 }
 

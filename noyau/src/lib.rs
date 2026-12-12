@@ -6,6 +6,7 @@
 //! (WebAssembly, without the `sqlite` feature).
 //! The real transport (Iroh) lives in the `noeud` crate, the simulation in `simulation`.
 
+pub mod appareils;
 pub mod canaux;
 pub mod compte;
 pub mod depot;
@@ -28,6 +29,7 @@ pub mod score;
 pub mod stockage;
 pub mod synchro;
 
+pub use appareils::{AppareilsSignes, Collecte, Instantane};
 pub use canaux::{Canal, Vitrine};
 pub use compte::{Bilan, Compte, Confiance, Lien};
 pub use depot::{Contact, Depot, Liste, Statut, StockageMemoire};

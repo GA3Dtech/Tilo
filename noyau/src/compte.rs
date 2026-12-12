@@ -662,7 +662,7 @@ impl Compte {
     /// Integrates the response from the device that serves `auteur`. Everything is verified.
     /// What the manifest no longer mentions is erased; my relays follow.
     pub fn integrer(&mut self, auteur: CleAuteur, reponse: Reponse) -> Resultat<Bilan> {
-        let (manifeste, posts, parrainages, messages, position, bulletins) = match reponse {
+        let (manifeste, posts, parrainages, messages, position, bulletins, appareils) = match reponse {
             Reponse::Contenu {
                 manifeste,
                 posts,
@@ -670,7 +670,8 @@ impl Compte {
                 messages,
                 position,
                 bulletins,
-            } => (manifeste, posts, parrainages, messages, position, bulletins),
+                appareils,
+            } => (manifeste, posts, parrainages, messages, position, bulletins, appareils),
             Reponse::Refus(raison) => return Err(Erreur::Refus(raison)),
         };
         let Some(mut contact) = self.depot.contact(&auteur)? else {
@@ -699,6 +700,7 @@ impl Compte {
         self.depot.enregistrer_contact(&contact)?;
         let bilan_messages = self.recevoir_messages(&auteur, messages)?;
         self.recevoir_position(&auteur, position)?;
+        self.recevoir_appareils(&auteur, appareils)?;
 
         let mut bilan = Bilan {
             messages: bilan_messages,
@@ -777,62 +779,6 @@ impl Compte {
 
     // --- Same-owner devices and hosting ---
 
-    /// Makes this device (the personal node) a faithful copy of my phone:
-    /// contacts, settings, lists, statuses and posts. Returns the number of posts added.
-    pub fn repliquer_depuis(&mut self, telephone: &Compte) -> Resultat<usize> {
-        if telephone.cle() != self.cle() {
-            return Err(Erreur::Refus("cet appareil appartient à quelqu'un d'autre".into()));
-        }
-        for contact in self.contacts()? {
-            if telephone.contact(&contact.cle)?.is_none() {
-                self.depot.retirer_contact(&contact.cle)?;
-            }
-        }
-        for contact in telephone.contacts()? {
-            self.depot.enregistrer_contact(&contact)?;
-        }
-        for parrainage in telephone.parrainages_recus()? {
-            self.depot.ajouter_parrainage_recu(&parrainage)?;
-        }
-        for liste in [Liste::Masques, Liste::Restreints] {
-            let voulus = telephone.liste(liste)?;
-            for cle in self.liste(liste)? {
-                if !voulus.contains(&cle) {
-                    self.depot.modifier_liste(liste, &cle, false)?;
-                }
-            }
-            for cle in voulus {
-                self.depot.modifier_liste(liste, &cle, true)?;
-            }
-        }
-        for (cle, _) in self.depot.reglages("")? {
-            if telephone.depot.reglage(&cle)?.is_none() {
-                self.depot.definir_reglage(&cle, None)?;
-            }
-        }
-        for (cle, valeur) in telephone.depot.reglages("")? {
-            self.depot.definir_reglage(&cle, Some(&valeur))?;
-        }
-        let moi = self.cle();
-        let a_garder: Vec<String> = telephone.mes_posts()?.iter().map(|p| p.id()).collect();
-        for post in self.mes_posts()? {
-            if !a_garder.contains(&post.id()) {
-                self.depot.supprimer_post(&post.id())?;
-                self.depot.definir_statut(&post.id(), None)?;
-            }
-        }
-        let mut ajoutes = 0;
-        for post in telephone.mes_posts()? {
-            let id = post.id();
-            if self.depot.inserer_post(&post)? {
-                ajoutes += 1;
-            }
-            self.depot.definir_statut(&id, telephone.statut(&id)?)?;
-            self.depot.avancer_curseur(&moi, post.contenu.sequence)?;
-        }
-        Ok(ajoutes)
-    }
-
     /// Working copy to entrust to a community relay for `duree_ms`,
     /// with an already-signed manifest for each contact.
     pub fn preparer_hebergement(&self, duree_ms: u64) -> Resultat<Hebergement> {
@@ -898,6 +844,10 @@ impl Source for Compte {
 
     fn bulletins_pour(&self, demandeur: &CleAuteur) -> Resultat<Vec<crate::Bulletin>> {
         Compte::bulletins_pour(self, demandeur)
+    }
+
+    fn appareils(&self) -> Resultat<Option<crate::AppareilsSignes>> {
+        self.mes_appareils()
     }
 }
 

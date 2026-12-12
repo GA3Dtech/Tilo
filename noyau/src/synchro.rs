@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use ed25519_dalek::Signature;
 use serde::{Deserialize, Serialize};
 
+use crate::appareils::AppareilsSignes;
 use crate::limites::PERSISTANCE_DEPART_MS;
 use crate::{
     maintenant_ms, Bulletin, CleAuteur, Erreur, Manifeste, MessageDirect, Parrainage, Position, Post, Resultat,
@@ -52,6 +53,8 @@ pub enum Reponse {
         /// Votation ballots: the requester's own votations' ballots I hold, and the
         /// ballots of my votations it can see.
         bulletins: Vec<Bulletin>,
+        /// The author's signed device list (phone, personal node): where to reach them.
+        appareils: Option<AppareilsSignes>,
     },
     Refus(String),
 }
@@ -94,6 +97,10 @@ pub trait Source {
     /// Votation ballots for this requester (none by default).
     fn bulletins_pour(&self, _demandeur: &CleAuteur) -> Resultat<Vec<Bulletin>> {
         Ok(vec![])
+    }
+    /// The owner's signed device list (none by default).
+    fn appareils(&self) -> Resultat<Option<AppareilsSignes>> {
+        Ok(None)
     }
 }
 
@@ -156,6 +163,7 @@ fn repondre_ou_erreur(
         messages,
         position,
         bulletins,
+        appareils: if muet { None } else { source.appareils()? },
     })
 }
 
