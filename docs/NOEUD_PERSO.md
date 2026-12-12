@@ -30,7 +30,7 @@ contacts ──(normal sync)──────────▶ phone or node, whi
 - The phone publishes a **signed list of its devices** (phone + node). Contacts receive it with
   the normal sync and from then on try both devices; whichever answers first wins.
 
-Protocol: ALPN `tilo/noeud-perso/1`; core logic in `noyau/src/appareils.rs`, network in
+Protocol: ALPN `tilo/noeud-perso/2`; core logic in `noyau/src/appareils.rs`, network in
 `noeud/src/lib.rs`, end-to-end test in `noeud/tests/noeud_perso.rs`.
 
 ## What you need

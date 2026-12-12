@@ -20,9 +20,11 @@ use crate::depot::{Contact, Liste, Statut};
 use crate::synchro::Reponse;
 use crate::{maintenant_ms, CleAuteur, Compte, Erreur, MessageDirect, Parrainage, Post, Resultat};
 
-/// Settings that hold data received from others (messages, ballots): merged, never overwritten,
-/// so the node does not lose what it fetched while the phone was asleep.
-const PREFIXES_FUSION: [&str; 2] = ["dm:", "bulletins:"];
+/// Settings that hold data received from others (messages, ballots, evidence bundles, jury
+/// decisions, observed activity): merged, never overwritten, so the node does not lose what it
+/// fetched while the phone was asleep. (Bundles, decisions and activity: the phone's copy wins
+/// when both hold one.)
+const PREFIXES_FUSION: [&str; 6] = ["dm:", "bulletins:", "attest:", "decision:", "contestation:", "activite:"];
 /// My signed device list.
 const REGLAGE_MES_APPAREILS: &str = "mes_appareils";
 /// On the phone: my personal node's network address.
@@ -224,6 +226,8 @@ impl Compte {
             .into_iter()
             .flat_map(|(_, b)| postcard::from_bytes::<Vec<crate::Bulletin>>(&b).unwrap_or_default())
             .collect();
+        // Jury decisions the node received travel to the phone with the first response.
+        let (mut decisions, mut contestations) = self.decisions_a_transmettre(&[])?;
         for contact in self.contacts()? {
             let Some(manifeste) = self.depot.manifeste(&contact.cle)? else {
                 continue;
@@ -261,6 +265,12 @@ impl Compte {
                     appareils: self.appareils_de(&contact.cle)?,
                     resultats: self.resultats_recus_de(&contact.cle)?,
                     rencontres: contact.rencontre.clone().into_iter().collect(),
+                    attestations: self.attestations_de(&contact.cle)?.map(|(a, _)| a),
+                    attestations_tiers: vec![],
+                    decisions: std::mem::take(&mut decisions),
+                    contestations: std::mem::take(&mut contestations),
+                    courrier: vec![],
+                    refus: vec![],
                 },
             ));
         }
@@ -277,6 +287,8 @@ impl Compte {
                 total.rejetes += b.rejetes;
                 total.messages += b.messages;
                 total.bulletins += b.bulletins;
+                total.rejetes_palier += b.rejetes_palier;
+                total.decisions += b.decisions;
             }
         }
         Ok(total)

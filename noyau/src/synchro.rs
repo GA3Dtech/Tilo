@@ -16,6 +16,9 @@ use ed25519_dalek::Signature;
 use serde::{Deserialize, Serialize};
 
 use crate::appareils::AppareilsSignes;
+use crate::attestations::Attestations;
+use crate::courrier::Courrier;
+use crate::jury::{Contestation, Decision};
 use crate::limites::PERSISTANCE_DEPART_MS;
 use crate::{
     maintenant_ms, Bulletin, CleAuteur, Erreur, Manifeste, MessageDirect, Parrainage, Position, Post, Resultat,
@@ -37,6 +40,17 @@ pub struct Demande {
     pub connus: Vec<String>,
     /// Timestamp of the last direct message received from this author.
     pub messages_depuis: u64,
+    /// Hash of the author's evidence bundle I hold (zero if none): resent only if it changed.
+    pub attestations_connues: [u8; 32],
+    /// Bundles I would like from the author's device: people around the author (2 hops),
+    /// to see the graph a jury is drawn from (≤ `ATTESTATIONS_DEMANDEES_MAX`).
+    pub attestations_de: Vec<CleAuteur>,
+    /// Short ids of the jury decisions I already hold.
+    pub decisions_connues: Vec<[u8; 8]>,
+    /// Ids of this author's posts I refused for tier or quota reasons: not resent for a day.
+    pub refuses: Vec<String>,
+    /// Ids of the sealed envelopes I received recently: not resent.
+    pub courrier_recu: Vec<[u8; 16]>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -60,6 +74,20 @@ pub enum Reponse {
         /// The meeting signed by the author and the requester, if any: completes the
         /// requester's half after a two-scan meeting without network.
         rencontres: Vec<crate::Rencontre>,
+        /// The author's evidence bundle, if the requester's copy is outdated (P0-5).
+        attestations: Option<Attestations>,
+        /// Bundles of other people: root authors of relayed advanced publications, and the
+        /// ones asked in `attestations_de`.
+        attestations_tiers: Vec<Attestations>,
+        /// Jury decisions about the author and the author's contacts (P1-1).
+        decisions: Vec<Decision>,
+        /// Signed contestations of those decisions by the authors concerned.
+        contestations: Vec<Contestation>,
+        /// Sealed envelopes whose next hop is the requester.
+        courrier: Vec<Courrier>,
+        /// Ids of the requester's posts the author refused for tier or quota reasons
+        /// (feedback: "not accepted by N contacts").
+        refus: Vec<String>,
     },
     Refus(String),
 }
@@ -117,6 +145,27 @@ pub trait Source {
     fn appareils(&self) -> Resultat<Option<AppareilsSignes>> {
         Ok(None)
     }
+    /// The owner's evidence bundle (none by default: the owner may omit it, which only lowers
+    /// their own tier).
+    fn attestations(&self) -> Resultat<Option<Attestations>> {
+        Ok(None)
+    }
+    /// Bundles held for other people: the roots of these posts, and the keys asked.
+    fn attestations_tiers(&self, _posts: &[Post], _demandees: &[CleAuteur]) -> Resultat<Vec<Attestations>> {
+        Ok(vec![])
+    }
+    /// Jury decisions (and contestations) the requester does not hold yet.
+    fn decisions_pour(&self, _connues: &[[u8; 8]]) -> Resultat<(Vec<Decision>, Vec<Contestation>)> {
+        Ok((vec![], vec![]))
+    }
+    /// Sealed envelopes whose next hop is the requester.
+    fn courrier_pour(&self, _demandeur: &CleAuteur, _recus: &[[u8; 16]]) -> Resultat<Vec<Courrier>> {
+        Ok(vec![])
+    }
+    /// The requester's posts I refused for tier or quota reasons.
+    fn refus_pour(&self, _demandeur: &CleAuteur) -> Resultat<Vec<String>> {
+        Ok(vec![])
+    }
 }
 
 /// Answers a request, whatever the transport.
@@ -155,7 +204,7 @@ fn repondre_ou_erreur(
         if posts.len() >= POSTS_PAR_REPONSE {
             break;
         }
-        if !demande.connus.contains(&id) {
+        if !demande.connus.contains(&id) && !demande.refuses.contains(&id) {
             if let Some(post) = source.post(&id)? {
                 posts.push(post);
             }
@@ -171,9 +220,10 @@ fn repondre_ou_erreur(
             source.bulletins_pour(&demande.demandeur)?,
         )
     };
+    // Decisions travel even to a muted requester: a decision must not be silenced.
+    let (decisions, contestations) = source.decisions_pour(&demande.decisions_connues)?;
     Ok(Reponse::Contenu {
         manifeste,
-        posts,
         parrainages,
         messages,
         position,
@@ -181,6 +231,29 @@ fn repondre_ou_erreur(
         appareils: if muet { None } else { source.appareils()? },
         resultats: if muet { vec![] } else { source.resultats_pour(&demande.demandeur)? },
         rencontres: if muet { vec![] } else { source.rencontres_pour(&demande.demandeur)? },
+        attestations: if muet {
+            None
+        } else {
+            source
+                .attestations()?
+                .filter(|a| a.empreinte() != demande.attestations_connues)
+        },
+        attestations_tiers: if muet {
+            vec![]
+        } else {
+            let demandees: Vec<CleAuteur> = demande
+                .attestations_de
+                .iter()
+                .take(crate::limites::ATTESTATIONS_DEMANDEES_MAX)
+                .copied()
+                .collect();
+            source.attestations_tiers(&posts, &demandees)?
+        },
+        decisions,
+        contestations,
+        courrier: source.courrier_pour(&demande.demandeur, &demande.courrier_recu)?,
+        refus: source.refus_pour(&demande.demandeur)?,
+        posts,
     })
 }
 

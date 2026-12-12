@@ -633,6 +633,9 @@ pub struct PublicationSujet {
     pub parrainages: Vec<crate::Parrainage>,
     /// The author put it in their showcase (visible in the central street).
     pub vitrine: bool,
+    /// The author's evidence bundle, so a stranger can check the tier of an advanced
+    /// publication (P0-5). Carried with the first publication of a batch only.
+    pub attestations: Option<crate::Attestations>,
 }
 
 #[cfg(test)]

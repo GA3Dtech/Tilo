@@ -21,6 +21,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 data-encoding = "2"
 thiserror = "1"
 chacha20poly1305 = "0.10"
+curve25519-dalek = "4"
 argon2 = "0.5"
 # Raw deflate for Tilo point codes (pure Rust, compiles to WebAssembly).
 miniz_oxide = "0.8"

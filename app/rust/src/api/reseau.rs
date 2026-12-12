@@ -122,6 +122,9 @@ pub struct PostVue {
     pub reponses: Vec<ReponseVue>,
     /// Ballot and count of a votation.
     pub votation: Option<VotationVue>,
+    /// For my advanced publications: contacts that told me they did not accept it (their
+    /// view of my tier or quota, P0-5).
+    pub refus: u32,
 }
 
 /// A reply in a discussion.
@@ -738,7 +741,7 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
         suspendu: statut.is_some_and(|s| !s.visible()),
         etat: match statut {
             Some(Statut::Suspendu) => Some("Suspendu : invisible pour les autres".into()),
-            Some(Statut::Moderation) => Some("Signalé : en examen par vos parrains".into()),
+            Some(Statut::Moderation) => Some("Un jury demande une modification : invisible pour les autres".into()),
             _ => None,
         },
         langue: post.langue().map(|l| l.code().to_string()),
@@ -777,6 +780,11 @@ fn vue(post: &Post, compte: &Compte) -> PostVue {
             mon_choix: r.mon_choix,
             mon_bulletin_omis: r.mon_bulletin_omis,
         }),
+        refus: if post.contenu.auteur == compte.cle() {
+            compte.refus_de(&post.id()).unwrap_or(0) as u32
+        } else {
+            0
+        },
     }
 }
 
@@ -1405,6 +1413,152 @@ pub fn journal_synchro() -> Result<Vec<EntreeJournalVue>> {
                 horodatage: e.horodatage,
                 ok: e.ok,
                 texte: e.texte,
+            })
+            .collect())
+    })
+}
+
+// --- 0.7: random jury (security brief P1-1) ---
+
+/// A case I was drawn to judge. The reporter is never shown.
+pub struct DossierVue {
+    /// Case id (hex).
+    pub id: String,
+    pub auteur: String,
+    pub texte: String,
+    pub titre: Option<String>,
+    /// Reason code: "haine", "harcelement", "arnaque", "fausse_information", "violence", "autre".
+    pub motif: String,
+    pub precision: String,
+    /// 5, or 3 when few independent people live around the author.
+    pub taille: u32,
+    pub ouvert_le_ms: i64,
+    /// My verdict if I already gave one: "maintenir", "retirer" or "modifier".
+    pub mon_choix: Option<String>,
+}
+
+/// A jury decision about one of my posts.
+pub struct DecisionVue {
+    pub id: String,
+    pub texte: String,
+    /// "maintenir", "retirer" or "modifier".
+    pub issue: String,
+    /// What the jury asks me to change (for "modifier").
+    pub modification: Option<String>,
+    pub date_ms: i64,
+    pub jures: u32,
+    /// A valid contestation voids it.
+    pub contestee: bool,
+}
+
+fn code_motif(m: noyau::Motif) -> &'static str {
+    use noyau::Motif::*;
+    match m {
+        Haine => "haine",
+        Harcelement => "harcelement",
+        Arnaque => "arnaque",
+        FausseInformation => "fausse_information",
+        Violence => "violence",
+        Autre => "autre",
+    }
+}
+
+fn motif_de(code: &str) -> Result<noyau::Motif> {
+    noyau::Motif::TOUS
+        .into_iter()
+        .find(|m| code_motif(*m) == code)
+        .ok_or_else(|| anyhow!("motif inconnu"))
+}
+
+fn code_choix(c: &noyau::Choix) -> (&'static str, Option<String>) {
+    match c {
+        noyau::Choix::Maintenir => ("maintenir", None),
+        noyau::Choix::Retirer => ("retirer", None),
+        noyau::Choix::Modifier(t) => ("modifier", Some(t.clone())),
+    }
+}
+
+fn id_dossier(hex: &str) -> Result<[u8; 32]> {
+    data_encoding::HEXLOWER
+        .decode(hex.as_bytes())
+        .ok()
+        .and_then(|v| v.try_into().ok())
+        .ok_or_else(|| anyhow!("dossier invalide"))
+}
+
+/// Reason codes, in display order.
+pub fn motifs_signalement() -> Vec<String> {
+    noyau::Motif::TOUS.into_iter().map(|m| code_motif(m).to_string()).collect()
+}
+
+/// Reports a post: it disappears for me at once, and if enough independent people live
+/// around its author, a jury is drawn and convened by sealed mail. Returns `jury:N` (N the
+/// jury size), `pas_de_jury`, `deja_en_cours` or `deja_juge`.
+pub fn signaler(id: String, motif: String, precision: String) -> Result<String> {
+    let motif = motif_de(&motif)?;
+    avec_noeud(|n| {
+        let mut compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        Ok(match compte.signaler(&id, motif, &precision)? {
+            noyau::IssueSignalement::JuryConvoque { taille } => format!("jury:{taille}"),
+            noyau::IssueSignalement::PasDeJury => "pas_de_jury".into(),
+            noyau::IssueSignalement::DejaEnCours => "deja_en_cours".into(),
+            noyau::IssueSignalement::DejaJuge(_) => "deja_juge".into(),
+        })
+    })
+}
+
+/// The cases I was drawn to judge, still open.
+pub fn dossiers_a_juger() -> Result<Vec<DossierVue>> {
+    avec_noeud(|n| {
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        Ok(compte
+            .dossiers_a_juger()?
+            .into_iter()
+            .map(|d| DossierVue {
+                id: data_encoding::HEXLOWER.encode(&d.dossier),
+                auteur: d.post.contenu.nom_auteur.clone(),
+                texte: d.post.contenu.texte.clone(),
+                titre: d.post.contenu.genre.titre().map(str::to_string),
+                motif: code_motif(d.motif).into(),
+                precision: d.precision,
+                taille: d.taille as u32,
+                ouvert_le_ms: d.ouvert_le as i64,
+                mon_choix: d.mon_choix.map(|c| code_choix(&c).0.to_string()),
+            })
+            .collect())
+    })
+}
+
+/// My verdict on a case: "maintenir", "retirer" or "modifier" (with what to change).
+pub fn juger(dossier: String, choix: String, modification: Option<String>) -> Result<()> {
+    let id = id_dossier(&dossier)?;
+    let choix = match choix.as_str() {
+        "maintenir" => noyau::Choix::Maintenir,
+        "retirer" => noyau::Choix::Retirer,
+        "modifier" => noyau::Choix::Modifier(modification.unwrap_or_default()),
+        _ => return Err(anyhow!("choix inconnu")),
+    };
+    avec_noeud(|n| Ok(n.compte.lock().map_err(|_| anyhow!("verrou"))?.juger(&id, choix)?))
+}
+
+/// Jury decisions about my posts, most recent first.
+pub fn decisions_sur_mes_posts() -> Result<Vec<DecisionVue>> {
+    avec_noeud(|n| {
+        let compte = n.compte.lock().map_err(|_| anyhow!("verrou"))?;
+        Ok(compte
+            .decisions_sur_moi()?
+            .into_iter()
+            .map(|(d, contestee)| {
+                let (issue, modification) = code_choix(&d.issue);
+                DecisionVue {
+                    id: data_encoding::HEXLOWER.encode(&d.id()),
+                    texte: d.dossier.post.contenu.texte.clone(),
+                    issue: issue.into(),
+                    modification,
+                    date_ms: d.date() as i64,
+                    jures: d.dossier.jury.len() as u32,
+                    contestee,
+                }
             })
             .collect())
     })

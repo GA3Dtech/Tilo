@@ -5,16 +5,19 @@
 //! community relay. On each turn, every online phone asks for the news from
 //! its contacts, then from the topics it follows.
 //!
-//! Moderation: in the simulation, reports and votes go through the world; in the
-//! real app, they will travel signed through sync, like posts.
+//! Moderation: the real core jury (`noyau::greffe`): a report hides the post for the
+//! reporter, a jury drawn around the author receives the case by sealed mail over the normal
+//! sync, and the decision travels back the same way.
 
 mod avance;
+mod jury;
 mod ordinateur;
 mod plus;
 mod points;
 pub use points::{lien_texte, Affiche, VuePoint};
 pub mod scenario;
 
+pub use jury::{VueDecision, VueDossier, VueSignalement};
 pub use ordinateur::{Navigateur, ORDINATEUR};
 pub use plus::*;
 
@@ -111,40 +114,6 @@ pub struct Evenement {
     pub texte: String,
 }
 
-// --- Moderation ---
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Vote {
-    Maintenir,
-    Retirer,
-    Modifier(String),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum EtatDossier {
-    /// The post is suspended everywhere; the sponsors vote.
-    EnExamen,
-    Maintenu,
-    Retire,
-    /// The post stays suspended until the author edits it.
-    ModificationDemandee(String),
-    Modifie,
-}
-
-#[derive(Clone, Debug)]
-pub struct Dossier {
-    pub numero: usize,
-    /// Current identifier of the post (changes if the author edits it).
-    pub post_id: String,
-    pub auteur: usize,
-    pub texte: String,
-    pub motif: String,
-    pub signaleurs: Vec<usize>,
-    pub parrains: Vec<usize>,
-    pub votes: Vec<(usize, Vote)>,
-    pub etat: EtatDossier,
-}
-
 /// What the interface shows for a post.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VuePost {
@@ -173,8 +142,8 @@ pub struct VuePost {
     pub en_moderation: bool,
     pub peut_relayer: bool,
     pub raison_pas_relais: Option<String>,
+    /// A jury judged it acceptable.
     pub juge_acceptable: bool,
-    pub signale_par_proche: bool,
     pub expire_dans: Option<u64>,
     pub poids: usize,
     /// Language announced by the author (of the original, for a relay).
@@ -222,19 +191,6 @@ pub struct VueContact {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct VueDossier {
-    pub numero: usize,
-    pub auteur: String,
-    pub texte: String,
-    pub motif: String,
-    pub signaleurs: Vec<String>,
-    pub votes: usize,
-    pub parrains: usize,
-    pub etat: EtatDossier,
-    pub a_vote: bool,
-}
-
-#[derive(Clone, Debug, PartialEq)]
 pub struct Publication {
     pub poids_fichier: Option<usize>,
     pub poids_post: usize,
@@ -248,9 +204,8 @@ pub struct Monde {
     pub appareils: Vec<Appareil>,
     pub transferts: Vec<Transfert>,
     pub journal: Vec<Evenement>,
-    pub dossiers: Vec<Dossier>,
-    /// Repeat reports of a post already judged acceptable: (original post, person).
-    pub avertissements: BTreeSet<(String, usize)>,
+    /// Jury decisions already announced in the journal.
+    pub decisions_annoncees: BTreeSet<[u8; 32]>,
     /// Pending online contact proposals: (from, to).
     pub propositions: Vec<(usize, usize)>,
     /// Sample photo already slimmed down (provided by the web demo): (original size, media).
@@ -292,8 +247,7 @@ impl Monde {
             appareils: vec![],
             transferts: vec![],
             journal: vec![],
-            dossiers: vec![],
-            avertissements: BTreeSet::new(),
+            decisions_annoncees: BTreeSet::new(),
             propositions: vec![],
             photo_exemple: None,
             sauvegardes: vec![],
@@ -718,12 +672,6 @@ impl Monde {
         self.appliquer_heure();
         self.verifier_actif(personne)?;
         let post = self.trouver(personne, id)?;
-        let racine_id = post.racine().id();
-        if self.avertissement_proche(personne, &racine_id) {
-            return Err(Erreur::Refus(
-                "un de vos proches a signalé ce post : vous ne pouvez pas le relayer".into(),
-            ));
-        }
         let relais = self.compte_mut(personne).relayer(&post, commentaire)?;
         let nom = self.prenom(personne);
         let auteur = post
@@ -752,28 +700,14 @@ impl Monde {
         Ok(())
     }
 
-    /// Edits one of my posts. If my sponsors had asked for an edit, the post comes back.
+    /// Edits one of my posts. If a jury had asked for an edit, the post comes back.
     pub fn modifier(&mut self, personne: usize, id: &str, texte: &str) -> Resultat<()> {
         self.appliquer_heure();
-        let nouveau = self.compte_mut(personne).modifier(id, texte, None)?;
-        let nouvel_id = nouveau.id();
-        let mut revient = false;
-        for d in self.dossiers.iter_mut() {
-            if d.post_id == id {
-                d.post_id = nouvel_id.clone();
-                d.texte = texte.to_string();
-                if matches!(d.etat, EtatDossier::ModificationDemandee(_)) {
-                    d.etat = EtatDossier::Modifie;
-                    revient = true;
-                }
-            }
-        }
-        if revient {
-            self.compte_mut(personne).moderation(&nouvel_id, false)?;
-        }
+        let revient = self.compte(personne).statut(id)? == Some(Statut::Moderation);
+        self.compte_mut(personne).modifier(id, texte, None)?;
         let nom = self.prenom(personne);
         let suite = if revient {
-            " Ses parrains l'avaient demandé : le post est de nouveau visible."
+            " Un jury l'avait demandé : la nouvelle version est de nouveau visible."
         } else {
             " Toutes les copies et les relais se mettent à jour."
         };
@@ -942,246 +876,6 @@ impl Monde {
         Ok(())
     }
 
-    // --- Moderation ---
-
-    fn avertissement_proche(&self, personne: usize, racine: &str) -> bool {
-        self.avertissements
-            .iter()
-            .any(|(id, par)| id == racine && *par != personne && self.est_contact(personne, *par))
-    }
-
-    fn parrains_de(&self, personne: usize) -> Vec<usize> {
-        self.compte(personne)
-            .parrainages_recus()
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|p| self.personne_de_cle(&p.contenu.parrain))
-            .filter(|&p| !self.personnes[p].debranchee)
-            .collect()
-    }
-
-    /// Reports a post. If it has never been judged, it is suspended everywhere and goes to
-    /// the author's sponsors. If it was already judged acceptable, it is not re-judged:
-    /// it disappears for me, and my contacts see it flagged and can no longer relay it.
-    pub fn signaler(&mut self, personne: usize, id: &str, motif: &str) -> Resultat<()> {
-        self.appliquer_heure();
-        let post = self.trouver(personne, id)?;
-        let racine = post.racine().clone();
-        let racine_id = racine.id();
-        let auteur = self
-            .personne_de_cle(&racine.contenu.auteur)
-            .ok_or_else(|| Erreur::Refus("auteur inconnu".into()))?;
-        if auteur == personne {
-            return Err(Erreur::Refus("on ne signale pas son propre post".into()));
-        }
-        let n = self.prenom(personne);
-        if let Some(d) = self.dossiers.iter_mut().find(|d| d.post_id == racine_id) {
-            match d.etat {
-                EtatDossier::EnExamen => {
-                    if !d.signaleurs.contains(&personne) {
-                        d.signaleurs.push(personne);
-                    }
-                    self.noter(
-                        GenreEvenement::Moderation,
-                        format!("{n} signale aussi ce post, déjà en examen."),
-                    );
-                    return Ok(());
-                }
-                EtatDossier::Maintenu | EtatDossier::Modifie => {
-                    self.avertissements.insert((racine_id, personne));
-                    self.noter(
-                        GenreEvenement::Moderation,
-                        format!("{n} re-signale un post déjà jugé acceptable. Il n'est pas rejugé, mais il disparaît pour {n}, et ses contacts le voient marqué « signalé par un proche », sans pouvoir le relayer."),
-                    );
-                    return Ok(());
-                }
-                _ => return Err(Erreur::Refus("ce post a déjà été traité".into())),
-            }
-        }
-        // Conflict of interest: a sponsor whom the author sponsors in return does not judge.
-        let tous_parrains: Vec<usize> = self.parrains_de(auteur);
-        let lies: Vec<usize> = tous_parrains
-            .iter()
-            .copied()
-            .filter(|&p| self.parrains_de(p).contains(&auteur))
-            .collect();
-        let mut parrains: Vec<usize> = tous_parrains
-            .iter()
-            .copied()
-            .filter(|&p| p != personne && !lies.contains(&p))
-            .collect();
-        // No independent sponsor: an outside jury, the sponsors of the person reporting.
-        let exterieur = parrains.is_empty();
-        if exterieur {
-            parrains = self
-                .parrains_de(personne)
-                .into_iter()
-                .filter(|&p| p != auteur && !tous_parrains.contains(&p) && !self.parrains_de(p).contains(&auteur))
-                .collect();
-        }
-        self.compte_mut(auteur).moderation(&racine_id, true)?;
-        let numero = self.dossiers.len() + 1;
-        self.dossiers.push(Dossier {
-            numero,
-            post_id: racine_id,
-            auteur,
-            texte: racine.contenu.texte.clone(),
-            motif: motif.to_string(),
-            signaleurs: vec![personne],
-            parrains: parrains.clone(),
-            votes: vec![],
-            etat: EtatDossier::EnExamen,
-        });
-        let a = self.prenom(auteur);
-        let noms = |liste: &[usize]| liste.iter().map(|&p| self.prenom(p)).collect::<Vec<_>>().join(", ");
-        let conflit = if lies.is_empty() {
-            String::new()
-        } else {
-            format!(" ({} : parrainage réciproque, conflit d'intérêts)", noms(&lies))
-        };
-        let juges = if parrains.is_empty() {
-            format!("Aucun juge indépendant disponible{conflit} : le post reste suspendu en attendant.")
-        } else if exterieur {
-            format!(
-                "Aucun parrain indépendant{conflit} : le dossier part chez un jury extérieur, {}.",
-                noms(&parrains)
-            )
-        } else {
-            format!("Le dossier part chez ses parrains : {}{conflit}.", noms(&parrains))
-        };
-        self.noter(
-            GenreEvenement::Moderation,
-            format!(
-                "{n} signale un post {} (« {motif} »). Il est suspendu partout pendant l'examen. {juges}",
-                de(&a)
-            ),
-        );
-        Ok(())
-    }
-
-    /// A sponsor votes. The majority of sponsors decides.
-    pub fn voter(&mut self, parrain: usize, numero: usize, vote: Vote) -> Resultat<()> {
-        self.appliquer_heure();
-        let d = self
-            .dossiers
-            .iter_mut()
-            .find(|d| d.numero == numero)
-            .ok_or_else(|| Erreur::Refus("dossier introuvable".into()))?;
-        if !d.parrains.contains(&parrain) {
-            return Err(Erreur::Refus("vous n'êtes pas parrain de cette personne".into()));
-        }
-        if d.etat != EtatDossier::EnExamen {
-            return Err(Erreur::Refus("ce dossier est déjà tranché".into()));
-        }
-        d.votes.retain(|(p, _)| *p != parrain);
-        d.votes.push((parrain, vote.clone()));
-        let majorite = d.parrains.len() / 2 + 1;
-        let compte = |f: fn(&Vote) -> bool, d: &Dossier| d.votes.iter().filter(|(_, v)| f(v)).count();
-        let maintenir = compte(|v| *v == Vote::Maintenir, d);
-        let retirer = compte(|v| *v == Vote::Retirer, d);
-        let modifier = compte(|v| matches!(v, Vote::Modifier(_)), d);
-        let tous = d.votes.len() == d.parrains.len();
-        let decision = if maintenir >= majorite {
-            Some(EtatDossier::Maintenu)
-        } else if retirer >= majorite {
-            Some(EtatDossier::Retire)
-        } else if modifier >= majorite || (tous && modifier > 0) {
-            let proposition = d
-                .votes
-                .iter()
-                .find_map(|(_, v)| {
-                    if let Vote::Modifier(t) = v {
-                        Some(t.clone())
-                    } else {
-                        None
-                    }
-                })
-                .unwrap_or_default();
-            Some(EtatDossier::ModificationDemandee(proposition))
-        } else if tous {
-            Some(EtatDossier::Maintenu)
-        } else {
-            None
-        };
-        let (auteur, post_id) = (d.auteur, d.post_id.clone());
-        let np = self.prenom(parrain);
-        let libelle = match &vote {
-            Vote::Maintenir => "maintenir".to_string(),
-            Vote::Retirer => "retirer".to_string(),
-            Vote::Modifier(t) => format!("demander une modification (« {t} »)"),
-        };
-        self.noter(GenreEvenement::Moderation, format!("{np} vote : {libelle}."));
-        let Some(decision) = decision else { return Ok(()) };
-        let a = self.prenom(auteur);
-        let texte = match &decision {
-            EtatDossier::Maintenu => {
-                self.compte_mut(auteur).moderation(&post_id, false)?;
-                format!("Décision des parrains : le post {} est maintenu et revient partout. Un nouveau signalement ne le fera plus rejuger.", de(&a))
-            }
-            EtatDossier::Retire => {
-                self.compte_mut(auteur).retirer(&post_id)?;
-                // Cascading responsibility: those who vouched also lose points.
-                for garant in self.parrains_de(auteur) {
-                    let motif = format!("post retiré de votre filleul·e {a}");
-                    self.compte_mut(garant).sanctionner(&motif, SANCTION_PARRAIN)?;
-                }
-                let s = self
-                    .compte_mut(auteur)
-                    .sanctionner("post retiré par les parrains", SANCTION_RETRAIT)?;
-                let blocage = if s.bloque() {
-                    format!(" Score trop bas : le compte {} est bloqué 7 jours.", de(&a))
-                } else {
-                    String::new()
-                };
-                format!(
-                    "Décision des parrains : le post {} est retiré définitivement (−{SANCTION_RETRAIT} points d'expérience ; ses parrains perdent {SANCTION_PARRAIN} points chacun).{blocage}",
-                    de(&a)
-                )
-            }
-            EtatDossier::ModificationDemandee(p) => {
-                self.compte_mut(auteur)
-                    .sanctionner("modification demandée par les parrains", SANCTION_MODIFICATION)?;
-                format!("Décision des parrains : {a} doit modifier son post (« {p} »). Il reste suspendu jusque-là (−{SANCTION_MODIFICATION} points).")
-            }
-            _ => String::new(),
-        };
-        if let Some(d) = self.dossiers.iter_mut().find(|d| d.numero == numero) {
-            d.etat = decision;
-        }
-        self.noter(GenreEvenement::Moderation, texte);
-        Ok(())
-    }
-
-    pub fn dossiers_a_juger(&self, personne: usize) -> Vec<VueDossier> {
-        self.dossiers
-            .iter()
-            .filter(|d| d.parrains.contains(&personne))
-            .map(|d| self.vue_dossier(d, personne))
-            .collect()
-    }
-
-    pub fn mes_dossiers(&self, personne: usize) -> Vec<VueDossier> {
-        self.dossiers
-            .iter()
-            .filter(|d| d.auteur == personne)
-            .map(|d| self.vue_dossier(d, personne))
-            .collect()
-    }
-
-    fn vue_dossier(&self, d: &Dossier, personne: usize) -> VueDossier {
-        VueDossier {
-            numero: d.numero,
-            auteur: self.prenom(d.auteur),
-            texte: d.texte.clone(),
-            motif: d.motif.clone(),
-            signaleurs: d.signaleurs.iter().map(|&p| self.prenom(p)).collect(),
-            votes: d.votes.len(),
-            parrains: d.parrains.len(),
-            etat: d.etat.clone(),
-            a_vote: d.votes.iter().any(|(p, _)| *p == personne),
-        }
-    }
-
     // --- Devices ---
 
     pub fn basculer_en_ligne(&mut self, appareil: usize) {
@@ -1263,6 +957,7 @@ impl Monde {
         self.synchro_points();
         self.synchro_sujets();
         self.expirations();
+        self.annoncer_decisions();
         let tour = self.tour;
         self.transferts.retain(|t| t.tour + 3 > tour);
     }
@@ -1651,9 +1346,6 @@ impl Monde {
             {
                 let racine = post.racine();
                 let racine_id = racine.id();
-                if self.avertissements.contains(&(racine_id.clone(), personne)) {
-                    return None; // I re-reported it: it disappears for me
-                }
                 let hashtags = post.hashtags();
                 let confiance = compte.confiance(post).ok();
                 let (texte_confiance, direct, via_sujet) = match &confiance {
@@ -1671,27 +1363,25 @@ impl Monde {
                 } else {
                     None
                 };
-                let dossier = self.dossiers.iter().find(|d| d.post_id == racine_id);
-                let juge = dossier.is_some_and(|d| matches!(d.etat, EtatDossier::Maintenu | EtatDossier::Modifie));
-                let signale_proche = self.avertissement_proche(personne, &racine_id);
+                let decision = compte
+                    .decision(&noyau::jury::id_dossier(&racine_id))
+                    .ok()
+                    .flatten();
+                let juge = decision.as_ref().is_some_and(|d| d.issue == noyau::Choix::Maintenir);
                 let etat = match statut {
                     Some(Statut::Suspendu) => Some("Suspendu par vous : invisible pour les autres".to_string()),
-                    Some(Statut::Moderation) => Some(match dossier.map(|d| &d.etat) {
-                        Some(EtatDossier::ModificationDemandee(p)) => {
-                            format!("Vos parrains demandent une modification : « {p} »")
+                    Some(Statut::Moderation) => Some(match decision.map(|d| d.issue) {
+                        Some(noyau::Choix::Modifier(p)) => {
+                            format!("Un jury demande une modification : « {p} »")
                         }
-                        _ => "Signalé : en examen par vos parrains, invisible pour les autres".to_string(),
+                        _ => "Un jury demande une modification : invisible pour les autres".to_string(),
                     }),
                     _ => None,
                 };
                 let peut = compte.peut_relayer(post);
                 let en_vitrine = compte.en_vitrine(post).unwrap_or(false);
                 let age = self.heure.saturating_sub(post.contenu.horodatage);
-                let raison = if signale_proche {
-                    Some("Signalé par un proche : relais impossible".to_string())
-                } else {
-                    peut.as_ref().err().map(|e| premiere_majuscule(&e.to_string()))
-                };
+                let raison = peut.as_ref().err().map(|e| premiere_majuscule(&e.to_string()));
                 Some(VuePost {
                     id,
                     id_origine: racine_id,
@@ -1720,10 +1410,9 @@ impl Monde {
                     suspendu: statut == Some(Statut::Suspendu),
                     en_moderation: statut == Some(Statut::Moderation),
                     etat,
-                    peut_relayer: peut.is_ok() && !de_moi && !signale_proche,
+                    peut_relayer: peut.is_ok() && !de_moi,
                     raison_pas_relais: raison,
                     juge_acceptable: juge,
-                    signale_par_proche: signale_proche,
                     expire_dans: if en_vitrine {
                         None
                     } else {
@@ -1842,14 +1531,6 @@ impl Monde {
             .or(candidats.first())
             .map(|v| v.id.clone())
     }
-
-    pub fn dossier_de(&self, debut: &str) -> Option<usize> {
-        self.dossiers
-            .iter()
-            .rev()
-            .find(|d| d.texte.starts_with(debut))
-            .map(|d| d.numero)
-    }
 }
 
 fn deux_mut<T>(v: &mut [T], a: usize, b: usize) -> (&mut T, &mut T) {
@@ -1938,3 +1619,5 @@ pub(crate) fn extrait(texte: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_jury;

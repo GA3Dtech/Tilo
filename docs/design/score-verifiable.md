@@ -1,6 +1,8 @@
 # Design: a score others can verify (P0-5)
 
-Status: **awaiting the owner's validation**. Builds on P0-2 (sponsorship caps and dense-ring
+Status: **validated by the owner (2026-12-12, all six recommendations) and implemented** in 0.7
+(`noyau/src/attestations.rs`, `score.rs` observed score, `controle.rs` rejections, sync fields in
+`synchro.rs`; deviations at the end). Builds on P0-2 (sponsorship caps and dense-ring
 weight), P0-3 (contexts), P0-4 (`Rencontre`, sponsorships bound to a `Rencontre`, see
 `preuve-de-rencontre.md`) and P1-1 (`Decision`, see `jury.md`).
 
@@ -133,3 +135,33 @@ with the jury.
 6. Bridge + Flutter: score screen explains local vs observed, "not accepted by N contacts".
 7. Docs: THREAT_MODEL statuses, CONCEPT §2 (tiers are checked by the people who receive),
    decision log.
+
+## Implementation notes and deviations (0.7)
+
+- Code: bundles and observed activity in `noyau/src/attestations.rs`; the point table in
+  `ScoreObserve::calculer` (`score.rs`, constants there, sizes in `limites.rs`); what
+  `integrer` refuses in `noyau/src/controle.rs`. Calibration checked in the simulation
+  (`simulation/src/tests_jury.rs`): the ring of 21 keys with one real meeting stays at 79 points
+  (*Young linden*) after 30 days; an honest regular user is seen as *Linden* by all 15 of their
+  contacts after 3 months.
+- **Block window**: from the first of the latest decisions to 7 days after the last one; posts
+  signed inside it stay refused even when received later, posts signed after are accepted again.
+- **Refusal feedback** goes both ways in the pull-based sync: the requester lists the ids it
+  refused in `Demande.refuses` (not resent for a day), and tells the author through its own
+  response (`Reponse::Contenu.refus`) when the author syncs back, since answering a request
+  cannot write to the answering device.
+- `attestations_tiers` carries both the roots of relayed advanced publications (≤ 4) and the
+  bundles asked with `attestations_de` (≤ 16), at most 20 per response. A third-party bundle is
+  kept only if its author is the root of a post in the same response or appears in my graph.
+  Topic channels carry the author's bundle in `PublicationSujet.attestations`.
+- An author's meetings known to me are their own bundle plus our own meeting; meetings found
+  only in other people's bundles are not counted for them.
+- The author's app keeps its local gate (`peut_publier`) as a hint, so an honest user is not
+  invited to publish what most contacts would refuse; it grants nothing to anyone.
+- The observed tier is recomputed on each use (no cache yet); fine for the village sizes tested.
+- Storage: bundles, activity, decisions and refusals live in settings (`attest:`, `activite:`,
+  `decision:`, `refuse:`…), so the SQLite schema is unchanged; the personal node merges them
+  instead of overwriting them with the phone's copy.
+- Simulation and demo only: `Compte::regler_historique_simulation` gives a person a history in
+  one receiver's eyes (as `regler_points_simulation` does for the local score); it only changes
+  what that device accepts.

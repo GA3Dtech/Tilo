@@ -19,12 +19,9 @@ use std::time::Duration;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use noyau::limites::RAYONS_KM;
-use noyau::{Audience, Cercle, DroitAvance, GenreAvance, Groupe, Langue, Media, Palier};
+use noyau::{Audience, Cercle, Choix, DroitAvance, GenreAvance, Groupe, IssueSignalement, Langue, Media, Motif, Palier};
 use simulation::qui::*;
-use simulation::{
-    EtatDossier, GenreEvenement, GenreTransfert, Monde, TypeAppareil, Vote, VueGenre, VuePost, VueVotation, HEURE,
-    JOUR, MINUTE,
-};
+use simulation::{GenreEvenement, GenreTransfert, Monde, TypeAppareil, VueGenre, VuePost, VueVotation, HEURE, JOUR, MINUTE};
 use wasm_bindgen::prelude::*;
 
 thread_local! {
@@ -459,7 +456,7 @@ fn Visite() -> impl IntoView {
                     view! {
                         <h2>{t("Le réseau est à vous")}</h2>
                         <p>
-                            {t("Chaque téléphone fonctionne vraiment : publiez pour un groupe ou à la ronde, suivez un sujet, signalez, votez comme parrain, mettez un profil en pause ou laissez filer le temps. Tout tourne dans votre navigateur, avec le même code Rust que l'appli.")}
+                            {t("Chaque téléphone fonctionne vraiment : publiez pour un groupe ou à la ronde, suivez un sujet, signalez, jugez comme juré·e, mettez un profil en pause ou laissez filer le temps. Tout tourne dans votre navigateur, avec le même code Rust que l'appli.")}
                         </p>
                         <div class="visite-actions">
                             <button class="principal" on:click=move |_| etat.reinitialiser(Monde::anime())>{t("Partir d'un réseau déjà animé")}</button>
@@ -676,7 +673,7 @@ fn Raccourcis() -> impl IntoView {
                     let alertes = move || {
                         etat.suivre();
                         lire(|m| {
-                            m.dossiers_a_juger(p).iter().filter(|d| d.etat == EtatDossier::EnExamen && !d.a_vote).count() + m.propositions_pour(p).len()
+                            m.dossiers_a_juger(p).iter().filter(|d| d.mon_choix.is_none()).count() + m.propositions_pour(p).len()
                         })
                     };
                     view! {
@@ -778,7 +775,7 @@ fn Telephone(personne: usize) -> impl IntoView {
         lire(|m| {
             m.dossiers_a_juger(personne)
                 .iter()
-                .filter(|d| d.etat == EtatDossier::EnExamen && !d.a_vote)
+                .filter(|d| d.mon_choix.is_none())
                 .count()
         })
     };
@@ -1053,7 +1050,6 @@ fn carte(
             {(!original_a_moi).then(|| view! { <p class="confiance">{v.confiance.clone()}</p> })}
             {original_a_moi.then(|| view! { <p class="pour">{t("Pour :")} " " {v.audience.clone()}</p> })}
             {v.etat.clone().map(|e| view! { <p class="etat-post">{e}</p> })}
-            {v.signale_par_proche.then(|| view! { <p class="avertissement">{t("Signalé par un de vos proches (déjà jugé acceptable par les parrains)")}</p> })}
             {entete_genre.map(|(icone, genre, titre)| {
                 view! {
                     <p class="genre">
@@ -1213,18 +1209,19 @@ fn carte(
                         let id = id.clone();
                         view! {
                             <div class="signalement">
-                                <p>{t("Pourquoi signaler ce post ? Il sera suspendu partout et jugé par les parrains de son auteur.")}</p>
-                                {["Propos blessants", "Arnaque ou spam", "Faux ou trompeur", "Autre problème"]
+                                <p>{t("Pourquoi signaler ce post ? Il disparaîtra pour vous seul·e, et un jury tiré au sort autour de son auteur le jugera, sans savoir qui l'a signalé.")}</p>
+                                {Motif::TOUS
                                     .into_iter()
                                     .map(|motif| {
                                         let id = id.clone();
                                         view! {
                                             <button on:click=move |_| {
                                                 let id = id.clone();
-                                                if etat.agir_et_propager(move |m| m.signaler(personne, &id, motif)).is_some() {
+                                                if let Some(issue) = etat.agir_et_propager(move |m| m.signaler(personne, &id, motif, "")) {
                                                     signalement.set(None);
+                                                    etat.informer(texte_issue(&issue), false);
                                                 }
-                                            }>{t(motif)}</button>
+                                            }>{t_dyn(motif.nom())}</button>
                                         }
                                     })
                                     .collect_view()}
@@ -2043,6 +2040,10 @@ fn Profil(personne: usize) -> impl IntoView {
     let nom_groupe = RwSignal::new(String::new());
     let tags_groupe = RwSignal::new(String::new());
     let propositions_vote = RwSignal::new(t("Reformule sans viser personne").to_string());
+    let vu_par = move || {
+        etat.suivre();
+        lire(|m| m.vu_par(personne))
+    };
     let phrase = RwSignal::new(String::new());
     let scan = RwSignal::new(false);
     let fichier: RwSignal<Option<String>> = RwSignal::new(None);
@@ -2052,12 +2053,13 @@ fn Profil(personne: usize) -> impl IntoView {
                 etat.suivre();
                 let (score, sauvegarde) = lire(|m| (m.score(personne), m.sauvegarde_de(personne)));
                 let (lies, code_ordi) = lire(|m| (m.appareils_lies(personne), m.code_ordinateur()));
-                let (pause, parrains, a_juger, mes_dossiers, sujets, groupes) = lire(|m| {
+                let (pause, parrains, a_juger, mes_signalements, decisions, sujets, groupes) = lire(|m| {
                     (
                         m.en_pause(personne),
                         m.parrains(personne),
                         m.dossiers_a_juger(personne),
-                        m.mes_dossiers(personne),
+                        m.mes_signalements(personne),
+                        m.decisions_sur(personne),
                         m.sujets_suivis(personne),
                         m.groupes_interets(personne),
                     )
@@ -2102,45 +2104,76 @@ fn Profil(personne: usize) -> impl IntoView {
                         {if parrains.is_empty() { t("Personne ne s'est encore porté garant de vous.").to_string() } else { parrains.iter().map(|p| prenom_de(p)).collect::<Vec<_>>().join(", ") }}
                     </p>
 
-                    <h3>{t("À juger comme parrain")}</h3>
-                    {a_juger.is_empty().then(|| view! { <p class="note">{t("Aucun signalement concernant vos filleuls.")}</p> })}
+                    <h3>{t("Comme vous voient vos contacts")}</h3>
+                    <p class="note">{t("Chacun calcule votre palier lui-même, à partir des rencontres et parrainages signés qu'il peut vérifier : c'est ce palier qui décide s'il accepte vos discussions, articles et votations.")}</p>
+                    <ul class="vu-par">
+                        {vu_par()
+                            .into_iter()
+                            .map(|(nom, palier, points)| view! {
+                                <li>{tf("{0} : {1} ({2} points)", &[&prenom_de(&nom), &t_dyn(palier.nom()), &points])}</li>
+                            })
+                            .collect_view()}
+                    </ul>
+
+                    <h3>{t("Juré·e : dossiers à juger")}</h3>
+                    {a_juger.is_empty().then(|| view! { <p class="note">{t("Aucun dossier. Un jour, vous serez peut-être tiré·e au sort pour juger le post de quelqu'un que vous ne connaissez pas directement.")}</p> })}
                     {a_juger
                         .into_iter()
                         .map(|d| {
-                            let n = d.numero;
-                            let ouvert = d.etat == EtatDossier::EnExamen && !d.a_vote;
-                            let etat_texte = libelle_dossier(&d.etat);
+                            let n = d.id;
                             view! {
                                 <div class="dossier">
                                     <p><strong>{avec_de("Post {0} :", &d.auteur)}</strong> " « " {d.texte.clone()} " »"</p>
-                                    <small>{tf("Signalé par {0} · motif : {1} · {2}/{3} votes", &[&d.signaleurs.join(", "), &t_dyn(&d.motif), &d.votes, &d.parrains])}</small>
-                                    {if ouvert {
-                                        view! {
+                                    <small>{tf("Motif : {0} · jury de {1} personnes", &[&t_dyn(d.motif.nom()), &d.taille])}</small>
+                                    {(!d.precision.is_empty()).then(|| view! { <small>" « " {d.precision.clone()} " »"</small> })}
+                                    <p class="note">{t("Signalé par quelqu'un qui a reçu ce post : son nom ne vous est jamais montré.")}</p>
+                                    {match d.mon_choix.clone() {
+                                        None => view! {
                                             <div class="votes">
-                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Maintenir)); }>{t("Maintenir")}</button>
-                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Retirer)); }>{t("Retirer")}</button>
+                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.juger(personne, &n, Choix::Maintenir)); }>{t("Maintenir")}</button>
+                                                <button on:click=move |_| { etat.agir_et_propager(move |m| m.juger(personne, &n, Choix::Retirer)); }>{t("Retirer")}</button>
                                                 <input type="text" prop:value=move || propositions_vote.get() on:input=move |ev| propositions_vote.set(event_target_value(&ev)) />
                                                 <button on:click=move |_| {
                                                     let p = propositions_vote.get_untracked();
-                                                    etat.agir_et_propager(move |m| m.voter(personne, n, Vote::Modifier(p)));
+                                                    etat.agir_et_propager(move |m| m.juger(personne, &n, Choix::Modifier(p)));
                                                 }>{t("Demander une modification")}</button>
                                             </div>
                                         }
-                                        .into_any()
-                                    } else {
-                                        view! { <p class="etat-dossier">{etat_texte}</p> }.into_any()
+                                        .into_any(),
+                                        Some(c) => view! { <p class="etat-dossier">{tf("Votre verdict : {0}", &[&libelle_choix(&c)])}</p> }.into_any(),
                                     }}
                                 </div>
                             }
                         })
                         .collect_view()}
 
-                    {(!mes_dossiers.is_empty()).then(|| view! {
-                        <h3>{t("Mes posts signalés")}</h3>
-                        {mes_dossiers.into_iter().map(|d| view! {
+                    {(!mes_signalements.is_empty()).then(|| view! {
+                        <h3>{t("Mes signalements")}</h3>
+                        {mes_signalements.into_iter().map(|d| {
+                            let etat_texte = match (&d.issue, d.non_juge) {
+                                (Some(c), _) => tf("Décision du jury : {0}", &[&libelle_choix(c)]),
+                                (None, true) => t("Clos sans majorité en 7 jours : non jugé").to_string(),
+                                (None, false) => tf("Jury de {0} personnes · {1} verdicts reçus", &[&d.taille, &d.verdicts]),
+                            };
+                            view! {
+                                <div class="dossier">
+                                    <p><strong>{avec_de("Post {0} :", &d.auteur)}</strong> " « " {d.texte.clone()} " »"</p>
+                                    <p class="etat-dossier">{etat_texte}</p>
+                                </div>
+                            }
+                        }).collect_view()}
+                    })}
+
+                    {(!decisions.is_empty()).then(|| view! {
+                        <h3>{t("Décisions sur mes posts")}</h3>
+                        {decisions.into_iter().map(|d| view! {
                             <div class="dossier">
                                 <p>"« " {d.texte.clone()} " »"</p>
-                                <p class="etat-dossier">{libelle_dossier(&d.etat)}</p>
+                                <p class="etat-dossier">
+                                    {if d.contestee { t("Contestée : sans effet").to_string() } else { libelle_choix(&d.issue) }}
+                                    " · "
+                                    {tf("jury de {0} personnes", &[&d.jures])}
+                                </p>
                             </div>
                         }).collect_view()}
                     })}
@@ -2294,13 +2327,23 @@ fn Profil(personne: usize) -> impl IntoView {
     }
 }
 
-fn libelle_dossier(etat: &EtatDossier) -> String {
-    match etat {
-        EtatDossier::EnExamen => t("En examen : vote en cours").into(),
-        EtatDossier::Maintenu => t("Jugé acceptable : le post est revenu").into(),
-        EtatDossier::Retire => t("Retiré par décision des parrains").into(),
-        EtatDossier::ModificationDemandee(p) => tf("Modification demandée : « {0} »", &[p]),
-        EtatDossier::Modifie => t("Modifié par l'auteur : le post est revenu").into(),
+fn libelle_choix(choix: &Choix) -> String {
+    match choix {
+        Choix::Maintenir => t("Jugé acceptable").into(),
+        Choix::Retirer => t("Retiré par un jury").into(),
+        Choix::Modifier(p) => tf("Modification demandée : « {0} »", &[p]),
+    }
+}
+
+fn texte_issue(issue: &IssueSignalement) -> String {
+    match issue {
+        IssueSignalement::JuryConvoque { taille } => tf(
+            "Signalé : un jury de {0} personnes est convoqué par courrier scellé. Le post disparaît pour vous ; la décision arrivera en quelques heures.",
+            &[taille],
+        ),
+        IssueSignalement::PasDeJury => t("Signalé : trop peu de personnes indépendantes autour de l'auteur pour former un jury. Le post disparaît pour vous seul·e, personne n'est sanctionné.").into(),
+        IssueSignalement::DejaEnCours => t("Déjà signalé : le post reste masqué pour vous.").into(),
+        IssueSignalement::DejaJuge(_) => t("Déjà jugé : il n'est pas rejugé, mais il disparaît pour vous.").into(),
     }
 }
 

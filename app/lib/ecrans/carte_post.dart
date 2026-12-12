@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../src/rust/api/reseau.dart';
 import 'corps_genre.dart';
+import 'jury.dart';
 import 'score.dart';
 import 'vitrine.dart';
 
@@ -177,6 +178,11 @@ class CartePost extends StatelessWidget {
                   style: discret?.copyWith(
                       color: theme.colorScheme.error,
                       fontWeight: FontWeight.w700)),
+            if (post.refus > 0)
+              Text(
+                  tf('Pas accepté par {0} contact(s) : votre palier ou votre quota, vu de chez eux, ne le permet pas encore',
+                      [post.refus]),
+                  style: discret?.copyWith(color: theme.colorScheme.error)),
             if (post.genre != 'post') ...[
               const SizedBox(height: 8),
               Text(nomGenre(post.genre).toUpperCase(),
@@ -254,6 +260,11 @@ class CartePost extends StatelessWidget {
                         () => masquerAuteur(id: post.id),
                         t('Masqué : ses posts ne s\'affichent plus')),
                     child: Text(t('Masquer')),
+                  ),
+                if (!post.deMoi)
+                  TextButton(
+                    onPressed: () => signalerPost(context, post, aChange),
+                    child: Text(t('Signaler')),
                   ),
                 if (post.deMoi && !estRelais) ...[
                   if (post.genre != 'votation')
