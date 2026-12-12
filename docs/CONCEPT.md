@@ -31,8 +31,15 @@ Capacity is **earned through careful participation** and **lost through abuse**.
 
 - The experience score grows with steady activity (capped per day, so regularity counts more
   than volume), with sponsoring and being sponsored.
-- It drops when your posts are removed after a report judged by your sponsors, and sponsors
-  share responsibility for the people they vouch for.
+- It drops when your posts are removed after a report judged by a **jury of people drawn at
+  random around you** (two meetings away, never your close contacts, your sponsors or the
+  reporter's), and sponsors share responsibility for the people they vouch for. A report hides a
+  post only for the person who reported it: one report never silences anyone.
+- **Your tier is checked by the people who receive you.** Your score on your own phone is for
+  your eyes; each contact computes your tier from signed evidence they can check themselves
+  (meetings signed by both people, sponsorships, the activity they saw, jury decisions) and
+  refuses a discussion, article or votation your tier or weekly quota does not allow. Each may
+  see a slightly different tier: that is intended.
 - Below −30 the account is blocked for 7 days, then starts again from zero.
 - Every *more* in Tilo — showcase slots, advanced publications, how many of them — is tied to
   the score tier. Nothing is for sale.

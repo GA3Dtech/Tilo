@@ -1,6 +1,6 @@
 //! Network layer: peer-to-peer post synchronisation with Iroh (QUIC).
 //!
-//! Protocol `tilo/sync/1`, one question and one answer per stream:
+//! Protocol `tilo/sync/2`, one question and one answer per stream:
 //! 1. The requester proves its identity: it signs the network identifiers of
 //!    both devices with its account key.
 //! 2. For each author it is interested in, it states the next sequence
@@ -28,13 +28,13 @@ use serde::{Deserialize, Serialize};
 mod rencontre;
 pub use rencontre::{ALPN_RENCONTRE, RencontreEntrante, RencontreSortante};
 
-pub const ALPN: &[u8] = b"tilo/sync/1";
+pub const ALPN: &[u8] = b"tilo/sync/2";
 /// Commands from a linked computer to the phone.
 pub const ALPN_PILOTAGE: &[u8] = b"tilo/pilotage/1";
 /// Link confirmation, from the phone to the computer.
 pub const ALPN_LIAISON: &[u8] = b"tilo/liaison/1";
 /// Phone ↔ personal node (same owner): pairing, then snapshot / collection exchanges.
-pub const ALPN_PERSO: &[u8] = b"tilo/noeud-perso/1";
+pub const ALPN_PERSO: &[u8] = b"tilo/noeud-perso/2";
 /// Prefix of the pairing code shown by a personal node.
 const PREFIXE_CODE_NOEUD: &str = "tilo-noeud1.";
 /// On a personal node: the network identifiers of the paired phones, one per line.

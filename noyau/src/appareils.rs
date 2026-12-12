@@ -20,9 +20,11 @@ use crate::depot::{Contact, Liste, Statut};
 use crate::synchro::Reponse;
 use crate::{maintenant_ms, CleAuteur, Compte, Erreur, MessageDirect, Parrainage, Post, Resultat};
 
-/// Settings that hold data received from others (messages, ballots): merged, never overwritten,
-/// so the node does not lose what it fetched while the phone was asleep.
-const PREFIXES_FUSION: [&str; 2] = ["dm:", "bulletins:"];
+/// Settings that hold data received from others (messages, ballots, evidence bundles, jury
+/// decisions, observed activity): merged, never overwritten, so the node does not lose what it
+/// fetched while the phone was asleep. (Bundles, decisions and activity: the phone's copy wins
+/// when both hold one.)
+const PREFIXES_FUSION: [&str; 6] = ["dm:", "bulletins:", "attest:", "decision:", "contestation:", "activite:"];
 /// My signed device list.
 const REGLAGE_MES_APPAREILS: &str = "mes_appareils";
 /// On the phone: my personal node's network address.
