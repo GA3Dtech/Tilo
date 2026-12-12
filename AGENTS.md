@@ -126,37 +126,32 @@ Setup from scratch: `bash installer_linux_mint.sh`.
 
 ## 8. Current state and next steps
 
-State (0.6, in progress): see `CHANGELOG.md`. First real test on two Android phones done (sync,
-publish, edit, suspend, delete work). Personal node works over the real network (tested end to
-end on one machine; to be tried on a real Pi). Languages are done in the core, the demo and the
-Flutter app; discussions, articles and votations are done in the core, the simulation and the demo.
-Next steps, roughly in order:
+State (0.7, in progress): see `CHANGELOG.md`. The Flutter app has all the demo's screens, the
+linden identity and the drawn arcaded street; the QR scanner works in release builds (R8 was the
+cause) with a photo fallback. Security brief lots done: P0-1, P0-2, P0-3, P1-2, P1-5, P1-6 and
+most of P2 (see `docs/THREAT_MODEL.md`). Personal node works over the real network (to be tried on
+a real Pi). Next steps, roughly in order:
 
-1. Try the personal node on a real Raspberry Pi with two phones; run the exploratory charters in
-   `docs/TESTS_EXPLORATOIRES.md` and turn findings into automated tests.
-2. Try the new Flutter screens (messages, score, discussions, articles, votations, sponsorship,
-   topics, neighbourhood, main street, backup, linked computers) on real phones. Known gaps:
-   moderation/juries in the app, sponsorships travel by a `par1…` QR code (not by sync yet).
-3. Background sync on Android (WorkManager / foreground service) so a phone without a node still
-   catches up regularly.
-4. Real network for topics, neighbourhood, moderation, discussions and votations (iroh-gossip rooms;
-   ballots already travel with the normal sync).
-5. Text still built in French by the core/simulation and shown as is: trust line ("Contact direct ·
-   parrainé·e par …"), audience description in the app, post states, journal events, core error
-   messages. Make them structured (enum + data) so each interface translates them.
-6. Sanctions as signed decisions verified by other devices (score no longer only local).
-7. Encryption at rest (SQLCipher) and per-post keys (crypto-shredding) — matters more now that a
-   node keeps a copy at home.
-8. Per-device sub-keys (personal node no longer shares the phone key).
-9. Web client for the linked computer (Iroh in WASM).
-10. `noeud` CLI: `--langue` on `publier`, commands for discussions, articles and votations.
-11. Native-speaker review of the it/de/gsw/es translations.
-12. Security: `docs/THREAT_MODEL.md`, and the designs `docs/design/preuve-de-rencontre.md` (P0-4, P1-4),
-    `docs/design/score-verifiable.md` (P0-5) and `docs/design/jury.md` (P1-1) are **awaiting the
-    owner's validation**; do not implement them before.
-13. Adoption: Tilo points (signed public QR objects for places and things), passage contacts,
-    verifiable institutions and rotating assembly QR are designed in `docs/design/points-tilo.md`,
-    with the phased field-test roadmap in `docs/ADOPTION.md` — **awaiting the owner's validation**.
+1. **Owner decisions** on the designs awaiting validation, then implement in this order:
+   `docs/design/preuve-de-rencontre.md` (P0-4, P1-4) → `docs/design/score-verifiable.md` (P0-5)
+   → `docs/design/jury.md` (P1-1) → `docs/design/points-tilo.md` (adoption, needs P0-3 and P0-4).
+   Do not implement them before validation.
+2. Try 0.7 on real phones and a real Pi (every device must be updated: 0.6 and 0.7 refuse each
+   other); run the exploratory charters in `docs/TESTS_EXPLORATOIRES.md`.
+3. Adoption phase 1 field tests (`docs/ADOPTION.md`) once Tilo points exist.
+4. Encryption at rest (SQLCipher), messages encrypted at rest, per-post keys and blind community
+   relays (P1-3) — before any commune hosts a relay.
+5. Per-device sub-keys (personal node no longer receives the main key).
+6. Background sync on Android (WorkManager / foreground service).
+7. Real network for topics, neighbourhood, moderation and discussions (iroh-gossip rooms).
+8. Real fuzzing (`cargo fuzz`) of invitations, sync responses, orders, link requests and media;
+   licence allow-list for `cargo deny`.
+9. Text still built in French by the core (trust line, audience description, post states,
+   journal events, error messages): make it structured so each interface translates it.
+10. App screens: linking a computer (read-only by default, fingerprint shown large), sharing the
+    exact position with "who sees it" and renewal after 30 days.
+11. Web client for the linked computer (Iroh in WASM); `noeud` CLI commands for the advanced kinds.
+12. Native-speaker review of the it/de/gsw/es translations.
 
 ## 9. Decision log
 
@@ -173,3 +168,14 @@ Append, newest last. One line each: date — decision — reason.
   without any central server; per-device sub-keys come later.
 - 2026-12-12 — Exploratory test sessions are part of the process (docs/TESTS_EXPLORATOIRES.md). —
   Real phones and real networks find what unit tests do not.
+- 2026-12-12 — Release builds skip R8 shrinking. — It broke the QR scanner (ML Kit / CameraX);
+  size gain not worth it for now.
+- 2026-12-12 — Security brief: P0-1/2/3, P1-2/5/6 and P2 implemented without further decision;
+  P0-4, P0-5, P1-1 and the adoption "Tilo points" wait for the owner's validation of their designs.
+  — The brief asks to stop before items marked *[decision required]*.
+- 2026-12-12 — Sponsorship points: 3 counted per direction per 30 days, once per person, divided by
+  1 + shared sponsors. — A ring of 21 colluders must not reach Tilleul within 30 days.
+- 2026-12-12 — Signatures are domain-separated (`tilo/<kind>/<version>`); 0.6 and 0.7 are
+  incompatible and network protocols are bumped. — Prototype, no backward compatibility needed.
+- 2026-12-12 — Personal node pairing requires comparing a 6-digit code on both screens. — A fake
+  node QR code received the account's secret key.
